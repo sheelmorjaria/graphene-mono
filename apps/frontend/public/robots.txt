@@ -4,23 +4,32 @@
 User-agent: *
 Allow: /
 
-# Disallow admin areas
-Disallow: /admin/
+# Disallow admin areas (exact /admin and everything beneath)
+Disallow: /admin
 Disallow: /api/admin/
 
 # Disallow user account pages
 Disallow: /profile
 Disallow: /addresses
-Disallow: /orders/
-Disallow: /my-account/
+Disallow: /orders
+Disallow: /my-account
+Disallow: /account
 Disallow: /change-password
 Disallow: /forgot-password
 Disallow: /reset-password
+Disallow: /verify-email
 
-# Disallow checkout and payment pages
+# Disallow authentication and internal search
+Disallow: /login
+Disallow: /register
+Disallow: /search
+
+# Disallow cart, checkout and payment pages
+Disallow: /cart
 Disallow: /checkout
-Disallow: /payment/
-Disallow: /order-confirmation/
+Disallow: /payment
+Disallow: /order-confirmation
+Disallow: /flash-order
 
 # Disallow API endpoints
 Disallow: /api/auth/

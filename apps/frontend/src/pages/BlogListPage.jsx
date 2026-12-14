@@ -12,7 +12,6 @@ const BlogListPage = () => {
       <SEOWrapper
         title="Blog — Privacy Insights & Guides"
         description="Guides and insights on mobile privacy, GrapheneOS and reclaiming your digital footprint, from the Graphene Security team."
-        keywords={['privacy blog', 'GrapheneOS guides', 'mobile privacy', 'degoogling']}
         canonical="/blog"
         structuredData={[
           generateWebPageStructuredData({

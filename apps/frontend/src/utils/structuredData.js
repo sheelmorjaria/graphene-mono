@@ -3,6 +3,152 @@
 // unusual environments).
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://graphene-security.com';
 
+// Stable identity for the business, referenced by seller/publisher nodes.
+export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+
+// ---------------------------------------------------------------------------
+// Merchant terms used by Offer.shippingDetails / hasMerchantReturnPolicy.
+// Source of truth (verified 2026-12-14):
+//   shipping  — GET /api/shipping/methods: Royal Mail Special Delivery £20.45,
+//               "1 business day", GB only, insured
+//   returns   — /refunds: "You may return most products within 28 days from
+//               the date of delivery"; customer pays return postage
+//   handling  — product.leadTime on every handset: { minDays: 3, maxDays: 5 }
+// If a rate changes in the admin, update it here too — or move these to be
+// read from the API when the product page fetches it.
+// ---------------------------------------------------------------------------
+export const MERCHANT_TERMS = {
+  currency: 'GBP',
+  shipping: {
+    rate: 20.45,
+    name: 'Royal Mail Special Delivery (insured)',
+    transitMinDays: 1,
+    transitMaxDays: 1,
+    handlingMinDays: 3,
+    handlingMaxDays: 5,
+    country: 'GB'
+  },
+  returns: {
+    days: 28,
+    // Customer posts the handset back at their own cost
+    returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+    // Refund via original payment method once the item is received/inspected
+    refundType: 'https://schema.org/FullRefund',
+    returnMethodCategory: 'https://schema.org/ReturnByMail'
+  }
+};
+
+const IN_STOCK = 'https://schema.org/InStock';
+const OUT_OF_STOCK = 'https://schema.org/OutOfStock';
+
+// Every handset sold is used and professionally prepared with GrapheneOS.
+// No grade may be advertised as NewCondition (Google Merchant Center
+// condition policy) — the store does not sell factory-sealed devices.
+export const mapItemCondition = () => 'https://schema.org/UsedCondition';
+
+const absImage = (src) => (/^https?:\/\//i.test(src || '') ? src : `${SITE_URL}${src}`);
+const labelCase = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1).toLowerCase() : s);
+
+const shippingDetails = () => ({
+  "@type": "OfferShippingDetails",
+  "shippingRate": {
+    "@type": "MonetaryAmount",
+    "valueAddedTaxIncluded": true,
+    "price": MERCHANT_TERMS.shipping.rate,
+    "priceCurrency": MERCHANT_TERMS.currency
+  },
+  "shippingDestination": {
+    "@type": "DefinedRegion",
+    "addressCountry": MERCHANT_TERMS.shipping.country
+  },
+  "deliveryTime": {
+    "@type": "ShippingDeliveryTime",
+    "handlingTime": {
+      "@type": "QuantitativeValue",
+      "minValue": MERCHANT_TERMS.shipping.handlingMinDays,
+      "maxValue": MERCHANT_TERMS.shipping.handlingMaxDays,
+      "unitCode": "DAY"
+    },
+    "transitTime": {
+      "@type": "QuantitativeValue",
+      "minValue": MERCHANT_TERMS.shipping.transitMinDays,
+      "maxValue": MERCHANT_TERMS.shipping.transitMaxDays,
+      "unitCode": "DAY"
+    }
+  }
+});
+
+const returnPolicy = () => ({
+  "@type": "MerchantReturnPolicy",
+  "applicableCountry": MERCHANT_TERMS.shipping.country,
+  "merchantReturnDays": MERCHANT_TERMS.returns.days,
+  "returnFees": MERCHANT_TERMS.returns.returnFees,
+  "returnMethodCategory": MERCHANT_TERMS.returns.returnMethodCategory,
+  "refundType": MERCHANT_TERMS.returns.refundType,
+  "url": `${SITE_URL}/refunds`
+});
+
+// One stable product-node reference (id + minimal naming) for nodes that need
+// to point at a product without redefining it.
+const organizationSeller = () => ({ "@id": ORGANIZATION_ID });
+
+// ProductGroup + per-variant Product + Offer for multi-variant handsets
+// (Google product-variant structured data). One node per REAL variation from
+// the database — nothing is invented, and out-of-stock grades are advertised
+// as out of stock.
+export const generateProductGroupStructuredData = (product) => {
+  const variations = (product.variations || []).filter((v) => v && (v.sku || v._id));
+  const productUrl = `${SITE_URL}/products/${product.slug}`;
+  const productImages = (product.images || []).map(absImage);
+
+  const hasVariant = variations.map((v) => {
+    const variantId = v.sku || v._id;
+    const price = v.salePrice ?? v.price;
+    const images = (v.images && v.images.length ? v.images : product.images || []).map(absImage);
+    return {
+      "@type": "Product",
+      "@id": `${productUrl}#${variantId}`,
+      "sku": variantId,
+      "name": `${product.name} — ${v.storage || ''} ${v.color || ''} (${labelCase(v.condition || 'graded')})`.replace(/\s+/g, ' ').trim(),
+      "image": images,
+      "description": product.description || product.shortDescription,
+      "color": v.color || undefined,
+      // Storage and grade are not Google grouping dimensions; carry them as
+      // additional properties so they stay machine-readable.
+      "additionalProperty": [
+        v.storage ? { "@type": "PropertyValue", "name": "Storage Capacity", "value": v.storage } : null,
+        v.condition ? { "@type": "PropertyValue", "name": "Condition", "value": labelCase(v.condition) } : null
+      ].filter(Boolean),
+      "offers": {
+        "@type": "Offer",
+        "url": `${productUrl}?variant=${encodeURIComponent(variantId)}`,
+        "priceCurrency": MERCHANT_TERMS.currency,
+        "price": price,
+        "availability": v.stockStatus === 'out_of_stock' ? OUT_OF_STOCK : IN_STOCK,
+        "itemCondition": mapItemCondition(v.condition),
+        "seller": organizationSeller(),
+        "shippingDetails": shippingDetails(),
+        "hasMerchantReturnPolicy": returnPolicy()
+      }
+    };
+  });
+
+  return {
+    "@context": "https://schema.org/",
+    "@type": "ProductGroup",
+    "@id": `${productUrl}#group`,
+    "productGroupID": product.slug,
+    "name": product.name,
+    "url": productUrl,
+    "description": product.description || product.shortDescription,
+    "brand": { "@type": "Brand", "name": "Google" },
+    "image": productImages,
+    // Google's supported grouping dimension for variants
+    "variesBy": ["color"],
+    "hasVariant": hasVariant
+  };
+};
+
 // The products API exposes no top-level price: offers live on variations[]
 // (salePrice preferred) with a priceRange summary. Derive the advertised
 // "from" price for the Offer schema — cheapest BUYABLE variation, skipping
@@ -21,37 +167,38 @@ const resolveOfferPrice = (product) => {
   return product.priceRange?.min ?? product.price;
 };
 
+// Single-node Product for products WITHOUT variations. Multi-variant
+// handsets must use generateProductGroupStructuredData — a single collapsed
+// Offer cannot represent per-grade price and stock (finding F-08).
 export const generateProductStructuredData = (product) => {
+  const productUrl = `${SITE_URL}/products/${product.slug}`;
   return {
     "@context": "https://schema.org/",
     "@type": "Product",
     "name": product.name,
-    "image": product.images?.map(img => `${SITE_URL}${img}`) || [],
+    "image": product.images?.map(absImage) || [],
     "description": product.description || product.shortDescription,
-    "sku": product._id,
+    // Stable, human identifier — never the database _id
+    "sku": product.sku || product.slug,
     "brand": {
       "@type": "Brand",
       "name": "Google"
     },
     "offers": {
       "@type": "Offer",
-      "url": `${SITE_URL}/products/${product.slug}`,
-      "priceCurrency": "GBP",
+      "url": productUrl,
+      "priceCurrency": MERCHANT_TERMS.currency,
       "price": resolveOfferPrice(product),
-      "availability": product.isInStock
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
-      "seller": {
-        "@type": "Organization",
-        "name": "Graphene Security"
-      },
-      "priceValidUntil": new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-    },
-    "aggregateRating": product.averageRating ? {
-      "@type": "AggregateRating",
-      "ratingValue": product.averageRating,
-      "reviewCount": product.numReviews || 0
-    } : undefined
+      "availability": product.isInStock ? IN_STOCK : OUT_OF_STOCK,
+      "itemCondition": mapItemCondition(product.condition),
+      "seller": organizationSeller(),
+      "shippingDetails": shippingDetails(),
+      "hasMerchantReturnPolicy": returnPolicy()
+      // Deliberately NO priceValidUntil: it was baked at build time (+30d)
+      // and sat expired in production until the next deploy. Without it,
+      // engines fall back to the page date instead of a stale hard deadline.
+    }
+    // No aggregateRating: the store has no review system. Never fabricate.
   };
 };
 
@@ -61,10 +208,21 @@ export const generateOrganizationStructuredData = () => {
     // OnlineStore is a schema.org subtype of Organization — the most specific
     // entity for an e-commerce business.
     "@type": "OnlineStore",
+    // Stable identifier so other nodes (WebSite.publisher, Service.provider,
+    // BlogPosting.publisher, Offer.seller) can reference the business.
+    "@id": ORGANIZATION_ID,
     "name": "Graphene Security",
+    // Owner-confirmed 2026-12-14. Never guess a legal entity.
+    "legalName": "Privacy Store Ltd",
     "url": SITE_URL,
-    "logo": `${SITE_URL}/logo.png`,
-    "description": "UK retailer of Google Pixel phones pre-installed with GrapheneOS, the privacy and security focused mobile operating system",
+    "logo": {
+      "@type": "ImageObject",
+      "url": `${SITE_URL}/images/logo.png`,
+      "width": 245,
+      "height": 203
+    },
+    "description":
+      "Independent UK retailer of Google Pixel phones pre-installed with GrapheneOS, and provider of a professional GrapheneOS installation service. Not affiliated with, endorsed by or operated by the GrapheneOS project.",
     "contactPoint": {
       "@type": "ContactPoint",
       "contactType": "customer service",
@@ -164,6 +322,10 @@ export const generateWebPageStructuredData = ({ name, description, path, type = 
   };
 };
 
+// Minimal reference to the canonical business node so every page expresses
+// ONE organization entity (defined in full by generateOrganizationStructuredData).
+const organizationRef = () => ({ "@id": ORGANIZATION_ID, name: "Graphene Security", url: SITE_URL });
+
 // BlogPosting for articles from the static registry (src/data/blogPosts.js).
 // Published under the store's identity — the store writes the articles, so
 // author/publisher is the Organization, never the GrapheneOS project.
@@ -181,18 +343,12 @@ export const generateBlogPostingStructuredData = (post) => {
     datePublished: post.datePublished,
     dateModified: post.dateModified || post.datePublished,
     image: [`${SITE_URL}/og-image.jpg`],
-    author: {
-      "@type": "Organization",
-      name: "Graphene Security",
-      url: SITE_URL
-    },
+    author: organizationRef(),
     publisher: {
-      "@type": "Organization",
-      name: "Graphene Security",
-      url: SITE_URL,
-      logo: {
+      ...organizationRef(),
+      "logo": {
         "@type": "ImageObject",
-        url: `${SITE_URL}/logo.png`
+        "url": `${SITE_URL}/images/logo.png`
       }
     },
     ...(post.keywords?.length ? { keywords: post.keywords.join(', ') } : {}),

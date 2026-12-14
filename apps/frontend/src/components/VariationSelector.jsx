@@ -1,10 +1,18 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
+import { findVariationByVariantId } from '../utils/variantUrl';
 
-const VariationSelector = ({ variations, onVariationSelect }) => {
-  const [selectedCondition, setSelectedCondition] = useState('');
-  const [selectedColor, setSelectedColor] = useState('');
-  const [selectedStorage, setSelectedStorage] = useState('');
+// initialVariantId: preselect the variation with this SKU/_id (from ?variant=).
+// onVariantChange(SKU|null): fired whenever the selected variation changes so
+//   the page can keep the URL shareable. Neither prop is required.
+const VariationSelector = ({ variations, onVariationSelect, initialVariantId = null, onVariantChange }) => {
+  // Resolve the deep-linked variation before the first render. An unknown or
+  // unsafe id resolves to nothing and the normal default selection applies.
+  const initialVariation = findVariationByVariantId(variations, initialVariantId);
+
+  const [selectedCondition, setSelectedCondition] = useState(initialVariation?.condition || '');
+  const [selectedColor, setSelectedColor] = useState(initialVariation?.color || '');
+  const [selectedStorage, setSelectedStorage] = useState(initialVariation?.storage || '');
   const [selectedVariation, setSelectedVariation] = useState(null);
 
   // Extract unique values for each property
@@ -89,7 +97,8 @@ const VariationSelector = ({ variations, onVariationSelect }) => {
 
     setSelectedVariation(variation);
     onVariationSelect(variation);
-  }, [selectedCondition, selectedColor, selectedStorage, variations, onVariationSelect, storages.length]);
+    onVariantChange?.(variation ? (variation.sku || variation._id || null) : null);
+  }, [selectedCondition, selectedColor, selectedStorage, variations, onVariationSelect, onVariantChange, storages.length]);
 
   // Format price
   const formatPrice = (price) => {
@@ -124,6 +133,7 @@ const VariationSelector = ({ variations, onVariationSelect }) => {
                 key={condition}
                 onClick={() => !isDisabled && setSelectedCondition(condition)}
                 disabled={isDisabled}
+                aria-pressed={isSelected}
                 className={`
                   relative flex items-center justify-center px-4 py-3 border rounded-lg
                   transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2
@@ -166,6 +176,7 @@ const VariationSelector = ({ variations, onVariationSelect }) => {
                   key={storage}
                   onClick={() => !isDisabled && !isSingleOption && setSelectedStorage(storage)}
                   disabled={isDisabled || isSingleOption}
+                  aria-pressed={isSelected}
                   className={`
                     relative flex items-center justify-center px-4 py-3 border rounded-lg
                     transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2
@@ -208,6 +219,7 @@ const VariationSelector = ({ variations, onVariationSelect }) => {
                 key={color}
                 onClick={() => !isDisabled && setSelectedColor(color)}
                 disabled={isDisabled}
+                aria-pressed={isSelected}
                 className={`
                   relative flex items-center justify-center px-4 py-3 border rounded-lg
                   transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2

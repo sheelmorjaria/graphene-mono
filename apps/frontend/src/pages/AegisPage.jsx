@@ -125,7 +125,6 @@ const AegisPage = () => {
       <SEOWrapper
         title="Aegis Hardening Suite"
         description="Duress and anti-seizure hardening for GrapheneOS Pixels: multi-PIN self-wipe, remote SMS wipe, automated wipe timers, anti-tamper countermeasures and a hidden private profile. Lifetime licence, one-off £99."
-        keywords={['Aegis', 'duress protection', 'GrapheneOS hardening', 'anti-seizure', 'phone wipe protection', 'privacy hardening']}
       />
 
       <div className="container mx-auto px-4">

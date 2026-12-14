@@ -1,40 +1,56 @@
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { getSupportInfo } from '../utils/deviceSupport';
-import { useEffect, useState } from 'react';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { getSupportInfo, SUPPORT_LABEL, SUPPORT_SOURCE_URL } from '../utils/deviceSupport';
+import { useEffect, useState, useCallback } from 'react';
 import useProductDetails from '../hooks/useProductDetails';
 import ImageGallery from '../components/ImageGallery';
 import AddToCartButton from '../components/AddToCartButton';
 import VariationSelector from '../components/VariationSelector';
 import { useCart } from '../contexts/CartContext';
 import SEOWrapper from '../components/SEO/SEOWrapper';
-import { generateProductStructuredData, generateBreadcrumbStructuredData } from '../utils/structuredData';
+import {
+  generateProductStructuredData,
+  generateProductGroupStructuredData,
+  generateBreadcrumbStructuredData
+} from '../utils/structuredData';
+import { parseVariantFromSearch, VARIANT_PARAM } from '../utils/variantUrl';
 
 const ProductDetailsPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { product, loading, error, refetch } = useProductDetails(slug);
   const { addToCart } = useCart();
   const [selectedVariation, setSelectedVariation] = useState(null);
   const [currentImages, setCurrentImages] = useState([]);
+  // ?variant=<sku> deep link (shared links, ProductGroup offer URLs). Read once
+  // per URL change; an unknown id is ignored by the selector.
+  const initialVariantId = parseVariantFromSearch(searchParams.toString());
+
+  // Keep the URL shareable as the customer changes configuration. replace()
+  // avoids a history entry per click; the canonical/og:url drop the query
+  // so the parent product URL stays the indexed one.
+  const handleVariantChange = useCallback((sku) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (sku) next.set(VARIANT_PARAM, sku); else next.delete(VARIANT_PARAM);
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
 
   // Update images when product or selected variation changes
   useEffect(() => {
-    console.log('ProductDetailsPage: selectedVariation changed:', selectedVariation);
     if (product) {
       if (selectedVariation && selectedVariation.images && selectedVariation.images.length > 0) {
         // Use variant-specific images if available
-        console.log('Using variation images:', selectedVariation.images);
         setCurrentImages(selectedVariation.images);
       } else {
         // Fall back to product images
-        console.log('Using product images:', product.images);
         setCurrentImages(product.images || []);
       }
     }
   }, [product, selectedVariation]);
 
   const handleAddToCart = async (productId, quantity, variationId) => {
-    console.log('handleAddToCart called with:', { productId, quantity, variationId });
 
     if (!productId) {
       console.error('Product ID is missing in handleAddToCart');
@@ -44,7 +60,6 @@ const ProductDetailsPage = () => {
     try {
       const result = await addToCart(productId, quantity, variationId);
       if (result.success) {
-        console.log('Product added to cart successfully:', result.addedItem);
         // Streamlined purchase: show the cart immediately so the customer can
         // check out or return to shopping for more items.
         navigate('/cart');
@@ -115,7 +130,9 @@ const ProductDetailsPage = () => {
   }
 
   if (!product) {
+    // Unknown/removed product: never indexable
     return (
+      <SEOWrapper title="Product Not Found" description="This product could not be found." noindex>
       <main className="container mx-auto px-4 py-8">
         <div className="text-center">
           <div className="card card-glow p-8 max-w-md mx-auto">
@@ -135,6 +152,7 @@ const ProductDetailsPage = () => {
           </div>
         </div>
       </main>
+      </SEOWrapper>
     );
   }
 
@@ -147,25 +165,43 @@ const ProductDetailsPage = () => {
 
   breadcrumbs.push({ name: product.name });
 
-  // Generate structured data
-  const productStructuredData = generateProductStructuredData(product);
+  // Generate structured data. Multi-variant handsets get a ProductGroup with
+  // an Offer per real variation (price + stock per grade); a single collapsed
+  // Offer misrepresented them (F-08). Products without variations keep the
+  // single-node form.
+  const hasVariations = Array.isArray(product.variations) && product.variations.length > 0;
+  const productStructuredData = hasVariations
+    ? generateProductGroupStructuredData(product)
+    : generateProductStructuredData(product);
   const breadcrumbStructuredData = generateBreadcrumbStructuredData(breadcrumbs);
+
+  // product:* meta from the REAL data. The API has no product.price /
+  // product.inStock / product.condition — the old tags emitted an empty
+  // price, "out of stock" for everything, and "new" for used handsets.
+  const buyable = (product.variations || []).filter((v) => v.stockStatus !== 'out_of_stock');
+  const fromPrice = (buyable.length ? buyable : product.variations || [])
+    .map((v) => v.salePrice ?? v.price)
+    .filter((p) => Number.isFinite(p))
+    .reduce((min, p) => Math.min(min, p), Infinity);
+  const productMeta = [
+    Number.isFinite(fromPrice)
+      ? { property: 'product:price:amount', content: String(fromPrice) }
+      : { property: 'product:price:amount', content: String(product.priceRange?.min ?? '') },
+    { property: 'product:price:currency', content: 'GBP' },
+    { property: 'product:availability', content: product.isInStock ? 'in stock' : 'out of stock' },
+    // Every handset is used / professionally prepared — never "new"
+    { property: 'product:condition', content: 'used' }
+  ];
 
   return (
     <>
       <SEOWrapper
         title={`Buy ${product.name} | De-Googled & UK Delivery`}
         description={product.shortDescription || product.description?.substring(0, 160)}
-        keywords={[product.name, 'GrapheneOS', 'Google Pixel', 'privacy phone', 'secure smartphone', 'degoogled phone']}
         image={product.images?.[0]}
         type="product"
         structuredData={[productStructuredData, breadcrumbStructuredData]}
-        additionalMeta={[
-          { property: 'product:price:amount', content: product.price },
-          { property: 'product:price:currency', content: 'GBP' },
-          { property: 'product:availability', content: product.inStock ? 'in stock' : 'out of stock' },
-          { property: 'product:condition', content: product.condition || 'new' }
-        ]}
+        additionalMeta={productMeta}
       />
       <main className="container mx-auto px-4 py-8">
         {/* Breadcrumb Navigation */}
@@ -203,9 +239,10 @@ const ProductDetailsPage = () => {
             className="w-full lg:w-1/2"
             data-testid="image-section"
           >
+            {/* `alt` is the subject; the gallery prefixes "Main product image - " */}
             <ImageGallery
               images={currentImages}
-              alt={`${product.name} product images`}
+              alt={product.name}
             />
           </div>
 
@@ -228,7 +265,17 @@ const ProductDetailsPage = () => {
 
               {supportInfo && (
                 <p className="text-sm text-text-muted font-mono mb-2" data-testid="support-end">
-                  GrapheneOS support ends: <span className="text-matrix-400 font-semibold">{supportInfo.supportEnd}</span>
+                  {SUPPORT_LABEL}{' '}
+                  <span className="text-matrix-400 font-semibold">{supportInfo.supportEnd}</span>{' '}
+                  <a
+                    href={SUPPORT_SOURCE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                    aria-label="GrapheneOS device support lifecycle (opens in a new tab)"
+                  >
+                    (source)
+                  </a>
                 </p>
               )}
 
@@ -299,11 +346,11 @@ const ProductDetailsPage = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     <div>
-                      <h4 className="font-heading font-semibold text-text-primary mb-1">Delivery Information</h4>
+                      <h3 className="font-heading font-semibold text-text-primary mb-1">Delivery Information</h3>
                       <p className="text-text-secondary text-sm">
                         Shipping time: <span className="font-mono text-cyan-400">{product.leadTime.displayText || '3-5 days'}</span>
                       </p>
-                      <p className="text-text-muted text-xs mt-1 font-mono">
+                      <p className="text-text-secondary text-xs mt-1 font-mono">
                         All GrapheneOS phones are custom-prepared upon order to ensure maximum security and privacy.
                       </p>
                     </div>
@@ -318,6 +365,8 @@ const ProductDetailsPage = () => {
                 <VariationSelector
                   variations={product.variations}
                   onVariationSelect={setSelectedVariation}
+                  initialVariantId={initialVariantId}
+                  onVariantChange={handleVariantChange}
                 />
               </div>
             )}

@@ -1,4 +1,5 @@
-import { render, screen, waitFor, userEvent } from '../../test/test-utils';
+import { render, screen, waitFor, userEvent, within, fireEvent } from '../../test/test-utils';
+import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ProductDetailsPage from '../ProductDetailsPage';
 
@@ -36,7 +37,7 @@ vi.mock('../../components/AddToCartButton', () => ({
   )
 }));
 
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import useProductDetails from '../../hooks/useProductDetails';
 
 const mockProduct = {
@@ -47,6 +48,8 @@ const mockProduct = {
   longDescription: 'The Pixel 9 Pro with GrapheneOS offers the ultimate in mobile privacy and security. This device features a stunning 6.3-inch OLED display with 120Hz refresh rate, advanced triple-camera system with computational photography, and the latest Titan M security chip.',
   price: 899.99,
   priceRange: { min: 899.99, max: 899.99 },
+  // The real API exposes isInStock (product-level, computed from variations)
+  isInStock: true,
   images: [
     'https://example.com/pixel9pro-front.jpg',
     'https://example.com/pixel9pro-back.jpg',
@@ -58,8 +61,24 @@ const mockProduct = {
   variations: [
     {
       _id: 'var-1',
+      sku: 'PIX-9P-256GB-OBSIDIAN-B',
+      condition: 'good',
+      color: 'Obsidian',
+      storage: '256GB',
       price: 899.99,
+      salePrice: null,
       stockStatus: 'in_stock',
+      images: ['https://example.com/pixel9pro-front.jpg']
+    },
+    {
+      _id: 'var-2',
+      sku: 'PIX-9P-256GB-OBSIDIAN-A',
+      condition: 'excellent',
+      color: 'Obsidian',
+      storage: '256GB',
+      price: 949.99,
+      salePrice: 929.99,
+      stockStatus: 'out_of_stock',
       images: ['https://example.com/pixel9pro-front.jpg']
     }
   ],
@@ -87,6 +106,51 @@ describe('ProductDetailsPage', () => {
 
   // Shared render() already wraps in MemoryRouter + providers.
   const renderWithRouter = (component) => render(component);
+
+  describe('variant deep links', () => {
+    it('?variant=<sku> preselects that exact variation', async () => {
+      useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+      render(<ProductDetailsPage />, { initialEntries: ['/products/grapheneos-pixel-9-pro?variant=PIX-9P-256GB-OBSIDIAN-A'] });
+
+      await waitFor(() => expect(screen.getByText(/PIX-9P-256GB-OBSIDIAN-A/)).toBeInTheDocument());
+      // Excellent grade is the selected configuration
+      expect(screen.getByRole('button', { name: /excellent/i })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('an unknown ?variant is ignored and the default selection applies', async () => {
+      useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+      render(<ProductDetailsPage />, { initialEntries: ['/products/grapheneos-pixel-9-pro?variant=NOPE'] });
+
+      await waitFor(() => expect(screen.getByRole('heading', { name: mockProduct.name })).toBeInTheDocument());
+      expect(screen.queryByText(/NOPE/)).toBeNull();
+    });
+
+    it('changing the configuration writes the SKU back to the URL (replace, not push)', async () => {
+      useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+      // A location probe rendered as a sibling shares the same MemoryRouter.
+      const locations = [];
+      function LocationProbe() {
+        const l = useLocation();
+        React.useEffect(() => { locations.push(l.search); }, [l.search]);
+        return null;
+      }
+      render(
+        <>
+          <ProductDetailsPage />
+          <LocationProbe />
+        </>,
+        { initialEntries: ['/products/grapheneos-pixel-9-pro'] }
+      );
+
+      await waitFor(() => expect(screen.getByRole('button', { name: /good/i })).toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: /good/i }));
+      fireEvent.click(screen.getByRole('button', { name: /obsidian/i }));
+      await waitFor(() => expect(locations.at(-1)).toBe('?variant=PIX-9P-256GB-OBSIDIAN-B'));
+    });
+  });
 
   it('should render loading state while fetching product', () => {
     useProductDetails.mockReturnValue({
@@ -231,9 +295,10 @@ describe('ProductDetailsPage', () => {
     expect(specificationsList).toBeInTheDocument();
 
     // Check each attribute is displayed within the specifications list
+    // (scoped: the variation selector also renders values like "256GB")
     mockProduct.attributes.forEach(attr => {
-      expect(screen.getByText(`${attr.name}:`)).toBeInTheDocument();
-      expect(screen.getByText(attr.value)).toBeInTheDocument();
+      expect(within(specificationsList).getByText(`${attr.name}:`)).toBeInTheDocument();
+      expect(within(specificationsList).getByText(attr.value)).toBeInTheDocument();
     });
   });
 
@@ -249,6 +314,82 @@ describe('ProductDetailsPage', () => {
     // The component does not render a dedicated condition badge; the product
     // name (containing no condition text) is the main heading instead.
     expect(screen.getByRole('heading', { name: mockProduct.name })).toBeInTheDocument();
+  });
+
+  it('emits ProductGroup structured data with an offer per real variation', async () => {
+    // The live page used to emit ONE Offer at the minimum price with InStock
+    // for an 18-variant product (6 of them out of stock).
+    useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+    renderWithRouter(<ProductDetailsPage />);
+
+    await waitFor(() => {
+      const scripts = [...document.querySelectorAll('script[type="application/ld+json"]')];
+      expect(scripts.length).toBeGreaterThan(0);
+    });
+    const nodes = [...document.querySelectorAll('script[type="application/ld+json"]')]
+      .flatMap((s) => { const j = JSON.parse(s.textContent); return Array.isArray(j) ? j : [j]; });
+    const group = nodes.find((n) => n['@type'] === 'ProductGroup');
+
+    expect(group).toBeDefined();
+    expect(group.productGroupID).toBe(mockProduct.slug);
+    expect(group.hasVariant).toHaveLength(mockProduct.variations.length);
+    // Each offer carries that variation's own price and stock state
+    for (const v of mockProduct.variations) {
+      const node = group.hasVariant.find((h) => h.sku === v.sku);
+      expect(node, `variant ${v.sku}`).toBeDefined();
+      expect(node.offers.price).toBe(v.salePrice ?? v.price);
+      expect(node.offers.availability).toBe(
+        v.stockStatus === 'out_of_stock' ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock'
+      );
+      expect(node.offers.itemCondition).toBe('https://schema.org/UsedCondition');
+    }
+    // The Mongo _id never appears as an identifier
+    expect(JSON.stringify(group)).not.toContain(mockProduct._id);
+  });
+
+  it('product:* meta tags reflect real data (were empty price / always "out of stock" / "new")', async () => {
+    useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+    renderWithRouter(<ProductDetailsPage />);
+
+    await waitFor(() => expect(document.querySelector('meta[property="product:price:amount"]')).toBeTruthy());
+    const cheapest = Math.min(...mockProduct.variations.map((v) => v.salePrice ?? v.price));
+    expect(document.querySelector('meta[property="product:price:amount"]')).toHaveAttribute('content', String(cheapest));
+    expect(document.querySelector('meta[property="product:availability"]')).toHaveAttribute('content', 'in stock');
+    // Handsets are used/prepared — never advertised as "new"
+    const cond = document.querySelector('meta[property="product:condition"]');
+    expect(cond === null || cond.getAttribute('content') !== 'new').toBe(true);
+  });
+
+  it('gives the main image concise, descriptive alt text', () => {
+    // Previously "Main product image - <name> product images" (redundant,
+    // and image alt text is an accessibility + image-search signal).
+    useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+    renderWithRouter(<ProductDetailsPage />);
+
+    const image = screen.getByRole('img');
+    expect(image).toHaveAttribute('alt', mockProduct.name);
+    expect(image.getAttribute('alt')).not.toMatch(/product images/);
+  });
+
+  it('states the minimum guaranteed manufacturer window, not a GrapheneOS promise', () => {
+    // Pixel 9 Pro → official OEM minimum support end is August 2031
+    // (grapheneos.org/faq#device-lifetime). The old wording "GrapheneOS
+    // support ends" over-promised a date GrapheneOS does not guarantee.
+    useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+    renderWithRouter(<ProductDetailsPage />);
+
+    const support = screen.getByTestId('support-end');
+    expect(support).toHaveTextContent('Minimum guaranteed manufacturer security updates until');
+    expect(support).toHaveTextContent('August 2031');
+    expect(support).not.toHaveTextContent('GrapheneOS support ends');
+    // Cites the official source with a crawlable link
+    const source = within(support).getByRole('link', { name: /GrapheneOS device support lifecycle/i });
+    expect(source).toHaveAttribute('href', 'https://grapheneos.org/faq#device-lifetime');
+    expect(source).toHaveAttribute('rel', expect.stringContaining('noopener'));
   });
 
   it('should display different condition badge colors', () => {

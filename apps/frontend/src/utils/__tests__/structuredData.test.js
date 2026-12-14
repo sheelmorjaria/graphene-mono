@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   generateProductStructuredData,
   generateOrganizationStructuredData,
+  generateBlogPostingStructuredData,
   generateFAQStructuredData,
   generateItemListStructuredData,
   generateWebPageStructuredData
@@ -86,7 +87,8 @@ describe('generateProductStructuredData', () => {
   it('brands the hardware Google and sells via the store', () => {
     const schema = generateProductStructuredData(buildProduct());
     expect(schema.brand).toEqual({ '@type': 'Brand', name: 'Google' });
-    expect(schema.offers.seller.name).toBe('Graphene Security');
+    // References the single canonical organization node rather than a bare copy
+    expect(schema.offers.seller).toEqual({ '@id': 'https://graphene-security.com/#organization' });
   });
 
   it('falls back to shortDescription when description is absent', () => {
@@ -122,6 +124,46 @@ describe('generateOrganizationStructuredData', () => {
   it('does not publish a placeholder phone number', () => {
     const schema = generateOrganizationStructuredData();
     expect(JSON.stringify(schema)).not.toContain('XXXX');
+  });
+
+  // Brief §7.2: stable identifier, verified legal entity, real logo URL.
+  it('has a stable @id fragment and the owner-confirmed legal name', () => {
+    const schema = generateOrganizationStructuredData();
+    expect(schema['@id']).toBe('https://graphene-security.com/#organization');
+    // Confirmed by the owner 2026-12-14; must never be guessed
+    expect(schema.legalName).toBe('Privacy Store Ltd');
+  });
+
+  it('logo points at a file that actually exists (was a live 404 at /logo.png)', () => {
+    const schema = generateOrganizationStructuredData();
+    expect(schema.logo).toEqual({
+      '@type': 'ImageObject',
+      url: 'https://graphene-security.com/images/logo.png',
+      width: 245,
+      height: 203
+    });
+  });
+
+  it('does not present the GrapheneOS project as the business', () => {
+    const s = JSON.stringify(generateOrganizationStructuredData());
+    expect(s).not.toContain('grapheneos.org');
+    // Independent retailer disclosure travels with the entity
+    expect(s).toMatch(/independent/i);
+  });
+
+  it('is referenced by id from BlogPosting author/publisher, with a real logo', () => {
+    const org = generateOrganizationStructuredData();
+    const post = {
+      title: 'T', description: 'D', slug: 's', datePublished: '2026-01-01',
+      keywords: []
+    };
+    const b = generateBlogPostingStructuredData(post);
+    // One entity, referenced — not duplicated bare Organization nodes
+    expect(b.author['@id']).toBe(org['@id']);
+    expect(b.publisher['@id']).toBe(org['@id']);
+    expect(b.publisher.logo.url).toBe('https://graphene-security.com/images/logo.png');
+    // No dead logo path anywhere
+    expect(JSON.stringify(b)).not.toContain('graphene-security.com/logo.png');
   });
 });
 

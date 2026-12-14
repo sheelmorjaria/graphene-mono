@@ -31,9 +31,26 @@ describe('ImageGallery', () => {
 
   it('should display first image as main image by default', () => {
     render(<ImageGallery {...defaultProps} />);
-    
+
     const mainImage = screen.getByRole('img', { name: /main product image/i });
     expect(mainImage).toHaveAttribute('src', mockImages[0]);
+  });
+
+  it('loads the main image eagerly with priority and declared dimensions (LCP)', () => {
+    // The main product image is the page's Largest Contentful Paint element.
+    // Lazy-loading it delays LCP; without width/height the box is unknown
+    // until load and the layout shifts.
+    render(<ImageGallery {...defaultProps} />);
+
+    const mainImage = screen.getByRole('img', { name: /main product image/i });
+    expect(mainImage).not.toHaveAttribute('loading', 'lazy');
+    expect(mainImage).toHaveAttribute('fetchpriority', 'high');
+    expect(mainImage).toHaveAttribute('width');
+    expect(mainImage).toHaveAttribute('height');
+
+    // Thumbnails are below the fold and may stay lazy
+    const thumbnails = screen.getAllByRole('img', { name: /thumbnail/i });
+    for (const t of thumbnails) expect(t).toHaveAttribute('loading', 'lazy');
   });
 
   it('should change main image when thumbnail is clicked', async () => {
