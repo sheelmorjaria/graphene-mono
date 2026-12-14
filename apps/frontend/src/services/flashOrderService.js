@@ -63,7 +63,16 @@ export const getFlashOrderInstructions = async (orderId) => {
 };
 
 /**
- * Supported Pixel models
+ * Supported Pixel models.
+ *
+ * MUST stay in lock-step with the backend allow-lists in
+ * apps/backend/src/controllers/flashOrderController.js and the FlashOrder
+ * schema enum: a model missing here cannot be ordered, and a model listed
+ * here but not there is rejected at checkout AFTER the customer has filled
+ * in the form.
+ *
+ * Pixel 11 series: GrapheneOS is an experimental build for these as of
+ * Dec 2026 (stable has no timeline) — the flash-service page says so.
  */
 export const SUPPORTED_PIXEL_MODELS = [
   { value: 'Pixel 6a', label: 'Pixel 6a' },
@@ -81,7 +90,11 @@ export const SUPPORTED_PIXEL_MODELS = [
   { value: 'Pixel 10a', label: 'Pixel 10a' },
   { value: 'Pixel 10 Pro', label: 'Pixel 10 Pro' },
   { value: 'Pixel 10 Pro XL', label: 'Pixel 10 Pro XL' },
-  { value: 'Pixel 10 Pro Fold', label: 'Pixel 10 Pro Fold' }
+  { value: 'Pixel 10 Pro Fold', label: 'Pixel 10 Pro Fold' },
+  { value: 'Pixel 11', label: 'Pixel 11 (experimental build)' },
+  { value: 'Pixel 11 Pro', label: 'Pixel 11 Pro (experimental build)' },
+  { value: 'Pixel 11 Pro XL', label: 'Pixel 11 Pro XL (experimental build)' },
+  { value: 'Pixel 11 Pro Fold', label: 'Pixel 11 Pro Fold (experimental build)' }
 ];
 
 /**

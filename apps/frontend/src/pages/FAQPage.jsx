@@ -13,7 +13,7 @@ const structuredFaqs = [
   },
   {
     question: 'Which devices do you sell?',
-    answer: 'We sell Google Pixel phones with GrapheneOS pre-installed, including the Pixel 6a through Pixel 10 series, Pixel Fold, and Pixel 9 Pro Fold, in a range of conditions, colours, and storage options. All prices are in GBP.'
+    answer: 'We sell Google Pixel phones with GrapheneOS pre-installed, including the Pixel 6a through Pixel 11 series, Pixel Fold, and the Pixel 9/10/11 Pro Fold, in a range of conditions, colours, and storage options (128GB to 1TB). All prices are in GBP.'
   },
   {
     question: 'Do I need an account to buy a phone?',
@@ -29,7 +29,7 @@ const structuredFaqs = [
   },
   {
     question: 'How long will my device receive GrapheneOS updates?',
-    answer: 'GrapheneOS is updated for the full vendor support window of each device — 5 years from launch for the Pixel 7 generation, and 7 years from the Pixel 8 onwards. Support end dates for the devices we sell: Pixel 7 series (7, 7 Pro) October 2027; Pixel 7a May 2028; Pixel 8 series (8, 8 Pro) October 2030; Pixel 8a May 2031; Pixel 9 series (9, 9 Pro, 9 Pro XL, 9 Pro Fold, 9a) August 2031; Pixel 10 series (10, 10 Pro, 10 Pro XL, 10 Pro Fold, 10a) October 2032.'
+    answer: 'GrapheneOS is updated for the full vendor support window of each device — 5 years from launch for the Pixel 7 generation, and 7 years from the Pixel 8 onwards. Support end dates for the devices we sell: Pixel 7 series (7, 7 Pro) October 2027; Pixel 7a May 2028; Pixel 8 series (8, 8 Pro) October 2030; Pixel 8a May 2031; Pixel 9 series (9, 9 Pro, 9 Pro XL, 9 Pro Fold, 9a) August 2031; Pixel 10 series (10, 10 Pro, 10 Pro XL, 10 Pro Fold, 10a) October 2032; Pixel 11 series (11, 11 Pro, 11 Pro XL, 11 Pro Fold) August 2033.'
   },
   {
     question: 'What is your returns policy?',
@@ -99,6 +99,7 @@ const FAQPage = () => {
                 current inventory includes:
               </p>
               <ul className="list-disc list-inside space-y-1 ml-4">
+                <li>Google Pixel 11 Series (Pixel 11, 11 Pro, 11 Pro XL, 11 Pro Fold — 256GB to 1TB)</li>
                 <li>Google Pixel 10 Series (Pixel 10, 10 Pro, 10 Pro XL, 10 Pro Fold, 10a)</li>
                 <li>Google Pixel 9 Series (Pixel 9, 9 Pro, 9 Pro XL)</li>
                 <li>Google Pixel 9 Pro Fold (256GB and 512GB)</li>
@@ -120,7 +121,7 @@ const FAQPage = () => {
                 <Link to="/flash-service" className="text-cyan-400 hover:text-matrix-400 transition-colors">
                   flashing service
                 </Link>{' '}
-                covers a wider range of models (Pixel 6a through the Pixel 10 family) — we flash
+                covers a wider range of models (Pixel 6a through the Pixel 11 family) — we flash
                 your own device so you don't need to buy new.
               </p>
             </div>

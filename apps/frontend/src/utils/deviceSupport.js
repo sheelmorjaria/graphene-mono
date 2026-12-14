@@ -27,6 +27,13 @@ export const DEVICE_SUPPORT_TIMELINE = {
   '10 Pro Fold': { launch: 2025, supportEnd: 'October 2032' },
   '10a': { launch: 2026, supportEnd: 'October 2032' },
 
+  // Pixel 11 generation (launched 20 Aug 2026, 7-year vendor window). Add
+  // '11a' here when it launches — typically the following spring.
+  '11': { launch: 2026, supportEnd: 'August 2033' },
+  '11 Pro': { launch: 2026, supportEnd: 'August 2033' },
+  '11 Pro XL': { launch: 2026, supportEnd: 'August 2033' },
+  '11 Pro Fold': { launch: 2026, supportEnd: 'August 2033' },
+
   // Original Fold (2023, 5-year vendor window) — not in the owner's table;
   // confirm the wording if this needs adjusting.
   'Fold': { launch: 2023, supportEnd: 'June 2028' }
