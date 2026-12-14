@@ -1,5 +1,5 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { getSupportInfo } from '../utils/deviceSupport';
+import { getSupportInfo, SUPPORT_LABEL, SUPPORT_SOURCE_URL } from '../utils/deviceSupport';
 import { useEffect, useState } from 'react';
 import useProductDetails from '../hooks/useProductDetails';
 import ImageGallery from '../components/ImageGallery';
@@ -228,7 +228,17 @@ const ProductDetailsPage = () => {
 
               {supportInfo && (
                 <p className="text-sm text-text-muted font-mono mb-2" data-testid="support-end">
-                  GrapheneOS support ends: <span className="text-matrix-400 font-semibold">{supportInfo.supportEnd}</span>
+                  {SUPPORT_LABEL}{' '}
+                  <span className="text-matrix-400 font-semibold">{supportInfo.supportEnd}</span>{' '}
+                  <a
+                    href={SUPPORT_SOURCE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline decoration-dotted underline-offset-2 hover:text-text-primary"
+                    aria-label="GrapheneOS device support lifecycle (opens in a new tab)"
+                  >
+                    (source)
+                  </a>
                 </p>
               )}
 

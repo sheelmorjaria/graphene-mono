@@ -1,4 +1,4 @@
-import { render, screen, waitFor, userEvent } from '../../test/test-utils';
+import { render, screen, waitFor, userEvent, within } from '../../test/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ProductDetailsPage from '../ProductDetailsPage';
 
@@ -249,6 +249,24 @@ describe('ProductDetailsPage', () => {
     // The component does not render a dedicated condition badge; the product
     // name (containing no condition text) is the main heading instead.
     expect(screen.getByRole('heading', { name: mockProduct.name })).toBeInTheDocument();
+  });
+
+  it('states the minimum guaranteed manufacturer window, not a GrapheneOS promise', () => {
+    // Pixel 9 Pro → official OEM minimum support end is August 2031
+    // (grapheneos.org/faq#device-lifetime). The old wording "GrapheneOS
+    // support ends" over-promised a date GrapheneOS does not guarantee.
+    useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+    renderWithRouter(<ProductDetailsPage />);
+
+    const support = screen.getByTestId('support-end');
+    expect(support).toHaveTextContent('Minimum guaranteed manufacturer security updates until');
+    expect(support).toHaveTextContent('August 2031');
+    expect(support).not.toHaveTextContent('GrapheneOS support ends');
+    // Cites the official source with a crawlable link
+    const source = within(support).getByRole('link', { name: /GrapheneOS device support lifecycle/i });
+    expect(source).toHaveAttribute('href', 'https://grapheneos.org/faq#device-lifetime');
+    expect(source).toHaveAttribute('rel', expect.stringContaining('noopener'));
   });
 
   it('should display different condition badge colors', () => {

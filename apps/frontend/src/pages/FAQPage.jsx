@@ -2,6 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import SEOWrapper from '../components/SEO/SEOWrapper';
 import { generateFAQStructuredData } from '../utils/structuredData';
+import {
+  describeSupportWindows,
+  describeSupportWindowGroups,
+  SUPPORT_WINDOW_INTRO,
+  SUPPORT_SOURCE_URL
+} from '../utils/deviceSupport';
+
+// Rendered once at module load; the visible FAQ list and the JSON-LD prose
+// below are both derived from these.
+const SUPPORT_WINDOW_GROUPS = describeSupportWindowGroups();
 
 // Plain-text twins of the visible FAQ answers (which render as JSX) for the
 // FAQPage JSON-LD — AI engines lift these verbatim, so they must stay
@@ -28,8 +38,8 @@ const structuredFaqs = [
     answer: 'All GrapheneOS phones are custom-prepared upon order to ensure maximum security and privacy. Standard shipping takes 3-5 days after preparation. See our shipping information page for details.'
   },
   {
-    question: 'How long will my device receive GrapheneOS updates?',
-    answer: 'GrapheneOS is updated for the full vendor support window of each device — 5 years from launch for the Pixel 7 generation, and 7 years from the Pixel 8 onwards. Support end dates for the devices we sell: Pixel 7 series (7, 7 Pro) October 2027; Pixel 7a May 2028; Pixel 8 series (8, 8 Pro) October 2030; Pixel 8a May 2031; Pixel 9 series (9, 9 Pro, 9 Pro XL, 9 Pro Fold, 9a) August 2031; Pixel 10 series (10, 10 Pro, 10 Pro XL, 10 Pro Fold, 10a) October 2032.'
+    question: 'How long will my device receive security updates?',
+    answer: describeSupportWindows()
   },
   {
     question: 'What is your returns policy?',
@@ -176,6 +186,34 @@ const FAQPage = () => {
               </ul>
               <p className="text-text-muted">
                 Contact us if you have questions about carrier compatibility.
+              </p>
+            </div>
+          )
+        },
+        {
+          q: 'How long will my device receive security updates?',
+          a: (
+            <div className="space-y-3 text-text-secondary">
+              {/* Generated from DEVICE_SUPPORT_TIMELINE so this can never drift
+                  from the dates shown on the product pages. */}
+              <p>{SUPPORT_WINDOW_INTRO}</p>
+              <ul className="list-disc list-inside space-y-1 ml-4">
+                {SUPPORT_WINDOW_GROUPS.map((group) => (
+                  <li key={group}>{group}</li>
+                ))}
+              </ul>
+              <p className="text-text-muted">
+                Phones sometimes receive updates for longer than the minimum, but it should not be planned
+                around. The official table is at{' '}
+                <a
+                  href={SUPPORT_SOURCE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-cyan-400 hover:text-matrix-400 transition-colors"
+                >
+                  grapheneos.org/faq#device-lifetime
+                </a>
+                .
               </p>
             </div>
           )

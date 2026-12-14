@@ -51,6 +51,8 @@ apps/backend/tmp/
 # Markdown files (as per original gitignore)
 *.md
 !CLAUDE.md
+# Project documentation is versioned (SEO/GEO audit, plans, reports)
+!docs/**/*.md
 # Deployment env variants & backups — contain credentials, never commit
 .env.web
 .env.tor
