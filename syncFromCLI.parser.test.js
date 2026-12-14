@@ -12,6 +12,8 @@ import {
   extractModelInfo,
   extractConditionFromName,
   findVariationImage,
+  productImagesFromVariations,
+  needsProductImages,
   variationKey,
   buildVariationSku,
   fetchSupplierQuotes,
@@ -157,6 +159,37 @@ test('buildVariationSku: readable, unique across colours that share initials, wi
   // Never exceeds the schema cap
   const long = buildVariationSku('PX-123456-ABCDEFGH', null, info('A Very Long Colour Name Indeed', '128GB'), [{ sku: 'PX-123456-ABCDEFGH-E-AV-128' }]);
   assert.ok(long.length <= 50, `sku too long (${long.length}): ${long}`);
+});
+
+test('productImagesFromVariations: catalogue card photo derives from the variations', () => {
+  // The catalogue card reads product.images[0], the product page reads the
+  // selected variation's images. The `images` command used to update only the
+  // variation, so a product created with placeholder images kept a placeholder
+  // card even after its variations had real photos.
+  const v = (color, images) => ({ color, images });
+  // distinct, order-preserving, placeholder-free
+  assert.deepEqual(
+    productImagesFromVariations([v('Obsidian', ['/images/products/11obsidian.webp']), v('Frost', ['/images/products/11frost.webp']), v('Obsidian', ['/images/products/11obsidian.webp'])]),
+    ['/images/products/11obsidian.webp', '/images/products/11frost.webp']
+  );
+  // placeholders and empties are skipped
+  assert.deepEqual(
+    productImagesFromVariations([v('A', ['/images/placeholder.png']), v('B', []), v('C', ['/images/products/x.webp'])]),
+    ['/images/products/x.webp']
+  );
+  // nothing real -> null so the caller leaves the product untouched
+  assert.equal(productImagesFromVariations([v('A', ['/images/placeholder.png'])]), null);
+  assert.equal(productImagesFromVariations([]), null);
+  assert.equal(productImagesFromVariations(undefined), null);
+});
+
+test('needsProductImages: only products whose card image is a placeholder', () => {
+  assert.equal(needsProductImages({ images: ['/images/placeholder.png'] }), true);
+  assert.equal(needsProductImages({ images: [] }), true);
+  assert.equal(needsProductImages({}), true);
+  assert.equal(needsProductImages({ images: ['/images/products/10obsidian.jpg'] }), false);
+  // a mix already has a real card photo
+  assert.equal(needsProductImages({ images: ['/images/products/10obsidian.jpg', '/images/placeholder.png'] }), false);
 });
 
 test('fetchSupplierQuotes: a failed query is retried before being skipped', async () => {

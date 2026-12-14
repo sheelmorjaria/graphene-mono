@@ -1024,6 +1024,28 @@ export const findVariationImage = (baseModel, color, files) => {
   return hit ? `/images/products/${hit}` : null;
 };
 
+const isPlaceholderImage = (img) => !img || /placeholder/.test(img);
+
+// Distinct real photos across a product's variations, first-seen order —
+// the catalogue card shows product.images[0], so this is what gives a
+// newly-created product its card photo. null when nothing real exists.
+export const productImagesFromVariations = (variations) => {
+  const out = [];
+  for (const variation of variations || []) {
+    for (const img of variation?.images || []) {
+      if (!isPlaceholderImage(img) && !out.includes(img)) out.push(img);
+    }
+  }
+  return out.length ? out : null;
+};
+
+// A product needs its card photo derived when every top-level image is a
+// placeholder (or there are none). A product with any real image is left alone.
+export const needsProductImages = (product) => {
+  const images = product?.images || [];
+  return images.length === 0 || images.every(isPlaceholderImage);
+};
+
 // Prices-only sync: fetches supplier (CeX/webuy) prices from the CLI and
 // updates the PRICE of EXISTING variations (supplier price + FLASH_MARKUP_GBP —
 // same formula as the full sync). Never creates products or variations.
@@ -1341,8 +1363,9 @@ export const assignVariationImages = async (apply = false, migrateUploads = fals
     connection = await connectDB();
     if (!Product) throw new Error('Product model not initialized');
 
-    const allProducts = await Product.find({}).select('name baseModel variations');
+    const allProducts = await Product.find({}).select('name baseModel images variations');
     const assignments = [];
+    const cardImages = [];
     const migrations = [];
     const unmatchable = [];
     const uploadsKept = [];
@@ -1381,9 +1404,29 @@ export const assignVariationImages = async (apply = false, migrateUploads = fals
           unmatchable.push(`${product.name} — ${label} (${variation.sku})`);
         }
       }
+
+      // Catalogue card photo: product.images[0]. Only touched when every
+      // top-level image is a placeholder — derived from the variations' real
+      // photos (including ones assigned just above).
+      if (needsProductImages(product)) {
+        const variationImages = (product.variations || []).map((v) => {
+          const assigned = assignments.find((a) => a.variation === v);
+          return assigned ? { images: [assigned.image] } : v;
+        });
+        const images = productImagesFromVariations(variationImages);
+        if (images) {
+          cardImages.push({ product: product.name, from: product.images?.[0] || null, to: images, doc: product });
+        }
+      }
     }
 
     console.log(`🖼️  Variations without a real image: ${assignments.length + unmatchable.length}`);
+    if (cardImages.length > 0) {
+      console.log(`\n🗂️  Catalogue card photos to derive from variations: ${cardImages.length}`);
+      for (const c of cardImages) {
+        console.log(`   ${c.product}: ${c.from ? c.from.split('/').pop() : '(none)'} → ${c.to.map((i) => i.split('/').pop()).join(', ')}`);
+      }
+    }
     for (const a of assignments) {
       console.log(`   ✅ ${a.sku} (${a.label}) → ${a.image}`);
     }
@@ -1406,21 +1449,25 @@ export const assignVariationImages = async (apply = false, migrateUploads = fals
     }
 
     if (!apply) {
-      console.log(`\n🧪 DRY RUN — ${assignments.length} assignment(s) and ${migrations.length} migration(s) would be applied. Re-run with --confirm to apply.`);
-      return { changes: assignments.length + migrations.length, unmatchable: unmatchable.length, uploadsKept: uploadsKept.length };
+      console.log(`\n🧪 DRY RUN — ${assignments.length} assignment(s), ${cardImages.length} card photo(s) and ${migrations.length} migration(s) would be applied. Re-run with --confirm to apply.`);
+      return { changes: assignments.length + cardImages.length + migrations.length, unmatchable: unmatchable.length, uploadsKept: uploadsKept.length };
     }
 
     for (const a of assignments) {
       a.variation.images = [a.image];
       await a.doc.save();
     }
+    for (const c of cardImages) {
+      c.doc.images = c.to;
+      await c.doc.save();
+    }
     for (const m of migrations) {
       m.variation.images = [m.to];
       await m.doc.save();
     }
-    console.log(`\n✅ Applied ${assignments.length} image assignment(s) and ${migrations.length} migration(s).`);
+    console.log(`\n✅ Applied ${assignments.length} image assignment(s), ${cardImages.length} card photo(s) and ${migrations.length} migration(s).`);
     console.log('ℹ️  Newly added image files ship with the next frontend deploy.');
-    return { updated: assignments.length + migrations.length, unmatchable: unmatchable.length, uploadsKept: uploadsKept.length };
+    return { updated: assignments.length + cardImages.length + migrations.length, unmatchable: unmatchable.length, uploadsKept: uploadsKept.length };
 
   } catch (error) {
     console.error('❌ Image assignment error:', error.message);
