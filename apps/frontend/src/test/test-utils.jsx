@@ -94,7 +94,11 @@ const TestAuthProvider = ({ children }) => {
   )
 }
 
-// Test-specific CartProvider that doesn't make async calls
+// Test-specific CartProvider that doesn't make async calls. Its addToCart mock
+// is exposed on this handle so tests can assert what was added to the cart
+// (productId, quantity, variationId) without spying on console output.
+export const testCart = { addToCart: vi.fn() };
+
 const TestCartProvider = ({ children }) => {
   const [cart] = React.useState({
     items: [],
@@ -103,7 +107,7 @@ const TestCartProvider = ({ children }) => {
     itemCount: 0
   })
 
-  const addToCart = vi.fn().mockResolvedValue({
+  const addToCart = testCart.addToCart.mockResolvedValue({
     success: true,
     message: 'Product added to cart',
     addedItem: { productId: 'test', quantity: 1 }

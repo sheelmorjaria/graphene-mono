@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within, userEvent } from '../../test/test-utils';
+import { render, screen, waitFor, within, userEvent, testCart } from '../../test/test-utils';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AppRoutes } from '../../App';
 
@@ -25,21 +25,6 @@ vi.mock('../../components/ImageGallery', () => ({
       <img src={images?.[0]} alt={alt} />
     </div>
   )
-}));
-
-// Mock cartService: successful adds + an empty cart fetch (CartContext is real)
-vi.mock('../../services/cartService', () => ({
-  getCart: vi.fn().mockResolvedValue({
-    items: [{ productId: 'product-123', productName: 'GrapheneOS Pixel 9 Pro', productSlug: 'grapheneos-pixel-9-pro', quantity: 1, unitPrice: 899.99, subtotal: 899.99 }],
-    totalItems: 1,
-    totalAmount: 899.99
-  }),
-  addToCart: vi.fn().mockResolvedValue({ success: true, addedItem: { productId: 'product-123', quantity: 1 } }),
-  updateCartItem: vi.fn(),
-  removeFromCart: vi.fn(),
-  clearCart: vi.fn(),
-  mergeGuestCart: vi.fn(),
-  formatCurrency: vi.fn((amount) => `£${Number(amount).toFixed(2)}`)
 }));
 
 // Mock the AddToCartButton component
@@ -122,6 +107,9 @@ const selectVariation = async () => {
 describe('Product Details Integration Tests', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // clearAllMocks() wipes resolved values too; re-arm the stub cart so the
+    // page sees a successful add.
+    testCart.addToCart.mockResolvedValue({ success: true, addedItem: { productId: 'product-123', quantity: 1 } });
     // Reset document title
     document.title = 'Test';
   });
@@ -304,9 +292,6 @@ describe('Product Details Integration Tests', () => {
       json: async () => mockApiResponse
     });
 
-    // Mock console.log for cart functionality
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-
     renderIntegrationTest('/products/grapheneos-pixel-9-pro');
 
     await waitFor(() => {
@@ -320,16 +305,11 @@ describe('Product Details Integration Tests', () => {
     const addToCartButton = screen.getByTestId('add-to-cart');
     await userEvent.click(addToCartButton);
 
-    // handleAddToCart logs the call details (real addToCart runs via CartContext)
+    // The page calls the cart's addToCart with the selected variation.
+    // Assert on the behaviour, not on a debug log line.
     await waitFor(() => {
-      expect(consoleSpy).toHaveBeenCalledWith('handleAddToCart called with:', {
-        productId: 'product-123',
-        quantity: 1,
-        variationId: 'var-1'
-      });
+      expect(testCart.addToCart).toHaveBeenCalledWith('product-123', 1, 'var-1');
     });
-
-    consoleSpy.mockRestore();
   });
 
   it('navigates straight to the cart after a successful add', async () => {

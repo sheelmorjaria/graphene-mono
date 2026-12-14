@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within, userEvent } from '../../test/test-utils';
+import { render, screen, waitFor, within, userEvent, testCart } from '../../test/test-utils';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AppRoutes } from '../../App';
 
@@ -322,7 +322,8 @@ describe('Product Flow Integration Tests', () => {
   });
 
   it('should handle add to cart flow integration', async () => {
-    const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {}); // quiet fetch logging
+    testCart.addToCart.mockResolvedValue({ success: true });
 
     fetch.mockResolvedValueOnce({
       ok: true,
@@ -349,13 +350,10 @@ describe('Product Flow Integration Tests', () => {
     const quantitySelect = screen.getByLabelText(/quantity/i);
     await userEvent.selectOptions(quantitySelect, '3');
 
-    // handleAddToCart logs the call details (real addToCart runs via CartContext)
+    // The page calls the cart's addToCart with the chosen quantity and the
+    // selected variation. Assert on the behaviour, not on a debug log line.
     await waitFor(() => {
-      expect(consoleSpy).toHaveBeenCalledWith('handleAddToCart called with:', {
-        productId: 'product-1',
-        quantity: 3,
-        variationId: 'var-1'
-      });
+      expect(testCart.addToCart).toHaveBeenCalledWith('product-1', 3, 'var-1');
     });
 
     // Cart shows immediately after the add (TestCartProvider serves an empty
@@ -363,7 +361,6 @@ describe('Product Flow Integration Tests', () => {
     expect(await screen.findByText(/your cart is empty/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /continue shopping/i })).toBeInTheDocument();
 
-    consoleSpy.mockRestore();
   });
 
   it('should maintain state when navigating back from product details', async () => {
