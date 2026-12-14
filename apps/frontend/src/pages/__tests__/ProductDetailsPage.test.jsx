@@ -251,6 +251,18 @@ describe('ProductDetailsPage', () => {
     expect(screen.getByRole('heading', { name: mockProduct.name })).toBeInTheDocument();
   });
 
+  it('gives the main image concise, descriptive alt text', () => {
+    // Previously "Main product image - <name> product images" (redundant,
+    // and image alt text is an accessibility + image-search signal).
+    useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+    renderWithRouter(<ProductDetailsPage />);
+
+    const image = screen.getByRole('img');
+    expect(image).toHaveAttribute('alt', mockProduct.name);
+    expect(image.getAttribute('alt')).not.toMatch(/product images/);
+  });
+
   it('states the minimum guaranteed manufacturer window, not a GrapheneOS promise', () => {
     // Pixel 9 Pro → official OEM minimum support end is August 2031
     // (grapheneos.org/faq#device-lifetime). The old wording "GrapheneOS

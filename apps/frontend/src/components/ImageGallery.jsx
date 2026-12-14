@@ -73,11 +73,17 @@ const ImageGallery = ({ images, alt }) => {
           aria-label="Zoom image"
           className="w-full h-full focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
+          {/* LCP element: never lazy-load it, hint the browser to fetch it
+              first, and declare the intrinsic size (all product photos are
+              394×480) so the box is reserved before it loads. */}
           <img
             src={images[activeImageIndex]}
             alt={`Main product image - ${alt}`}
+            width={394}
+            height={480}
             className="w-full h-full object-contain p-8"
-            loading="lazy"
+            loading="eager"
+            fetchpriority="high"
           />
         </button>
       </div>

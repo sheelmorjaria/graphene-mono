@@ -91,11 +91,14 @@ const ProductCard = ({ product }) => {
           </div>
         )}
 
+        {/* Every product photo (and the placeholder) is 394×480 portrait.
+            Declaring the real intrinsic ratio reserves the correct box so
+            the grid doesn't shift as images load. */}
         <img
           src={mainImage}
           alt={name}
-          width={600}
-          height={600}
+          width={394}
+          height={480}
           className="w-full h-full object-contain p-6 group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
         />

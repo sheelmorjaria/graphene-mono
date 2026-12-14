@@ -203,9 +203,10 @@ const ProductDetailsPage = () => {
             className="w-full lg:w-1/2"
             data-testid="image-section"
           >
+            {/* `alt` is the subject; the gallery prefixes "Main product image - " */}
             <ImageGallery
               images={currentImages}
-              alt={`${product.name} product images`}
+              alt={product.name}
             />
           </div>
 
