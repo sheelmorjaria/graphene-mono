@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
 import ProductListPage from './pages/ProductListPage';
@@ -63,6 +63,7 @@ import { AuthProvider, useAuth, useLogout } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
 import { CheckoutProvider } from './contexts/CheckoutContext';
 import { generateOrganizationStructuredData, generateSearchActionStructuredData } from './utils/structuredData';
+import { shouldNoindex, routeTitle, routeDescription } from './utils/routePolicy';
 //import './App.css';
 import './index.css'; // Import global styles
 
@@ -508,12 +509,21 @@ const Header = () => {
 
 // Separate AppRoutes component for easier testing
 export const AppRoutes = () => {
+  const location = useLocation();
+
+  // Indexing policy for every route (brief §4.5/§4.6): cart, checkout, auth,
+  // account, admin, search and unknown routes carry noindex; indexable routes
+  // get their route-specific fallback metadata. Pages with their own
+  // SEOWrapper still override title/description (child wins in helmet-async).
+  const noindex = shouldNoindex(location.pathname);
+
   useEffect(() => {
     // Set default page title only once
     // Individual pages will override this as needed
     if (document.title === 'Test' || document.title === '') {
-      document.title = 'Graphene Security - Privacy-Focused Smartphones';
+      document.title = `${routeTitle(location.pathname)} - Graphene Security`;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Combine organization and search action structured data for the home page
@@ -525,6 +535,10 @@ export const AppRoutes = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <SEOWrapper
+        // Fallback only — a page-level SEOWrapper replaces these
+        title={noindex ? null : routeTitle(location.pathname)}
+        description={noindex ? undefined : routeDescription(location.pathname)}
+        noindex={noindex}
         structuredData={homePageStructuredData}
       />
       <Header />
