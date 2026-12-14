@@ -1,4 +1,5 @@
-import { render, screen, waitFor, userEvent, within } from '../../test/test-utils';
+import { render, screen, waitFor, userEvent, within, fireEvent } from '../../test/test-utils';
+import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ProductDetailsPage from '../ProductDetailsPage';
 
@@ -36,7 +37,7 @@ vi.mock('../../components/AddToCartButton', () => ({
   )
 }));
 
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import useProductDetails from '../../hooks/useProductDetails';
 
 const mockProduct = {
@@ -105,6 +106,51 @@ describe('ProductDetailsPage', () => {
 
   // Shared render() already wraps in MemoryRouter + providers.
   const renderWithRouter = (component) => render(component);
+
+  describe('variant deep links', () => {
+    it('?variant=<sku> preselects that exact variation', async () => {
+      useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+      render(<ProductDetailsPage />, { initialEntries: ['/products/grapheneos-pixel-9-pro?variant=PIX-9P-256GB-OBSIDIAN-A'] });
+
+      await waitFor(() => expect(screen.getByText(/PIX-9P-256GB-OBSIDIAN-A/)).toBeInTheDocument());
+      // Excellent grade is the selected configuration
+      expect(screen.getByRole('button', { name: /excellent/i })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('an unknown ?variant is ignored and the default selection applies', async () => {
+      useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+      render(<ProductDetailsPage />, { initialEntries: ['/products/grapheneos-pixel-9-pro?variant=NOPE'] });
+
+      await waitFor(() => expect(screen.getByRole('heading', { name: mockProduct.name })).toBeInTheDocument());
+      expect(screen.queryByText(/NOPE/)).toBeNull();
+    });
+
+    it('changing the configuration writes the SKU back to the URL (replace, not push)', async () => {
+      useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+      // A location probe rendered as a sibling shares the same MemoryRouter.
+      const locations = [];
+      function LocationProbe() {
+        const l = useLocation();
+        React.useEffect(() => { locations.push(l.search); }, [l.search]);
+        return null;
+      }
+      render(
+        <>
+          <ProductDetailsPage />
+          <LocationProbe />
+        </>,
+        { initialEntries: ['/products/grapheneos-pixel-9-pro'] }
+      );
+
+      await waitFor(() => expect(screen.getByRole('button', { name: /good/i })).toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: /good/i }));
+      fireEvent.click(screen.getByRole('button', { name: /obsidian/i }));
+      await waitFor(() => expect(locations.at(-1)).toBe('?variant=PIX-9P-256GB-OBSIDIAN-B'));
+    });
+  });
 
   it('should render loading state while fetching product', () => {
     useProductDetails.mockReturnValue({

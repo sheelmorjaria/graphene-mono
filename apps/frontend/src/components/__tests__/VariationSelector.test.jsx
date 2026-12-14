@@ -54,6 +54,67 @@ describe('VariationSelector', () => {
     mockOnVariationSelect.mockClear();
   });
 
+  describe('variant deep links (?variant=<sku>)', () => {
+    it('preselects the configuration matching initialVariantId', async () => {
+      render(
+        <VariationSelector
+          variations={mockVariations}
+          onVariationSelect={vi.fn()}
+          initialVariantId="PIX8-EXC-WHT"
+        />
+      );
+      await waitFor(() => {
+        expect(screen.getByText('SKU: PIX8-EXC-WHT')).toBeInTheDocument();
+      });
+      // Excellent + White are shown as the selected buttons
+      expect(screen.getByRole('button', { name: /excellent/i })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: /white/i })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('an out-of-stock deep link still selects that variation (page shows it unavailable, nothing else)', async () => {
+      const onVariationSelect = vi.fn();
+      render(
+        <VariationSelector
+          variations={mockVariations}
+          onVariationSelect={onVariationSelect}
+          initialVariantId="PIX8-EXC-BLK"
+        />
+      );
+      await waitFor(() => expect(screen.getByText('SKU: PIX8-EXC-BLK')).toBeInTheDocument());
+      expect(onVariationSelect).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sku: 'PIX8-EXC-BLK', stockStatus: 'out_of_stock' })
+      );
+    });
+
+    it('ignores an unknown or unsafe variant id and falls back to the default selection', async () => {
+      const onVariationSelect = vi.fn();
+      render(
+        <VariationSelector
+          variations={mockVariations}
+          onVariationSelect={onVariationSelect}
+          initialVariantId="NOT-A-SKU"
+        />
+      );
+      await waitFor(() => expect(onVariationSelect).toHaveBeenCalled());
+      expect(onVariationSelect.mock.calls.some(([v]) => v && v.sku === 'NOT-A-SKU')).toBe(false);
+      expect(screen.queryByText('SKU: NOT-A-SKU')).toBeNull();
+    });
+
+    it('reports the selected SKU through onVariantChange so the page can update the URL', async () => {
+      const onVariantChange = vi.fn();
+      render(
+        <VariationSelector
+          variations={mockVariations}
+          onVariationSelect={vi.fn()}
+          onVariantChange={onVariantChange}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: /excellent/i }));
+      fireEvent.click(screen.getByRole('button', { name: /white/i }));
+      await waitFor(() => expect(onVariantChange).toHaveBeenCalledWith('PIX8-EXC-WHT'));
+    });
+  });
+
   it('should render condition and color selectors', () => {
     render(
       <VariationSelector

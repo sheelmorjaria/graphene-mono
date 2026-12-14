@@ -1,6 +1,6 @@
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getSupportInfo, SUPPORT_LABEL, SUPPORT_SOURCE_URL } from '../utils/deviceSupport';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import useProductDetails from '../hooks/useProductDetails';
 import ImageGallery from '../components/ImageGallery';
 import AddToCartButton from '../components/AddToCartButton';
@@ -12,33 +12,45 @@ import {
   generateProductGroupStructuredData,
   generateBreadcrumbStructuredData
 } from '../utils/structuredData';
+import { parseVariantFromSearch, VARIANT_PARAM } from '../utils/variantUrl';
 
 const ProductDetailsPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { product, loading, error, refetch } = useProductDetails(slug);
   const { addToCart } = useCart();
   const [selectedVariation, setSelectedVariation] = useState(null);
   const [currentImages, setCurrentImages] = useState([]);
+  // ?variant=<sku> deep link (shared links, ProductGroup offer URLs). Read once
+  // per URL change; an unknown id is ignored by the selector.
+  const initialVariantId = parseVariantFromSearch(searchParams.toString());
+
+  // Keep the URL shareable as the customer changes configuration. replace()
+  // avoids a history entry per click; the canonical/og:url drop the query
+  // so the parent product URL stays the indexed one.
+  const handleVariantChange = useCallback((sku) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (sku) next.set(VARIANT_PARAM, sku); else next.delete(VARIANT_PARAM);
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
 
   // Update images when product or selected variation changes
   useEffect(() => {
-    console.log('ProductDetailsPage: selectedVariation changed:', selectedVariation);
     if (product) {
       if (selectedVariation && selectedVariation.images && selectedVariation.images.length > 0) {
         // Use variant-specific images if available
-        console.log('Using variation images:', selectedVariation.images);
         setCurrentImages(selectedVariation.images);
       } else {
         // Fall back to product images
-        console.log('Using product images:', product.images);
         setCurrentImages(product.images || []);
       }
     }
   }, [product, selectedVariation]);
 
   const handleAddToCart = async (productId, quantity, variationId) => {
-    console.log('handleAddToCart called with:', { productId, quantity, variationId });
 
     if (!productId) {
       console.error('Product ID is missing in handleAddToCart');
@@ -48,7 +60,6 @@ const ProductDetailsPage = () => {
     try {
       const result = await addToCart(productId, quantity, variationId);
       if (result.success) {
-        console.log('Product added to cart successfully:', result.addedItem);
         // Streamlined purchase: show the cart immediately so the customer can
         // check out or return to shopping for more items.
         navigate('/cart');
@@ -351,6 +362,8 @@ const ProductDetailsPage = () => {
                 <VariationSelector
                   variations={product.variations}
                   onVariationSelect={setSelectedVariation}
+                  initialVariantId={initialVariantId}
+                  onVariantChange={handleVariantChange}
                 />
               </div>
             )}
