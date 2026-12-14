@@ -219,6 +219,12 @@ test('image matcher: model+color concat matches known naming conventions', () =>
   assert.equal(findVariationImage('11 Pro', 'Olive', pixel11Files), '/images/products/11proolive.webp');
   assert.equal(findVariationImage('11 Pro XL', 'Fog', pixel11Files), '/images/products/11proxlfog.jpg');
   assert.equal(findVariationImage('11 Pro Fold', 'Olive', pixel11Files), '/images/products/11profoldolive.webp');
+  // The Pixel 11 products were created with a "Pixel " prefix on baseModel
+  // ("Pixel 11 Pro XL") unlike every other product ("9 Pro XL"). The same
+  // <model><color> file must resolve either way.
+  assert.equal(findVariationImage('Pixel 11', 'Hibiscus', pixel11Files), '/images/products/11hibiscus.webp');
+  assert.equal(findVariationImage('Pixel 11 Pro XL', 'Fog', pixel11Files), '/images/products/11proxlfog.jpg');
+  assert.equal(findVariationImage('Pixel 11 Pro Fold', 'Olive', pixel11Files), '/images/products/11profoldolive.webp');
 });
 
 test('image matcher: no match returns null, never a placeholder', () => {

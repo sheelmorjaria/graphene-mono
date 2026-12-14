@@ -999,19 +999,26 @@ export const buildVariationSku = (productSku, condition, modelInfo, siblings = [
   return clamp(make(colour.toUpperCase() || 'UNKNOWN'));
 };
 
-// Match a variation (bare baseModel + color) to a product image shipped in
+// Match a variation (baseModel + color) to a product image shipped in
 // apps/frontend/public/images/products/. Files there are named as the
 // model+color concatenation ("10profoldmoonstone.jpg",
 // "6Prostormyblack.webp"); original-Pixel-Fold files carry a "pixel" prefix
 // ("pixelfoldobsidian.webp"). Matching is case-insensitive with whitespace
 // stripped; multi-word colors collapse ("Rose Quartz" → "rosequartz").
+//
+// baseModel may be bare ("9 Pro XL") or carry a "Pixel " prefix ("Pixel 11
+// Pro XL" — how the Pixel 11 products were created). Both resolve to the same
+// file: the bare form is always tried, and the prefixed form of each is
+// tried too so "Fold" → "pixelfold…" keeps working.
 // Exported for the parser regression tests.
 export const findVariationImage = (baseModel, color, files) => {
-  const model = (baseModel || '').toLowerCase().replace(/\s+/g, '');
+  const raw = (baseModel || '').toLowerCase().replace(/\s+/g, '');
+  const bare = raw.replace(/^pixel/, '');
   const colorKey = (color || '').toLowerCase().replace(/\s+/g, '');
-  if (!model || !colorKey) return null;
+  if (!bare || !colorKey) return null;
 
-  const candidates = [`pixel${model}${colorKey}`, `${model}${colorKey}`];
+  const models = bare === raw ? [bare] : [bare, raw];
+  const candidates = models.flatMap((m) => [`pixel${m}${colorKey}`, `${m}${colorKey}`]);
   const stem = (f) => f.toLowerCase().replace(/\.[^.]+$/, '');
   const hit = files.find((f) => candidates.includes(stem(f)));
   return hit ? `/images/products/${hit}` : null;
