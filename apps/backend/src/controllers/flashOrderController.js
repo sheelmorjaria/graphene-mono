@@ -4,14 +4,20 @@ import { getPayPalClient } from './paymentController.js';
 import { verifyPayPalWebhookSignature } from '../services/paypalWebhookVerificationService.js';
 import logger, { logError, logPaymentEvent } from '../utils/logger.js';
 
-// Supported Pixel models
+// Supported Pixel models.
+// MUST stay in lock-step with the FlashOrder schema enum and the frontend
+// SUPPORTED_PIXEL_MODELS (apps/frontend/src/services/flashOrderService.js).
+// Pixel 11 series: GrapheneOS is an experimental build for these as of
+// Dec 2026 — the flash-service page states this and orders are taken on
+// that understanding.
 const SUPPORTED_PIXEL_MODELS = [
   'Pixel 6a',
   'Pixel 7', 'Pixel 7 Pro', 'Pixel 7a',
   'Pixel 8', 'Pixel 8 Pro', 'Pixel 8a',
   'Pixel Fold',
   'Pixel 9', 'Pixel 9 Pro XL', 'Pixel 9a',
-  'Pixel 10', 'Pixel 10a', 'Pixel 10 Pro', 'Pixel 10 Pro XL', 'Pixel 10 Pro Fold'
+  'Pixel 10', 'Pixel 10a', 'Pixel 10 Pro', 'Pixel 10 Pro XL', 'Pixel 10 Pro Fold',
+  'Pixel 11', 'Pixel 11 Pro', 'Pixel 11 Pro XL', 'Pixel 11 Pro Fold'
 ];
 
 // Default pricing

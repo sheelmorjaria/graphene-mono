@@ -246,7 +246,12 @@ const FlashServicePage = () => {
               <li>Pixel 10 Pro / XL / Fold</li>
               <li>Pixel Fold</li>
               <li>Pixel 9 Pro Fold</li>
+              <li>Pixel 11 / 11 Pro / 11 Pro XL / 11 Pro Fold¹</li>
             </ul>
+            <p className="mt-3 text-xs text-text-muted">
+              ¹ Pixel 11 series: GrapheneOS is currently available for these models as an experimental
+              build only. We flash it on request for owners who accept that — check with us before ordering.
+            </p>
             <p className="mt-3 text-xs text-text-muted">
               Your device must be carrier unlocked (SIM-free) and not blacklisted. Prefer a pre-flashed phone?
               Browse our <Link to="/products" className="text-cyan-400 hover:underline">ready-flashed Pixel catalog</Link> —

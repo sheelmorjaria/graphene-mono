@@ -23,7 +23,9 @@ const flashOrderSchema = new mongoose.Schema({
         'Pixel 8', 'Pixel 8 Pro', 'Pixel 8a',
         'Pixel Fold',
         'Pixel 9', 'Pixel 9 Pro XL', 'Pixel 9a',
-        'Pixel 10', 'Pixel 10a', 'Pixel 10 Pro', 'Pixel 10 Pro XL', 'Pixel 10 Pro Fold'
+        'Pixel 10', 'Pixel 10a', 'Pixel 10 Pro', 'Pixel 10 Pro XL', 'Pixel 10 Pro Fold',
+        // Keep in lock-step with flashOrderController.SUPPORTED_PIXEL_MODELS
+        'Pixel 11', 'Pixel 11 Pro', 'Pixel 11 Pro XL', 'Pixel 11 Pro Fold'
       ],
       message: 'Invalid Pixel model. Only supported Pixel models are accepted.'
     }

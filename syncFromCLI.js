@@ -407,7 +407,7 @@ export const syncFromCLI = async (searchQuery = 'PIXEL') => {
 };
 
 // Helper functions
-const extractConditionFromName = (name) => {
+export const extractConditionFromName = (name) => {
   if (!name) return null;
   
   // Look for condition letter (A, B, or C) before [Android Phones] or at the end
@@ -427,6 +427,13 @@ const extractConditionFromName = (name) => {
 };
 
 // Exported for the parser regression tests (node --test syncFromCLI.parser.test.js)
+//
+// Returns { modelName, storage, color } where
+//   modelName — the base model ("Pixel 11 Pro XL"); groups variations into one product
+//   storage   — the ROM size tier ("256GB" / "512GB" / "1TB"), a size variant
+//   color     — a colour variant ("Fog", "Canyon", ...)
+// plus the condition letter (A/B/C) extracted separately by
+// extractConditionFromName. Variation identity = condition × color × storage.
 export const extractModelInfo = (name) => {
   if (!name) return null;
 
@@ -435,7 +442,7 @@ export const extractModelInfo = (name) => {
     .replace(/\s+[ABC](?:\s*\[.*?\])?$/, "") // Remove condition + optional category
     .replace(/\s*\[.*?\]$/, ""); // Remove remaining category if any
 
-  // Numbered Pro Fold models ("Pixel 9 Pro Fold", "Pixel 10 Pro Fold") must
+  // Numbered Pro Fold models ("Pixel 9 Pro Fold" … "Pixel 11 Pro Fold") must
   // be matched BEFORE both fold handling below and the general regex: the
   // general regex captures "Pro" as the variant and dumps "Fold 256GB …"
   // into the color field, which both leaves the real fold variations
@@ -448,25 +455,11 @@ export const extractModelInfo = (name) => {
 
   if (proFoldMatch) {
     const [_, number, ram, storage, color] = proFoldMatch;
-    let actualStorage = storage || ram || "256GB"; // Pro Folds start at 256GB
-    let actualColor = (color || "").trim();
-
-    // Storage embedded in the color field (same fallback as the general path)
-    const colorStorageMatch = actualColor.match(/(\d+(?:GB|TB))\s+(.+)|(.+)\s+(\d+(?:GB|TB))/i);
-    if (colorStorageMatch) {
-      if (colorStorageMatch[1] && colorStorageMatch[2]) {
-        actualStorage = colorStorageMatch[1];
-        actualColor = colorStorageMatch[2].trim();
-      } else if (colorStorageMatch[3] && colorStorageMatch[4]) {
-        actualColor = colorStorageMatch[3].trim();
-        actualStorage = colorStorageMatch[4];
-      }
-    }
-
+    const split = splitColorStorage((color || "").trim(), storage || ram);
     return {
       modelName: `Pixel ${number} Pro Fold`,
-      storage: actualStorage,
-      color: cleanColorForMatch(actualColor) || "Unknown",
+      storage: split.storage || baseStorageFor(`Pixel ${number} Pro Fold`),
+      color: cleanColorForMatch(split.color) || "Unknown",
     };
   }
 
@@ -474,13 +467,14 @@ export const extractModelInfo = (name) => {
   const foldMatch = nameWithoutCondition.match(
     /(?:Google\s+)?Pixel\s+Fold\s*(\d+GB)?\s*[,-]?\s*([^,]+)?/i
   );
-  
+
   if (foldMatch) {
     const [_, storage, color] = foldMatch;
+    const split = splitColorStorage((color || "").trim(), storage);
     return {
       modelName: "Pixel Fold",
-      storage: storage || "256GB", // Fold typically comes with 256GB
-      color: cleanColorForMatch(color) || "Unknown",
+      storage: split.storage || baseStorageFor("Pixel Fold"),
+      color: cleanColorForMatch(split.color) || "Unknown",
     };
   }
 
@@ -497,35 +491,22 @@ export const extractModelInfo = (name) => {
   if (variant) {
     modelName += ` ${variant.trim()}`;
   }
+  modelName = modelName.trim();
 
-  // Handle storage that might be in the color field (e.g., "1TB Obsidian")
-  let actualStorage = storage || ram || "128GB";
+  // "16GB+256GB" → ROM is the SECOND size; a lone size is the ROM. Never fall
+  // back to the RAM figure: a missing ROM must hit the model's base capacity
+  // below rather than become a bogus "16GB" storage tier.
+  let actualStorage = storage || null;
   let actualColor = colorAndRest ? colorAndRest.trim() : "Unknown";
-  
-  // Check if color field contains storage info (like "1TB Obsidian" or "Obsidian 1TB")
-  if (actualColor) {
-    const colorStorageMatch = actualColor.match(/(\d+(?:GB|TB))\s+(.+)|(.+)\s+(\d+(?:GB|TB))/i);
-    if (colorStorageMatch) {
-      if (colorStorageMatch[1] && colorStorageMatch[2]) {
-        // Format: "1TB Obsidian"
-        actualStorage = colorStorageMatch[1];
-        actualColor = colorStorageMatch[2].trim();
-      } else if (colorStorageMatch[3] && colorStorageMatch[4]) {
-        // Format: "Obsidian 1TB"
-        actualColor = colorStorageMatch[3].trim();
-        actualStorage = colorStorageMatch[4];
-      }
-    }
-  }
-  
-  // For Pixel 7 Pro specifically, ensure we're getting the ROM part, not RAM
-  if (modelName.includes("7 Pro") && ram && storage) {
-    actualStorage = storage; // Use the second part (ROM) after the "+"
-  }
+
+  // Storage embedded in the color field (e.g. "1TB Obsidian" / "Obsidian 1TB")
+  const split = splitColorStorage(actualColor, actualStorage);
+  actualStorage = split.storage;
+  actualColor = split.color;
 
   return {
-    modelName: modelName.trim(),
-    storage: actualStorage,
+    modelName,
+    storage: actualStorage || baseStorageFor(modelName),
     // Clean color at the source (trailing commas / parenthesised RAM) so the
     // variation duplicate-check matches existing clean DB variations instead
     // of creating "Obsidian," twins of "Obsidian".
@@ -533,65 +514,35 @@ export const extractModelInfo = (name) => {
   };
 };
 
-// Function to create a product using the new schema with variations
-const createProduct = async (productData, adminUser) => {
-  const condition = extractConditionFromName(productData.name);
-  const modelInfo = extractModelInfo(productData.name);
-  
-  // Generate base SKU and slug (shorter format)
-  const baseSku = `PX-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substr(2, 4)}`.toUpperCase();
-  const slug = productData.name.toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .trim();
-
-  // Create variation SKU (shorter format)
-  const variationSku = `${baseSku}-${condition || 'E'}-${(modelInfo?.color || 'U').substring(0, 2).toUpperCase()}-${(modelInfo?.storage || '128GB').replace('GB', '')}`;
-
-  // Create the variation object
-  const variation = {
-    condition: condition ? getConditionLabel(condition).toLowerCase() : 'excellent',
-    color: modelInfo?.color || 'Unknown',
-    storage: modelInfo?.storage || '128GB',
-    price: (productData.price || 0) + FLASH_MARKUP_GBP,
-    stockQuantity: 10,
-    stockStatus: 'in_stock',
-    sku: variationSku,
-    images: ["/images/placeholder.png"]
-  };
-
-  const product = new Product({
-    name: productData.name,
-    slug: slug,
-    sku: baseSku,
-    baseModel: modelInfo?.modelName || 'Unknown Pixel',
-    shortDescription: `${productData.name} with GrapheneOS Pre-installed - Privacy-Focused Android Alternative`,
-    longDescription: `${productData.name} with GrapheneOS Pre-installed. This Privacy-Focused Android Alternative 
-     features hardware identical to Google ${modelInfo?.modelName || 'Pixel'}. Custom ROM - GrapheneOS provides enhanced privacy and security while
-     maintaining full functionality.`,
-    images: ["/images/placeholder.png"],
-    variations: [variation],
-    attributes: [
-      {
-        name: "Storage",
-        value: modelInfo?.storage || "128GB"
-      },
-      {
-        name: "Model", 
-        value: modelInfo?.modelName || "Unknown Pixel"
-      }
-    ],
-    status: 'active',
-    isActive: true
-  });
-
-  return await product.save();
+// Storage tier embedded in the colour field ("<storage> <color>" or
+// "<color> <storage>"). Returns the colour with the tier stripped, plus the
+// tier (explicit storage wins over one found in the colour text).
+export const splitColorStorage = (colorText, explicitStorage = null) => {
+  const text = (colorText || "").trim();
+  const colorStorageMatch = text.match(/(\d+(?:GB|TB))\s+(.+)|(.+)\s+(\d+(?:GB|TB))/i);
+  if (!colorStorageMatch) return { storage: explicitStorage, color: text };
+  if (colorStorageMatch[1] && colorStorageMatch[2]) {
+    // Format: "1TB Obsidian"
+    return { storage: explicitStorage || colorStorageMatch[1], color: colorStorageMatch[2].trim() };
+  }
+  // Format: "Obsidian 1TB"
+  return { storage: explicitStorage || colorStorageMatch[4], color: colorStorageMatch[3].trim() };
 };
 
+// Capacity a model ships with when CeX omits it from the listing name. A
+// blanket 128GB default is wrong wherever the model has no 128GB tier (the
+// quote would be keyed onto a variation that cannot exist). Per the CeX
+// catalogue: the Pixel 11 generation starts at 256GB across all four models;
+// earlier flagships (9 Pro, 10 Pro, …) and the a-series still have 128GB.
+export const baseStorageFor = (modelName) => {
+  const m = String(modelName || "");
+  if (/Fold$/i.test(m)) return "256GB"; // Pixel Fold / N Pro Fold: 256GB floor
+  const number = Number((m.match(/Pixel\s+(\d+)/i) || [])[1]);
+  return number >= 11 ? "256GB" : "128GB";
+};
 
 // Function to check if a product should be excluded
-const shouldExcludeProduct = (productName) => {
+export const shouldExcludeProduct = (productName) => {
   if (!productName) return false;
   
   // Pixel 6A is not stocked by this store (owner decision 2026-09-15)
@@ -654,15 +605,6 @@ const shouldExcludeProduct = (productName) => {
   ];
   
   return oldPixelPatterns.some(pattern => pattern.test(productName));
-};
-
-const getConditionDescription = (condition) => {
-  const descriptions = {
-    A: "Excellent condition - Like new with minimal signs of use.",
-    B: "Good condition - Light scratches or minor wear.",
-    C: "Fair condition - Visible scratches and signs of use.",
-  };
-  return descriptions[condition] || "Good condition";
 };
 
 export const updateAllPixelImages = async () => {
@@ -848,21 +790,23 @@ export const syncAndroidPhones = async (searchQuery = 'PIXEL', dryRun = false, n
           for (const productData of productVariations) {
             const condition = extractConditionFromName(productData.name);
             const modelInfo = extractModelInfo(productData.name);
-            
-            // Check if this variation already exists
-            const existingVariation = existingProduct.variations.find(v => 
-              v.condition === (condition ? getConditionLabel(condition).toLowerCase() : 'excellent') &&
-              v.color === (modelInfo?.color || 'Unknown') &&
-              v.storage === (modelInfo?.storage || '128GB')
+            if (!modelInfo) continue;
+            const conditionLabel = condition ? getConditionLabel(condition).toLowerCase() : 'excellent';
+
+            // Same canonical identity the prices-only sync uses, so a
+            // variation added here is matched (not duplicated) by that sync.
+            const existingVariation = existingProduct.variations.find((v) =>
+              variationKey(existingProduct.baseModel, v.condition, v.color, v.storage) ===
+              variationKey(baseModel, conditionLabel, modelInfo.color, modelInfo.storage)
             );
 
             if (!existingVariation) {
-              const variationSku = `${existingProduct.sku}-${condition || 'E'}-${(modelInfo?.color || 'U').substring(0, 2).toUpperCase()}-${(modelInfo?.storage || '128GB').replace('GB', '')}`;
-              
+              const variationSku = buildVariationSku(existingProduct.sku, condition, modelInfo, existingProduct.variations);
+
               const newVariation = {
-                condition: condition ? getConditionLabel(condition).toLowerCase() : 'excellent',
-                color: modelInfo?.color || 'Unknown',
-                storage: modelInfo?.storage || '128GB',
+                condition: conditionLabel,
+                color: modelInfo.color,
+                storage: modelInfo.storage,
                 price: (productData.price || 0) + FLASH_MARKUP_GBP,
                 stockQuantity: 10,
                 stockStatus: 'in_stock',
@@ -893,23 +837,35 @@ export const syncAndroidPhones = async (searchQuery = 'PIXEL', dryRun = false, n
             .replace(/-+/g, '-')
             .trim();
 
-          // Create variations for all products in this group
-          const variations = productVariations.map((productData, index) => {
+          // Create one variation per distinct condition × colour × storage
+          // (CeX occasionally lists the same grade twice across queries).
+          // SKUs use the same builder as the backfill path so both code paths
+          // produce identical SKUs for the same variation.
+          const variations = [];
+          for (const productData of productVariations) {
             const condition = extractConditionFromName(productData.name);
             const modelInfo = extractModelInfo(productData.name);
-            const variationSku = `${baseSku}-${condition || 'E'}-${(modelInfo?.color || 'U').substring(0, 2).toUpperCase()}-${(modelInfo?.storage || '128GB').replace('GB', '')}-${index}`;
-
-            return {
-              condition: condition ? getConditionLabel(condition).toLowerCase() : 'excellent',
-              color: modelInfo?.color || 'Unknown',
-              storage: modelInfo?.storage || '128GB',
+            if (!modelInfo) continue;
+            const conditionLabel = condition ? getConditionLabel(condition).toLowerCase() : 'excellent';
+            const key = variationKey(baseModel, conditionLabel, modelInfo.color, modelInfo.storage);
+            if (variations.some((v) => v._key === key)) continue;
+            variations.push({
+              _key: key,
+              condition: conditionLabel,
+              color: modelInfo.color,
+              storage: modelInfo.storage,
               price: (productData.price || 0) + FLASH_MARKUP_GBP,
               stockQuantity: 10,
               stockStatus: 'in_stock',
-              sku: variationSku,
+              sku: buildVariationSku(baseSku, condition, modelInfo, variations),
               images: ["/images/placeholder.png"]
-            };
-          });
+            });
+          }
+          // _key is a dedupe aid, not a schema field
+          variations.forEach((v) => delete v._key);
+
+          // Product-level storage attribute: the range of sizes on offer
+          const storageTiers = [...new Set(variations.map((v) => v.storage))];
 
           const product = new Product({
             name: `GrapheneOS ${baseModel}`,
@@ -917,7 +873,7 @@ export const syncAndroidPhones = async (searchQuery = 'PIXEL', dryRun = false, n
             sku: baseSku,
             baseModel: baseModel,
             shortDescription: `${baseModel} with GrapheneOS Pre-installed - Privacy-Focused Android Alternative`,
-            longDescription: `${baseModel} with GrapheneOS Pre-installed. This Privacy-Focused Android Alternative 
+            longDescription: `${baseModel} with GrapheneOS Pre-installed. This Privacy-Focused Android Alternative
              features hardware identical to Google ${baseModel}. Custom ROM - GrapheneOS provides enhanced privacy and security while
              maintaining full functionality.`,
             images: ["/images/placeholder.png"],
@@ -925,10 +881,10 @@ export const syncAndroidPhones = async (searchQuery = 'PIXEL', dryRun = false, n
             attributes: [
               {
                 name: "Storage",
-                value: modelInfo?.storage || "128GB"
+                value: storageTiers.join(", ")
               },
               {
-                name: "Model", 
+                name: "Model",
                 value: baseModel
               }
             ],
@@ -997,7 +953,8 @@ export const testConnection = async () => {
 
 // Normalize a color for variation matching: the CLI names carry trailing
 // commas ("Stormy Black, Unlocked") and parenthesised RAM ("(12GB+128GB)
-// Obsidian,") while DB colors are clean ("Stormy Black").
+// Obsidian,") while DB colors are clean ("Stormy Black"). CeX also has the
+// odd stray numeric suffix where "Unlocked" normally sits ("Obsidian, 3 B").
 // DB baseModels are bare ("6", "7A", "9 Pro XL"); the CLI parser emits
 // "Pixel 6" etc. Normalize both to bare for matching.
 const cleanBaseModelForMatch = (bm) => (bm || '').replace(/^Pixel\s+/i, '').trim();
@@ -1005,9 +962,42 @@ const cleanBaseModelForMatch = (bm) => (bm || '').replace(/^Pixel\s+/i, '').trim
 const cleanColorForMatch = (color) =>
   (color || '')
     .replace(/\([^)]*\)/g, '')
-    .replace(/[,;]+$/, '')
+    .replace(/[,;]+\s*\d*\s*$/, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+// Canonical variation identity: condition × colour × storage within a base
+// model. Every code path (full sync, --no-create backfill, prices-only) must
+// agree on this key or one CeX quote matches twice / never — the source of
+// past "Obsidian," twins and of the 10a stock collapse (2026-09-15).
+//
+// Components are JSON-encoded so a colour containing the delimiter can never
+// collide with another variation. Inputs may be parser-style ("Pixel 11 Pro
+// XL", "Fog") or DB-style ("11 Pro XL", "Fog").
+export const variationKey = (baseModel, condition, color, storage) =>
+  JSON.stringify([
+    cleanBaseModelForMatch(baseModel).toLowerCase(),
+    (condition || '').toLowerCase(),
+    cleanColorForMatch(color).toLowerCase(),
+    (storage || '').toUpperCase()
+  ]);
+
+// Variation SKU: <productSku>-<grade letter>-<colour prefix>-<storage>.
+// Readable and short (the schema caps SKU at 50 chars and enforces
+// uniqueness), but the 2-letter colour prefix is only a convention: two
+// colours sharing their initials ("Fog" / "Fjord") would collide on the
+// unique index and abort the save. When the short form is taken by a sibling,
+// fall back to the full colour name (clamped to the schema's 50-char cap).
+export const buildVariationSku = (productSku, condition, modelInfo, siblings = []) => {
+  const colour = (modelInfo?.color || 'U').replace(/[^A-Za-z0-9]/g, '');
+  const storage = (modelInfo?.storage || '128GB').replace('GB', '');
+  const make = (c) => `${productSku}-${condition || 'E'}-${c}-${storage}`;
+  const clamp = (sku) => sku.substring(0, 50);
+
+  const short = clamp(make(colour.substring(0, 2).toUpperCase() || 'U'));
+  if (!(siblings || []).some((v) => v.sku === short)) return short;
+  return clamp(make(colour.toUpperCase() || 'UNKNOWN'));
+};
 
 // Match a variation (bare baseModel + color) to a product image shipped in
 // apps/frontend/public/images/products/. Files there are named as the
@@ -1033,7 +1023,7 @@ export const findVariationImage = (baseModel, color, files) => {
 //
 //   node syncFromCLI.js prices [--query PIXEL] [--dry-run]   (dry-run is the DEFAULT)
 //   node syncFromCLI.js prices --confirm                     (apply changes)
-const DEFAULT_PRICE_QUERIES = [
+export const DEFAULT_PRICE_QUERIES = [
   'PIXEL',
   // One query per model family is NOT enough: CeX returns only ~50 rows per
   // query and sub-families (e.g. 10a under 'PIXEL 10') get truncated
@@ -1058,8 +1048,76 @@ const DEFAULT_PRICE_QUERIES = [
   'PIXEL 10A',
   'PIXEL FOLD',
   'PIXEL 9 PRO FOLD',
-  'PIXEL 10 PRO FOLD'
+  'PIXEL 10 PRO FOLD',
+  // Pixel 11 generation (2026): starts at 256GB, adds 1TB tiers on the
+  // Pro / Pro XL / Pro Fold. Same truncation rule applies — one query per
+  // model family. There is no 11a yet; add 'PIXEL 11A' when it launches.
+  'PIXEL 11',
+  'PIXEL 11 PRO',
+  'PIXEL 11 PRO XL',
+  'PIXEL 11 PRO FOLD'
 ];
+
+// Run every query and merge the results (deduped by listing name).
+//
+// Fault-tolerant: a single query failing must not abort the run. The CeX CLI
+// intermittently returns a non-JSON response and exits 1 for a second or two
+// at a time ("json reading error invalid character 'e'" — an error page
+// instead of the API payload). Each query is retried a couple of times with a
+// short backoff; if it still fails it is logged and skipped. The per-product
+// guard in syncPricesOnly (a product with no quoted variation is left
+// untouched) means a missing query cannot wipe a product's stock. The run
+// only fails when NO query succeeds at all.
+//
+// Before this, one such failure ('PIXEL 9A', 2026-12-13) took down the whole
+// nightly sync, so NO prices updated.
+//
+// `fetch` and retry options are injectable for the regression tests.
+const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export const fetchSupplierQuotes = async (queries, fetch = syncFromCLI, { retries = 2, retryDelayMs = 1500 } = {}) => {
+  const products = [];
+  const seenNames = new Set();
+  const failed = [];
+  for (const q of queries) {
+    let cliOutput = null;
+    let lastError = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      if (attempt > 0) await sleepMs(retryDelayMs * attempt);
+      try {
+        cliOutput = await fetch(q);
+        break;
+      } catch (error) {
+        lastError = error;
+        if (attempt < retries) console.log(`↻  Query "${q}" failed (attempt ${attempt + 1}/${retries + 1}) — retrying: ${error?.message || error}`);
+      }
+    }
+    if (cliOutput === null) {
+      failed.push(q);
+      console.error(`⚠️  Query "${q}" failed after ${retries + 1} attempt(s) — skipping (${lastError?.message || lastError})`);
+      continue;
+    }
+    let parsed = [];
+    try {
+      parsed = JSON.parse(cliOutput);
+    } catch {
+      parsed = parseTextOutput(cliOutput);
+    }
+    for (const item of parsed) {
+      if (!seenNames.has(item.name)) {
+        seenNames.add(item.name);
+        products.push(item);
+      }
+    }
+  }
+  if (failed.length > 0) {
+    console.log(`⚠️  ${failed.length}/${queries.length} quer${failed.length === 1 ? 'y' : 'ies'} failed: ${failed.join(', ')}`);
+  }
+  if (failed.length === queries.length && queries.length > 0) {
+    throw new Error(`All ${queries.length} price queries failed — supplier (CeX) CLI unreachable`);
+  }
+  return { products, failed };
+};
 
 export const syncPricesOnly = async (searchQuery = DEFAULT_PRICE_QUERIES, apply = false) => {
   let connection = null;
@@ -1071,23 +1129,7 @@ export const syncPricesOnly = async (searchQuery = DEFAULT_PRICE_QUERIES, apply 
     const queries = Array.isArray(searchQuery)
       ? searchQuery
       : String(searchQuery).split(',').map((q) => q.trim()).filter(Boolean);
-    let products = [];
-    const seenNames = new Set();
-    for (const q of queries) {
-      const cliOutput = await syncFromCLI(q);
-      let parsed = [];
-      try {
-        parsed = JSON.parse(cliOutput);
-      } catch {
-        parsed = parseTextOutput(cliOutput);
-      }
-      for (const item of parsed) {
-        if (!seenNames.has(item.name)) {
-          seenNames.add(item.name);
-          products.push(item);
-        }
-      }
-    }
+    const { products, failed: failedQueries } = await fetchSupplierQuotes(queries);
     if (!Array.isArray(products) || products.length === 0) {
       console.log('⚠️  No products parsed from CLI output');
       return { updated: 0, unchanged: 0, unmatched: 0 };
@@ -1102,14 +1144,15 @@ export const syncPricesOnly = async (searchQuery = DEFAULT_PRICE_QUERIES, apply 
       const modelInfo = extractModelInfo(item.name);
       if (!modelInfo) continue;
       const condition = extractConditionFromName(item.name);
-      const key = [
-        cleanBaseModelForMatch(modelInfo.modelName),
-        condition ? getConditionLabel(condition).toLowerCase() : 'excellent',
-        cleanColorForMatch(modelInfo.color),
-        modelInfo.storage
-      ].join('|');
+      const conditionLabel = condition ? getConditionLabel(condition).toLowerCase() : 'excellent';
+      const key = variationKey(modelInfo.modelName, conditionLabel, modelInfo.color, modelInfo.storage);
       if (!wanted.has(key)) {
-        wanted.set(key, { ...modelInfo, condition: condition ? getConditionLabel(condition).toLowerCase() : 'excellent', price: item.price + FLASH_MARKUP_GBP });
+        wanted.set(key, {
+          ...modelInfo,
+          condition: conditionLabel,
+          price: item.price + FLASH_MARKUP_GBP,
+          label: `${cleanBaseModelForMatch(modelInfo.modelName)} / ${conditionLabel} / ${modelInfo.color} / ${modelInfo.storage}`
+        });
       }
     }
 
@@ -1119,6 +1162,8 @@ export const syncPricesOnly = async (searchQuery = DEFAULT_PRICE_QUERIES, apply 
     const allProducts = await Product.find({}).select('name baseModel variations');
     const warnings = [];
     const pending = [];
+    const keyOfVariation = (product, variation) =>
+      variationKey(product.baseModel, variation.condition, variation.color, variation.storage);
 
     // Stock reconciliation (JIT model: availability = CeX availability).
     // A variation with NO current CeX quote is not purchasable → out of stock.
@@ -1129,7 +1174,7 @@ export const syncPricesOnly = async (searchQuery = DEFAULT_PRICE_QUERIES, apply 
       let dirty = false;
       let quotedCount = 0;
       for (const variation of product.variations || []) {
-        const key = [cleanBaseModelForMatch(product.baseModel), variation.condition, cleanColorForMatch(variation.color), variation.storage].join('|');
+        const key = keyOfVariation(product, variation);
         const target = wanted.get(key);
         if (!target) continue;
         quotedCount++;
@@ -1137,7 +1182,7 @@ export const syncPricesOnly = async (searchQuery = DEFAULT_PRICE_QUERIES, apply 
         const oldPrice = variation.price;
         const priceChanges = Math.abs((oldPrice || 0) - target.price) >= 0.005;
         if (priceChanges) {
-          pending.push({ product: product.name, sku: variation.sku, key, oldPrice, newPrice: target.price, doc: product, variation });
+          pending.push({ product: product.name, sku: variation.sku, key, label: target.label, oldPrice, newPrice: target.price, doc: product, variation });
           if (variation.salePrice && variation.salePrice >= target.price) {
             warnings.push(`${variation.sku}: salePrice £${variation.salePrice} ≥ new price £${target.price.toFixed(2)} — sale is now redundant`);
           }
@@ -1152,12 +1197,11 @@ export const syncPricesOnly = async (searchQuery = DEFAULT_PRICE_QUERIES, apply 
       }
 
       if (quotedCount > 0) {
-        const quotedKeys = new Set((product.variations || [])
-          .filter(v => wanted.has([cleanBaseModelForMatch(product.baseModel), v.condition, cleanColorForMatch(v.color), v.storage].join('|')))
-          .map(v => [cleanBaseModelForMatch(product.baseModel), v.condition, cleanColorForMatch(v.color), v.storage].join('|')));
+        const quotedKeys = new Set(
+          (product.variations || []).filter((v) => wanted.has(keyOfVariation(product, v))).map((v) => keyOfVariation(product, v))
+        );
         for (const variation of product.variations || []) {
-          const key = [cleanBaseModelForMatch(product.baseModel), variation.condition, cleanColorForMatch(variation.color), variation.storage].join('|');
-          if (!quotedKeys.has(key) && variation.stockStatus !== 'out_of_stock') {
+          if (!quotedKeys.has(keyOfVariation(product, variation)) && variation.stockStatus !== 'out_of_stock') {
             stockChanges.push({ product: product.name, sku: variation.sku, to: 'out_of_stock', doc: product, variation });
             dirty = true;
           }
@@ -1170,19 +1214,19 @@ export const syncPricesOnly = async (searchQuery = DEFAULT_PRICE_QUERIES, apply 
     const dbKeys = new Set();
     for (const product of allProducts) {
       for (const v of product.variations || []) {
-        dbKeys.add([cleanBaseModelForMatch(product.baseModel), v.condition, cleanColorForMatch(v.color), v.storage].join('|'));
+        dbKeys.add(keyOfVariation(product, v));
       }
     }
-    const unmatched = [...wanted.keys()].filter((k) => !dbKeys.has(k));
+    const unmatched = [...wanted.entries()].filter(([k]) => !dbKeys.has(k));
 
     console.log(`📊 Price changes (${pending.length}):`);
     for (const p of pending) {
       const arrow = p.newPrice > p.oldPrice ? '↑' : '↓';
-      console.log(`  ${arrow} ${p.product} ${p.key.replace(/[^a-zA-Z0-9 |]/g, '')}`);
+      console.log(`  ${arrow} ${p.product} ${p.label}`);
       console.log(`     £${(p.oldPrice ?? 0).toFixed(2)} → £${p.newPrice.toFixed(2)}  (${p.sku})`);
     }
     console.log(`\n🔎 CLI items with no matching DB variation: ${unmatched.length}`);
-    unmatched.slice(0, 10).forEach((k) => console.log(`   - ${k.replace(/\|/g, ' / ')}`));
+    unmatched.slice(0, 10).forEach(([, v]) => console.log(`   - ${v.label}`));
     if (unmatched.length > 10) console.log(`   ... and ${unmatched.length - 10} more`);
 
     if (warnings.length > 0) {
@@ -1197,9 +1241,16 @@ export const syncPricesOnly = async (searchQuery = DEFAULT_PRICE_QUERIES, apply 
       }
     }
 
+    // Surface skipped queries so a partially-blind run is never mistaken for
+    // a complete one (a failed 'PIXEL 11 PRO XL' query = that product's stock
+    // was NOT reconciled tonight).
+    if (failedQueries.length > 0) {
+      console.log(`\n⚠️  INCOMPLETE: ${failedQueries.length} query(ies) failed (${failedQueries.join(', ')}). Prices/stock for those model families were not reconciled this run.`);
+    }
+
     if (!apply) {
       console.log(`\n🧪 DRY RUN — ${pending.length} price(s) and ${stockChanges.length} stock status(es) would change. Re-run with --confirm to apply.`);
-      return { updated: 0, changes: pending.length, stockChanges: stockChanges.length, unmatched: unmatched.length };
+      return { updated: 0, changes: pending.length, stockChanges: stockChanges.length, unmatched: unmatched.length, failedQueries };
     }
 
     for (const p of pending) {
@@ -1212,8 +1263,11 @@ export const syncPricesOnly = async (searchQuery = DEFAULT_PRICE_QUERIES, apply 
       await c.doc.save();
     }
     console.log(`\n✅ Applied ${pending.length} price update(s) and ${stockChanges.length} stock status change(s).`);
+    if (failedQueries.length > 0) {
+      console.log(`⚠️  Partial run: ${failedQueries.length} query(ies) failed (${failedQueries.join(', ')}) — re-run to reconcile those families.`);
+    }
     console.log('ℹ️  Note: these updates bypass the admin API, so IndexNow pings did NOT fire — search engines will pick up new prices on their next crawl.');
-    return { updated: pending.length, unmatched: unmatched.length };
+    return { updated: pending.length, unmatched: unmatched.length, failedQueries };
 
   } catch (error) {
     console.error('❌ Price sync error:', error.message);

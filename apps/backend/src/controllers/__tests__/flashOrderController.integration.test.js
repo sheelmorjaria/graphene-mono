@@ -64,6 +64,34 @@ describe('FlashOrder API Endpoints', () => {
       expect(response.body.error).toMatch(/Invalid Pixel model/i);
     });
 
+    // Pixel 11 generation (launched Aug 2026). The controller allow-list AND
+    // the FlashOrder schema enum must both accept each model or paid orders
+    // are rejected at one of the two layers.
+    describe('Pixel 11 series', () => {
+      const pixel11Models = ['Pixel 11', 'Pixel 11 Pro', 'Pixel 11 Pro XL', 'Pixel 11 Pro Fold'];
+
+      pixel11Models.forEach(model => {
+        it(`should accept ${model} and persist it`, async () => {
+          const response = await request(app)
+            .post('/api/flash-orders')
+            .send({ ...validOrderData, pixelModel: model });
+
+          expect(response.status).toBe(201);
+          const stored = await FlashOrder.findOne({ customerEmail: 'test@example.com' });
+          expect(stored.pixelModel).toBe(model);
+        });
+      });
+
+      it('should still reject a model that does not exist', async () => {
+        const response = await request(app)
+          .post('/api/flash-orders')
+          .send({ ...validOrderData, pixelModel: 'Pixel 11a' });
+
+        expect(response.status).toBe(400);
+        expect(response.body.error).toMatch(/Invalid Pixel model/i);
+      });
+    });
+
     it('should return 400 for missing required fields', async () => {
       const response = await request(app)
         .post('/api/flash-orders')

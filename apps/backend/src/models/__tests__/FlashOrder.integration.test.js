@@ -110,7 +110,9 @@ describe('FlashOrder Model', () => {
     const supportedModels = [
       'Pixel 6a',
       'Pixel 7', 'Pixel 7 Pro', 'Pixel 7a',
-      'Pixel 8', 'Pixel 8 Pro', 'Pixel 8a'
+      'Pixel 8', 'Pixel 8 Pro', 'Pixel 8a',
+      // Pixel 11 generation (launched Aug 2026)
+      'Pixel 11', 'Pixel 11 Pro', 'Pixel 11 Pro XL', 'Pixel 11 Pro Fold'
     ];
 
     supportedModels.forEach(model => {
@@ -121,7 +123,7 @@ describe('FlashOrder Model', () => {
       });
     });
 
-    const unsupportedModels = ['Pixel 4', 'Pixel 4a', 'Pixel 5', 'Pixel 5a', 'iPhone 15', 'Galaxy S24'];
+    const unsupportedModels = ['Pixel 4', 'Pixel 4a', 'Pixel 5', 'Pixel 5a', 'Pixel 11a', 'iPhone 15', 'Galaxy S24'];
 
     unsupportedModels.forEach(model => {
       it(`should reject unsupported model: ${model}`, async () => {
