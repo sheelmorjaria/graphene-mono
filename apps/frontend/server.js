@@ -3,6 +3,7 @@ import { readFileSync, existsSync, statSync, readdirSync } from 'fs';
 import { extname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
+import { resolveResponse, securityHeaders } from './server/requestPolicy.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -47,6 +48,61 @@ const fileExists = (filePath) => {
   }
 };
 
+// --- helpers -----------------------------------------------------------------
+const distPath = (rel) => join(__dirname, 'dist', rel.replace(/^\/+/, ''));
+const isInsideDist = (abs) => abs.startsWith(join(__dirname, 'dist'));
+const fileExistsSafe = (rel) => {
+  const abs = distPath(rel);
+  return isInsideDist(abs) && fileExists(abs);
+};
+
+// Cache policy: HTML must revalidate on every load (a stale index.html pins
+// visitors to an old bundle for max-age after each deploy — seen in prod
+// 2026-09-09). Content-hashed /assets/* are immutable; everything else 1h.
+const cacheControlFor = (url, mimeType) => {
+  if (mimeType === 'text/html') return 'no-cache';
+  if (url.startsWith('/assets/')) return 'public, max-age=31536000, immutable';
+  return 'public, max-age=3600';
+};
+
+const sendFile = (res, absFile, reqUrl) => {
+  const content = readFileSync(absFile);
+  const mimeType = getMimeType(absFile);
+  res.writeHead(200, {
+    'Content-Type': mimeType,
+    'Cache-Control': cacheControlFor(reqUrl, mimeType),
+    'Last-Modified': statSync(absFile).mtime.toUTCString(),
+    ...securityHeaders({ isHtml: mimeType === 'text/html' })
+  });
+  res.end(content);
+};
+
+const NOT_FOUND_HTML = `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>Page Not Found - Graphene Security</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui,sans-serif;background:#0a0a0a;color:#e8e8e8;display:grid;place-items:center;min-height:100vh;margin:0}main{text-align:center;padding:2rem}h1{font-size:4rem;margin:0;color:#00d4ff}p{color:#b8b8b8}a{color:#00d4ff;margin:0 .5rem}</style></head><body><main><h1>404</h1><p>The page you are looking for could not be found.</p><nav><a href="/">Homepage</a><a href="/products">GrapheneOS Phones</a><a href="/flash-service">Flashing Service</a><a href="/contact-us">Contact Support</a></nav></main></body></html>`;
+
+const send404 = (res) => {
+  // A REAL 404 status (every unknown URL used to return the SPA shell with
+  // 200 — "soft 404s"). dist/404.html is used if a build ever provides one.
+  const custom = distPath('404.html');
+  if (fileExists(custom)) {
+    res.writeHead(404, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      ...securityHeaders({ isHtml: true }),
+      'X-Robots-Tag': 'noindex'
+    });
+    res.end(readFileSync(custom));
+    return;
+  }
+  res.writeHead(404, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-cache',
+    ...securityHeaders({ isHtml: true }),
+    'X-Robots-Tag': 'noindex'
+  });
+  res.end(NOT_FOUND_HTML);
+};
+
+// --- request handler ---------------------------------------------------------
 const server = createServer((req, res) => {
   const host = req.headers.host;
   console.log(`${req.method} ${req.url} - Host: ${host}`);
@@ -59,26 +115,41 @@ const server = createServer((req, res) => {
     if (fileExists(localSitemap)) {
       res.writeHead(200, {
         'Content-Type': 'application/xml; charset=utf-8',
-        'Cache-Control': 'public, max-age=3600'
+        'Cache-Control': 'public, max-age=3600',
+        ...securityHeaders()
       });
       res.end(readFileSync(localSitemap));
       return;
     }
 
-    const sitemapUrl = process.env.SITEMAP_BACKEND_URL || 'https://api.graphene-security.com/sitemap.xml';
+    // Backend fallback (route is /api/sitemap.xml). Buffer the whole body
+    // BEFORE sending headers: the previous pipe-then-catch design called
+    // writeHead twice when the upstream errored mid-stream, throwing
+    // ERR_HTTP_HEADERS_SENT and crashing the entire frontend server.
+    const sitemapUrl = process.env.SITEMAP_BACKEND_URL || 'https://api.graphene-security.com/api/sitemap.xml';
+    const sendSitemapError = () => {
+      if (res.headersSent) {
+        // Headers already went out — just end the response cleanly
+        res.end();
+        return;
+      }
+      res.writeHead(502, { 'Content-Type': 'application/xml; charset=utf-8', ...securityHeaders() });
+      res.end('<?xml version="1.0" encoding="UTF-8"?><error>sitemap temporarily unavailable</error>');
+    };
     fetch(sitemapUrl)
-      .then((upstream) => {
+      .then(async (upstream) => {
         if (!upstream.ok) throw new Error(`backend sitemap ${upstream.status}`);
+        const body = Buffer.from(await upstream.arrayBuffer());
         res.writeHead(200, {
           'Content-Type': 'application/xml; charset=utf-8',
-          'Cache-Control': 'public, max-age=3600'
+          'Cache-Control': 'public, max-age=3600',
+          ...securityHeaders()
         });
-        upstream.body.pipe(res);
+        res.end(body);
       })
       .catch((error) => {
         console.error('Sitemap proxy failed:', error.message);
-        res.writeHead(502, { 'Content-Type': 'application/xml; charset=utf-8' });
-        res.end('<?xml version="1.0" encoding="UTF-8"?><error>sitemap temporarily unavailable</error>');
+        sendSitemapError();
       });
     return;
   }
@@ -86,7 +157,7 @@ const server = createServer((req, res) => {
   // IndexNow key verification: engines fetch /<key>.txt to prove we own the
   // site before honouring pings from the backend (same INDEXNOW_KEY env).
   if (process.env.INDEXNOW_KEY && req.url === `/${process.env.INDEXNOW_KEY}.txt`) {
-    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.writeHead(200, { 'Content-Type': 'text/plain', ...securityHeaders() });
     res.end(process.env.INDEXNOW_KEY);
     return;
   }
@@ -97,7 +168,8 @@ const server = createServer((req, res) => {
     const redirectUrl = `https://${nonWwwHost}${req.url}`;
     res.writeHead(301, {
       'Location': redirectUrl,
-      'Cache-Control': 'public, max-age=31536000' // 1 year
+      'Cache-Control': 'public, max-age=31536000', // 1 year
+      ...securityHeaders()
     });
     res.end();
     return;
@@ -108,9 +180,11 @@ const server = createServer((req, res) => {
   // the catalog under dist/index.html — Google saw two identical pages,
   // chose '/' as canonical, and flagged /products as "Duplicate, Google
   // chose different canonical than user". A 301 consolidates on /products.
-  // (dist/index.html still exists as the SPA fallback shell for other routes.)
+  //
+  // NOTE: removed when the dedicated homepage ships — the homepage has its
+  // own content, title and self-canonical, so the duplicate cannot recur.
   if (req.url === '/') {
-    res.writeHead(301, { 'Location': '/products', 'Cache-Control': 'public, max-age=86400' });
+    res.writeHead(301, { 'Location': '/products', 'Cache-Control': 'public, max-age=86400', ...securityHeaders() });
     res.end();
     return;
   }
@@ -125,77 +199,44 @@ const server = createServer((req, res) => {
     const search = req.url.slice(pathname.length);
     res.writeHead(301, {
       'Location': `${pathname.replace(/\/+$/, '')}${search}`,
-      'Cache-Control': 'public, max-age=86400'
+      'Cache-Control': 'public, max-age=86400',
+      ...securityHeaders()
     });
     res.end();
     return;
   }
 
+  // API routes are served by the backend on its own origin.
+  if (req.url.startsWith('/api/')) {
+    res.writeHead(404, { 'Content-Type': 'text/plain', ...securityHeaders() });
+    res.end('API not found on frontend server');
+    return;
+  }
+
   try {
-    let filePath;
-
-    // Handle API routes - let them fail (they should go to backend)
-    if (req.url.startsWith('/api/')) {
-      res.writeHead(404);
-      res.end('API not found on frontend server');
-      return;
-    }
-
-    // Handle all routes with SPA - serve index.html for all non-static files
-    if (req.url === '/' || !req.url.includes('.')) {
-      // Prefer a build-time prerendered page (real HTML for crawlers incl.
-      // AI bots that don't run JavaScript); fall back to the SPA shell.
-      const routePath = req.url.split('?')[0].replace(/\/+$/, '') || '/';
-      const distRoot = join(__dirname, 'dist');
-      const candidate = routePath === '/'
-        ? join(distRoot, 'index.html')
-        : join(distRoot, routePath, 'index.html');
-      // Guard against path traversal: candidate must stay inside dist/
-      if (candidate.startsWith(distRoot) && fileExists(candidate)) {
-        filePath = candidate;
-        console.log(`Serving prerendered page: ${req.url}`);
-      } else {
-        filePath = join(__dirname, 'dist', 'index.html');
-        console.log(`Serving SPA for route: ${req.url}`);
-      }
-    } else {
-      // Static file with extension
-      filePath = join(__dirname, 'dist', req.url);
-    }
-
-    // If file doesn't exist, return 404
-    if (!fileExists(filePath)) {
-      res.writeHead(404);
-      res.end('File not found');
-      return;
-    }
-
-    // Serve the file
-    const content = readFileSync(filePath);
-    const mimeType = getMimeType(filePath);
-
-    // Cache policy: HTML must revalidate on every load (a stale index.html
-    // pins visitors to an old bundle for max-age after each deploy — seen in
-    // prod 2026-09-09 when the old HashRouter build kept serving from cache).
-    // Content-hashed /assets/* are immutable; everything else caches 1h.
-    const isHtml = mimeType === 'text/html';
-    const isHashedAsset = req.url.startsWith('/assets/');
-    const cacheControl = isHtml
-      ? 'no-cache'
-      : isHashedAsset
-        ? 'public, max-age=31536000, immutable'
-        : 'public, max-age=3600';
-
-    res.writeHead(200, {
-      'Content-Type': mimeType,
-      'Cache-Control': cacheControl,
-      'Last-Modified': statSync(filePath).mtime.toUTCString()
+    // Route vs. real 404 decision lives in server/requestPolicy.js (tested).
+    const decision = resolveResponse({
+      url: req.url,
+      prerenderedFileExists: (rel) => fileExistsSafe(rel),
+      staticFileExists: (rel) => fileExistsSafe(rel)
     });
-    res.end(content);
 
+    if (decision.kind === 'not-found') {
+      send404(res);
+      return;
+    }
+
+    const absFile = distPath(decision.file);
+    if (!isInsideDist(absFile) || !fileExists(absFile)) {
+      send404(res); // belt and braces: policy said it exists but it does not
+      return;
+    }
+    if (decision.kind === 'prerendered') console.log(`Serving prerendered page: ${req.url}`);
+    if (decision.kind === 'shell') console.log(`Serving SPA for route: ${req.url}`);
+    sendFile(res, absFile, req.url);
   } catch (error) {
     console.error('Error serving file:', error);
-    res.writeHead(500);
+    res.writeHead(500, { 'Content-Type': 'text/plain', ...securityHeaders() });
     res.end('Internal Server Error');
   }
 });

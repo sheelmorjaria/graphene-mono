@@ -51,7 +51,14 @@ export default [
     },
   },
   {
-    files: ['tailwind.config.js', 'playwright.config.js'],
+    // Node-only files (production static server + build-time prerender)
+    files: [
+      'tailwind.config.js',
+      'playwright.config.js',
+      'server.js',
+      'server/**/*.js',
+      'scripts/**/*.mjs'
+    ],
     languageOptions: {
       globals: {
         ...globals.node,

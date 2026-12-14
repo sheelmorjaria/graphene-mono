@@ -130,7 +130,9 @@ const ProductDetailsPage = () => {
   }
 
   if (!product) {
+    // Unknown/removed product: never indexable
     return (
+      <SEOWrapper title="Product Not Found" description="This product could not be found." noindex>
       <main className="container mx-auto px-4 py-8">
         <div className="text-center">
           <div className="card card-glow p-8 max-w-md mx-auto">
@@ -150,6 +152,7 @@ const ProductDetailsPage = () => {
           </div>
         </div>
       </main>
+      </SEOWrapper>
     );
   }
 
