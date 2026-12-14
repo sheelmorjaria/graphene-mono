@@ -526,11 +526,6 @@ export const AppRoutes = () => {
     <div className="min-h-screen flex flex-col">
       <SEOWrapper
         structuredData={homePageStructuredData}
-        additionalMeta={[
-          { name: 'keywords', content: 'Graphene Security, privacy phone, secure smartphone, Google Pixel' },
-          { property: 'og:locale', content: 'en_GB' },
-          { name: 'twitter:site', content: '@grapheneos' }
-        ]}
       />
       <Header />
       

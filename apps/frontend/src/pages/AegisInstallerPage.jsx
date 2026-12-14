@@ -272,7 +272,6 @@ const AegisInstallerPage = () => {
       <SEOWrapper
         title="Aegis Web Installer"
         description="Install the Aegis Hardening Suite on your GrapheneOS Pixel from this browser — no terminal needed. Chrome or Edge required."
-        keywords={['Aegis installer', 'web installer', 'GrapheneOS hardening install']}
       />
 
       <div className="container mx-auto px-4">

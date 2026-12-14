@@ -47,6 +47,8 @@ const mockProduct = {
   longDescription: 'The Pixel 9 Pro with GrapheneOS offers the ultimate in mobile privacy and security. This device features a stunning 6.3-inch OLED display with 120Hz refresh rate, advanced triple-camera system with computational photography, and the latest Titan M security chip.',
   price: 899.99,
   priceRange: { min: 899.99, max: 899.99 },
+  // The real API exposes isInStock (product-level, computed from variations)
+  isInStock: true,
   images: [
     'https://example.com/pixel9pro-front.jpg',
     'https://example.com/pixel9pro-back.jpg',
@@ -58,8 +60,24 @@ const mockProduct = {
   variations: [
     {
       _id: 'var-1',
+      sku: 'PIX-9P-256GB-OBSIDIAN-B',
+      condition: 'good',
+      color: 'Obsidian',
+      storage: '256GB',
       price: 899.99,
+      salePrice: null,
       stockStatus: 'in_stock',
+      images: ['https://example.com/pixel9pro-front.jpg']
+    },
+    {
+      _id: 'var-2',
+      sku: 'PIX-9P-256GB-OBSIDIAN-A',
+      condition: 'excellent',
+      color: 'Obsidian',
+      storage: '256GB',
+      price: 949.99,
+      salePrice: 929.99,
+      stockStatus: 'out_of_stock',
       images: ['https://example.com/pixel9pro-front.jpg']
     }
   ],
@@ -231,9 +249,10 @@ describe('ProductDetailsPage', () => {
     expect(specificationsList).toBeInTheDocument();
 
     // Check each attribute is displayed within the specifications list
+    // (scoped: the variation selector also renders values like "256GB")
     mockProduct.attributes.forEach(attr => {
-      expect(screen.getByText(`${attr.name}:`)).toBeInTheDocument();
-      expect(screen.getByText(attr.value)).toBeInTheDocument();
+      expect(within(specificationsList).getByText(`${attr.name}:`)).toBeInTheDocument();
+      expect(within(specificationsList).getByText(attr.value)).toBeInTheDocument();
     });
   });
 
@@ -249,6 +268,52 @@ describe('ProductDetailsPage', () => {
     // The component does not render a dedicated condition badge; the product
     // name (containing no condition text) is the main heading instead.
     expect(screen.getByRole('heading', { name: mockProduct.name })).toBeInTheDocument();
+  });
+
+  it('emits ProductGroup structured data with an offer per real variation', async () => {
+    // The live page used to emit ONE Offer at the minimum price with InStock
+    // for an 18-variant product (6 of them out of stock).
+    useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+    renderWithRouter(<ProductDetailsPage />);
+
+    await waitFor(() => {
+      const scripts = [...document.querySelectorAll('script[type="application/ld+json"]')];
+      expect(scripts.length).toBeGreaterThan(0);
+    });
+    const nodes = [...document.querySelectorAll('script[type="application/ld+json"]')]
+      .flatMap((s) => { const j = JSON.parse(s.textContent); return Array.isArray(j) ? j : [j]; });
+    const group = nodes.find((n) => n['@type'] === 'ProductGroup');
+
+    expect(group).toBeDefined();
+    expect(group.productGroupID).toBe(mockProduct.slug);
+    expect(group.hasVariant).toHaveLength(mockProduct.variations.length);
+    // Each offer carries that variation's own price and stock state
+    for (const v of mockProduct.variations) {
+      const node = group.hasVariant.find((h) => h.sku === v.sku);
+      expect(node, `variant ${v.sku}`).toBeDefined();
+      expect(node.offers.price).toBe(v.salePrice ?? v.price);
+      expect(node.offers.availability).toBe(
+        v.stockStatus === 'out_of_stock' ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock'
+      );
+      expect(node.offers.itemCondition).toBe('https://schema.org/UsedCondition');
+    }
+    // The Mongo _id never appears as an identifier
+    expect(JSON.stringify(group)).not.toContain(mockProduct._id);
+  });
+
+  it('product:* meta tags reflect real data (were empty price / always "out of stock" / "new")', async () => {
+    useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+
+    renderWithRouter(<ProductDetailsPage />);
+
+    await waitFor(() => expect(document.querySelector('meta[property="product:price:amount"]')).toBeTruthy());
+    const cheapest = Math.min(...mockProduct.variations.map((v) => v.salePrice ?? v.price));
+    expect(document.querySelector('meta[property="product:price:amount"]')).toHaveAttribute('content', String(cheapest));
+    expect(document.querySelector('meta[property="product:availability"]')).toHaveAttribute('content', 'in stock');
+    // Handsets are used/prepared — never advertised as "new"
+    const cond = document.querySelector('meta[property="product:condition"]');
+    expect(cond === null || cond.getAttribute('content') !== 'new').toBe(true);
   });
 
   it('gives the main image concise, descriptive alt text', () => {

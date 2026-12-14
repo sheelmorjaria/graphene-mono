@@ -7,7 +7,11 @@ import AddToCartButton from '../components/AddToCartButton';
 import VariationSelector from '../components/VariationSelector';
 import { useCart } from '../contexts/CartContext';
 import SEOWrapper from '../components/SEO/SEOWrapper';
-import { generateProductStructuredData, generateBreadcrumbStructuredData } from '../utils/structuredData';
+import {
+  generateProductStructuredData,
+  generateProductGroupStructuredData,
+  generateBreadcrumbStructuredData
+} from '../utils/structuredData';
 
 const ProductDetailsPage = () => {
   const { slug } = useParams();
@@ -147,25 +151,43 @@ const ProductDetailsPage = () => {
 
   breadcrumbs.push({ name: product.name });
 
-  // Generate structured data
-  const productStructuredData = generateProductStructuredData(product);
+  // Generate structured data. Multi-variant handsets get a ProductGroup with
+  // an Offer per real variation (price + stock per grade); a single collapsed
+  // Offer misrepresented them (F-08). Products without variations keep the
+  // single-node form.
+  const hasVariations = Array.isArray(product.variations) && product.variations.length > 0;
+  const productStructuredData = hasVariations
+    ? generateProductGroupStructuredData(product)
+    : generateProductStructuredData(product);
   const breadcrumbStructuredData = generateBreadcrumbStructuredData(breadcrumbs);
+
+  // product:* meta from the REAL data. The API has no product.price /
+  // product.inStock / product.condition — the old tags emitted an empty
+  // price, "out of stock" for everything, and "new" for used handsets.
+  const buyable = (product.variations || []).filter((v) => v.stockStatus !== 'out_of_stock');
+  const fromPrice = (buyable.length ? buyable : product.variations || [])
+    .map((v) => v.salePrice ?? v.price)
+    .filter((p) => Number.isFinite(p))
+    .reduce((min, p) => Math.min(min, p), Infinity);
+  const productMeta = [
+    Number.isFinite(fromPrice)
+      ? { property: 'product:price:amount', content: String(fromPrice) }
+      : { property: 'product:price:amount', content: String(product.priceRange?.min ?? '') },
+    { property: 'product:price:currency', content: 'GBP' },
+    { property: 'product:availability', content: product.isInStock ? 'in stock' : 'out of stock' },
+    // Every handset is used / professionally prepared — never "new"
+    { property: 'product:condition', content: 'used' }
+  ];
 
   return (
     <>
       <SEOWrapper
         title={`Buy ${product.name} | De-Googled & UK Delivery`}
         description={product.shortDescription || product.description?.substring(0, 160)}
-        keywords={[product.name, 'GrapheneOS', 'Google Pixel', 'privacy phone', 'secure smartphone', 'degoogled phone']}
         image={product.images?.[0]}
         type="product"
         structuredData={[productStructuredData, breadcrumbStructuredData]}
-        additionalMeta={[
-          { property: 'product:price:amount', content: product.price },
-          { property: 'product:price:currency', content: 'GBP' },
-          { property: 'product:availability', content: product.inStock ? 'in stock' : 'out of stock' },
-          { property: 'product:condition', content: product.condition || 'new' }
-        ]}
+        additionalMeta={productMeta}
       />
       <main className="container mx-auto px-4 py-8">
         {/* Breadcrumb Navigation */}

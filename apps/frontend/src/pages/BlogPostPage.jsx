@@ -24,7 +24,6 @@ const BlogPostPage = () => {
       <SEOWrapper
         title={post.title}
         description={post.description}
-        keywords={post.keywords}
         type="article"
         canonical={`/blog/${post.slug}`}
         structuredData={[

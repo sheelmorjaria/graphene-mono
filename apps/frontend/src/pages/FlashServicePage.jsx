@@ -48,7 +48,6 @@ const FlashServicePage = () => {
       <SEOWrapper
         title="GrapheneOS Flashing Service"
         description="Send us your Pixel device and we'll flash it with GrapheneOS, the privacy-focused mobile OS. Professional flashing service with secure shipping."
-        keywords={['GrapheneOS flashing', 'Pixel flashing', 'privacy phone', 'GrapheneOS installation']}
       />
 
       <div className="container mx-auto px-4">

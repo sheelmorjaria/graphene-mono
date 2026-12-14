@@ -29,12 +29,17 @@ describe('generateBlogPostingStructuredData', () => {
   it('publishes under the store identity, not the GrapheneOS project', () => {
     const data = generateBlogPostingStructuredData(post);
 
-    expect(data.author).toEqual({
-      '@type': 'Organization',
+    // Reference the one canonical business node (defined in full by
+    // generateOrganizationStructuredData) — no duplicate bare Organization.
+    const orgId = 'https://graphene-security.com/#organization';
+    expect(data.author).toEqual({ '@id': orgId, name: 'Graphene Security', url: SITE_URL });
+    expect(data.publisher).toEqual({
+      '@id': orgId,
       name: 'Graphene Security',
-      url: SITE_URL
+      url: SITE_URL,
+      logo: { '@type': 'ImageObject', url: 'https://graphene-security.com/images/logo.png' }
     });
-    expect(data.publisher.name).toBe('Graphene Security');
+    expect(JSON.stringify(data)).not.toContain('grapheneos.org');
   });
 
   it('carries published/modified dates and joined keywords', () => {

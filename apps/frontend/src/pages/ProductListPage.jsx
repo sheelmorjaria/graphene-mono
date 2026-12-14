@@ -159,9 +159,8 @@ const ProductListPage = () => {
   return (
     <>
       <SEOWrapper
-        title="GrapheneOS Smartphones - Privacy-Focused Phones"
+        title="Buy GrapheneOS Phones & De-Googled Pixels UK"
         description="Buy Google Pixel phones pre-installed with GrapheneOS. Secure, private smartphones with PayPal payment options. Royal Mail Special Delivery next-day insured shipping across the UK."
-        keywords={['GrapheneOS', 'GrapheneOS smartphones', 'Google Pixel', 'privacy phone', 'secure smartphone', 'buy GrapheneOS Pixel', 'degoogled phone']}
         canonical="/products"
         structuredData={[
           generateWebPageStructuredData({
@@ -171,10 +170,6 @@ const ProductListPage = () => {
             breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'Products', url: '/products' }]
           }),
           generateItemListStructuredData(products)
-        ]}
-        additionalMeta={[
-          { name: 'keywords', content: 'GrapheneOS phones, privacy smartphones, secure phones, Google Pixel GrapheneOS' },
-          { property: 'og:type', content: 'website' }
         ]}
       />
       <main className="container mx-auto px-4 py-8">

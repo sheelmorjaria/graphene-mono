@@ -568,7 +568,6 @@ const FAQPage = () => {
     <SEOWrapper
       title="FAQ - GrapheneOS Phones, Shipping, Returns & Payment"
       description="Answers to common questions about buying GrapheneOS phones in the UK: devices, guest checkout, PayPal payments, 3-5 day custom preparation, 28-day returns and carrier compatibility."
-      keywords={['GrapheneOS FAQ', 'GrapheneOS phone UK', 'de-googled phone', 'privacy phone shipping', 'GrapheneOS returns']}
       canonical="/faq"
       structuredData={[generateFAQStructuredData(structuredFaqs)]}
     >
