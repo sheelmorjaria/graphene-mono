@@ -358,18 +358,17 @@ paymentGatewaySchema.statics.getAllWithStatus = async function() {
 };
 
 // Pre-save validation
-paymentGatewaySchema.pre('save', function(next) {
+paymentGatewaySchema.pre('save', function() {
   // Validate amount limits
   if (this.limits.minAmount >= this.limits.maxAmount) {
-    return next(new Error('Minimum amount must be less than maximum amount'));
+    throw new Error('Minimum amount must be less than maximum amount');
   }
   
   // Validate fee percentage
   if (this.fees.percentageFee > 50) {
-    return next(new Error('Percentage fee cannot exceed 50%'));
+    throw new Error('Percentage fee cannot exceed 50%');
   }
   
-  next();
 });
 
 // Instance method for soft delete

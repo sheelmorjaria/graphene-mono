@@ -314,7 +314,7 @@ returnRequestSchema.virtual('totalItemsCount').get(function() {
 // `returnRequestNumber` and `totalRefundAmount` are required fields —
 // pre('save') runs AFTER required-field validation, so the document would
 // always fail validation before these values were populated.
-returnRequestSchema.pre('validate', async function(next) {
+returnRequestSchema.pre('validate', async function() {
   if (this.isNew && !this.returnRequestNumber) {
     // Generate return request number
     const date = new Date();
@@ -341,7 +341,6 @@ returnRequestSchema.pre('validate', async function(next) {
     }, 0);
   }
   
-  next();
 });
 
 // Instance method to check if return request is within return window

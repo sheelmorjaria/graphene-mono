@@ -206,26 +206,25 @@ shippingMethodSchema.statics.calculateRatesForCart = async function(cartData, sh
 };
 
 // Pre-save validation
-shippingMethodSchema.pre('save', function(next) {
+shippingMethodSchema.pre('save', function() {
   // Ensure min <= max for delivery days
   if (this.estimatedDeliveryDays.min > this.estimatedDeliveryDays.max) {
     const error = new Error('Minimum delivery days cannot be greater than maximum delivery days');
-    return next(error);
+    throw error;
   }
   
   // Ensure weight limits make sense
   if (this.criteria.minWeight >= this.criteria.maxWeight) {
     const error = new Error('Minimum weight must be less than maximum weight');
-    return next(error);
+    throw error;
   }
   
   // Ensure order value limits make sense
   if (this.criteria.minOrderValue >= this.criteria.maxOrderValue) {
     const error = new Error('Minimum order value must be less than maximum order value');
-    return next(error);
+    throw error;
   }
   
-  next();
 });
 
 const ShippingMethod = mongoose.model('ShippingMethod', shippingMethodSchema);

@@ -446,7 +446,7 @@ orderSchema.index({ 'cartItems.product': 1, createdAt: 1 }); // For product perf
 orderSchema.index({ orderStatus: 1, createdAt: -1 }); // For order queries
 
 // Pre-save middleware to generate order number and calculate total
-orderSchema.pre('save', function(next) {
+orderSchema.pre('save', function() {
   // Generate order number if not provided
   if (!this.orderNumber) {
     // Use shorter timestamp (last 8 digits) and 3-digit random suffix
@@ -475,7 +475,6 @@ orderSchema.pre('save', function(next) {
     });
   }
   
-  next();
 });
 
 // Instance method to format order status for display

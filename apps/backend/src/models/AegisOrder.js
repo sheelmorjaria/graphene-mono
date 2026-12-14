@@ -128,13 +128,13 @@ const aegisOrderSchema = new mongoose.Schema({
 });
 
 // Pre-save hook to generate order number
-aegisOrderSchema.pre('save', function(next) {
+aegisOrderSchema.pre('save', function() {
   if (!this.orderNumber) {
     const timestamp = Date.now();
     const randomSuffix = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
     this.orderNumber = `AEG-${timestamp}-${randomSuffix}`;
   }
-  next();
+  
 });
 
 export default mongoose.model('AegisOrder', aegisOrderSchema);

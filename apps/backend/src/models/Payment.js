@@ -316,15 +316,14 @@ paymentSchema.statics.getPaymentStats = function(startDate, endDate) {
 };
 
 // Pre-save middleware
-paymentSchema.pre('save', function(next) {
+paymentSchema.pre('save', function() {
   // Generate payment ID if not set
   if (!this.paymentId) {
     const timestamp = Date.now().toString(36);
     const random = Math.random().toString(36).substr(2, 5);
     this.paymentId = `PAY-${timestamp}-${random}`.toUpperCase();
   }
-
-  next();
+  
 });
 
 // Post-save middleware for logging

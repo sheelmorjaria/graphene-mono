@@ -216,7 +216,7 @@ const flashOrderSchema = new mongoose.Schema({
 });
 
 // Pre-save hook to generate order number and calculate total price
-flashOrderSchema.pre('save', async function(next) {
+flashOrderSchema.pre('save', async function() {
   // Generate order number if not set
   if (!this.orderNumber) {
     const timestamp = Date.now();
@@ -230,8 +230,7 @@ flashOrderSchema.pre('save', async function(next) {
     const shipping = this.returnShipping ?? 20.45;
     this.totalPrice = base + shipping;
   }
-
-  next();
+  
 });
 
 export default mongoose.model('FlashOrder', flashOrderSchema);

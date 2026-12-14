@@ -136,14 +136,14 @@ accountDeletionRequestSchema.methods.cancel = function(reason) {
 };
 
 // Pre-save middleware to ensure data retention policies are applied
-accountDeletionRequestSchema.pre('save', function(next) {
+accountDeletionRequestSchema.pre('save', function() {
   // Ensure legal data retention requirements are met
   if (this.isModified('dataRetained')) {
     // Orders and transactions must be retained for legal/tax purposes
     this.dataRetained.orders = true;
     this.dataRetained.transactions = true;
   }
-  next();
+  
 });
 
 export default mongoose.model('AccountDeletionRequest', accountDeletionRequestSchema);

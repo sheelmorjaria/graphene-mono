@@ -71,7 +71,7 @@
     "hpp": "^0.2.3",
     "isomorphic-dompurify": "^2.25.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.15.1",
+    "mongoose": "^9.13.5",
     "morgan": "^1.10.0",
     "multer": "^2.4.0",
     "node-fetch": "^3.3.2",

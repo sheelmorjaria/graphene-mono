@@ -173,16 +173,15 @@ generalSettingsSchema.statics.updateSettings = async function(updates) {
 };
 
 // Pre-save validation
-generalSettingsSchema.pre('save', function(next) {
+generalSettingsSchema.pre('save', function() {
   // Validate that postal code matches country format
   if (this.storeAddress.country === 'GB' && this.storeAddress.postalCode) {
     const ukPostcodeRegex = /^([A-Z]{1,2}[0-9][A-Z0-9]?)\s*([0-9][A-Z]{2})$/i;
     if (!ukPostcodeRegex.test(this.storeAddress.postalCode)) {
-      return next(new Error('Invalid UK postcode format'));
+      throw new Error('Invalid UK postcode format');
     }
   }
   
-  next();
 });
 
 const GeneralSettings = mongoose.model('GeneralSettings', generalSettingsSchema);

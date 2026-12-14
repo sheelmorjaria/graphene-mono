@@ -286,21 +286,20 @@ taxRateSchema.statics.calculateCartTax = async function(cartItems, shippingAddre
 };
 
 // Pre-save validation
-taxRateSchema.pre('save', function(next) {
+taxRateSchema.pre('save', function() {
   // Validate effective date range
   if (this.effectiveTo && this.effectiveFrom > this.effectiveTo) {
-    return next(new Error('Effective from date cannot be after effective to date'));
+    throw new Error('Effective from date cannot be after effective to date');
   }
   
   // Validate postal code format for known countries
   if (this.postalCode && this.country === 'GB') {
     const ukPostcodeRegex = /^([A-Z]{1,2}[0-9][A-Z0-9]?)\s*([0-9][A-Z]{2})?$/i;
     if (!ukPostcodeRegex.test(this.postalCode)) {
-      return next(new Error('Invalid UK postcode format'));
+      throw new Error('Invalid UK postcode format');
     }
   }
   
-  next();
 });
 
 const TaxRate = mongoose.model('TaxRate', taxRateSchema);

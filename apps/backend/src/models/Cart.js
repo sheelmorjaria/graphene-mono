@@ -95,7 +95,7 @@ cartSchema.index({ userId: 1, updatedAt: -1 });
 cartSchema.index({ sessionId: 1, updatedAt: -1 });
 
 // Pre-save middleware to calculate totals and update lastModified
-cartSchema.pre('save', function(next) {
+cartSchema.pre('save', function() {
   // Calculate totals from items
   this.totalItems = this.items.reduce((total, item) => total + item.quantity, 0);
   this.totalAmount = this.items.reduce((total, item) => total + item.subtotal, 0);
@@ -106,7 +106,6 @@ cartSchema.pre('save', function(next) {
     item.subtotal = item.unitPrice * item.quantity;
   });
   
-  next();
 });
 
 // Instance method to add item to cart

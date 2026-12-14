@@ -69,6 +69,6 @@
   "homepage": "https://graphene-security.com",
   "dependencies": {
     "bcryptjs": "^3.0.2",
-    "mongoose": "^8.16.4"
+    "mongoose": "^9.13.5"
   }
 }
