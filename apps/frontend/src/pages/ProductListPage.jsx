@@ -190,7 +190,7 @@ const ProductListPage = () => {
                   </svg>
                 </div>
                 <div>
-                  <h3 className="font-heading font-semibold text-text-primary mb-1">Plug-and-play</h3>
+                  <h2 className="font-heading font-semibold text-text-primary mb-1">Plug-and-play</h2>
                   <p className="text-xs text-text-secondary">No technical setup required - we handle the complex flashing process</p>
                 </div>
               </div>
@@ -203,7 +203,7 @@ const ProductListPage = () => {
                   </svg>
                 </div>
                 <div>
-                  <h3 className="font-heading font-semibold text-text-primary mb-1">Enhanced Privacy</h3>
+                  <h2 className="font-heading font-semibold text-text-primary mb-1">Enhanced Privacy</h2>
                   <p className="text-xs text-text-secondary">Escape Google's surveillance ecosystem while keeping Android compatibility</p>
                 </div>
               </div>
@@ -216,7 +216,7 @@ const ProductListPage = () => {
                   </svg>
                 </div>
                 <div>
-                  <h3 className="font-heading font-semibold text-text-primary mb-1">Security Focus</h3>
+                  <h2 className="font-heading font-semibold text-text-primary mb-1">Security Focus</h2>
                   <p className="text-xs text-text-secondary">Hardened security features, verified boot, network permission controls</p>
                 </div>
               </div>
@@ -229,7 +229,7 @@ const ProductListPage = () => {
                   </svg>
                 </div>
                 <div>
-                  <h3 className="font-heading font-semibold text-text-primary mb-1">App Compatible</h3>
+                  <h2 className="font-heading font-semibold text-text-primary mb-1">App Compatible</h2>
                   <p className="text-xs text-text-secondary">Run your favorite apps without sacrificing privacy</p>
                 </div>
               </div>

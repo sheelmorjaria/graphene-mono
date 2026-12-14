@@ -271,7 +271,7 @@ const ProductDetailsPage = () => {
                     href={SUPPORT_SOURCE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="underline decoration-dotted underline-offset-2 hover:text-text-primary"
+                    className="font-semibold text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400"
                     aria-label="GrapheneOS device support lifecycle (opens in a new tab)"
                   >
                     (source)
@@ -346,11 +346,11 @@ const ProductDetailsPage = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     <div>
-                      <h4 className="font-heading font-semibold text-text-primary mb-1">Delivery Information</h4>
+                      <h3 className="font-heading font-semibold text-text-primary mb-1">Delivery Information</h3>
                       <p className="text-text-secondary text-sm">
                         Shipping time: <span className="font-mono text-cyan-400">{product.leadTime.displayText || '3-5 days'}</span>
                       </p>
-                      <p className="text-text-muted text-xs mt-1 font-mono">
+                      <p className="text-text-secondary text-xs mt-1 font-mono">
                         All GrapheneOS phones are custom-prepared upon order to ensure maximum security and privacy.
                       </p>
                     </div>

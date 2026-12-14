@@ -248,7 +248,7 @@ const FlashServicePage = () => {
             </ul>
             <p className="mt-3 text-xs text-text-muted">
               Your device must be carrier unlocked (SIM-free) and not blacklisted. Prefer a pre-flashed phone?
-              Browse our <Link to="/products" className="text-cyan-400 hover:underline">ready-flashed Pixel catalog</Link> —
+              Browse our <Link to="/products" className="text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400">ready-flashed Pixel catalog</Link> —
               every handset is prepared, verified, and ships next day.
             </p>
           </section>
