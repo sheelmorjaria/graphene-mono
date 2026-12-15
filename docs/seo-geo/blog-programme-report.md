@@ -1,6 +1,6 @@
 # Blog programme — delivery report (15 December 2026)
 
-Branch `feature/blog-programme`, seven commits ahead of `main` (`3228abfa`).
+Branch `feature/blog-programme`, ten commits ahead of `main` (`3228abfa`).
 Not merged, not deployed. Source of truth: `Graphene_Security_24_Blog_Research_Briefs.md`.
 
 ## What was delivered
@@ -18,6 +18,9 @@ brief's editorial rules, including its length ranges, on every article.
 | `1268c667` | Fix `BlogListPage` test (had been red since Articles 01–18 landed) |
 | `d2e04808` | Articles 19–24 + evidence file |
 | `9d0b2fbe` | Every article brought within its brief length range; length guard added to CI |
+| `35121c65` | Delivery report (first version) |
+| `fcc28d02` | `/faq` and `/refunds` copy: no Pixel 6 series; seller warranty |
+| `5f1411e9` | Owner review decisions: Dennis Opaco as reviewer, Pixel 7 as budget range, Article 09 checklist inline, link whitelist tightened |
 
 ### Before / after
 
@@ -142,48 +145,52 @@ See the end of this report.
   from the brief's intent, not from a confirmed internal procedure. The
   owner must confirm it is accurate or amend it before publication.
 
+## Owner decisions recorded (15 December 2026, after the first delivery)
+
+Applied in `fcc28d02` and `5f1411e9`.
+
+| Item | Decision | What changed |
+|---|---|---|
+| Reviewer | **Dennis Opaco** | Every registry entry and FactFile names Dennis Opaco. Role/title not stated, so none is claimed. The qualification clauses ("not legally reviewed", "no in-house benchmark") are kept because they are still true. |
+| Article 09 preparation process | Accurate as written | The five-step checklist is now in the article itself. |
+| `/device-verification` page | Undecided | No article links to it any more (it would 404). The integrity test's link whitelist now contains only pages that exist, so a premature link fails CI. When the page is built (GS-024 on the master-prompt list), add it back to the whitelist and link it from Article 09. |
+| `/faq`: Pixel 6 series | Remove | "What we sell" now starts at the Pixel 7 series, labelled the budget-friendly range. The flash-service paragraph still names the Pixel 6a because that service accepts a customer's own 6a. |
+| `/faq`: warranty wording | "12-month **seller** warranty" | Changed on `/faq` as instructed, and the identical phrase on `/refunds` changed too so the two pages agree (flagged to the owner). |
+| Pixel 7 series positioning | Keep as **budget-friendly** options | Articles 02, 07, 19, 20, 23 and 24 now present the 7, 7 Pro and 7a as the budget-friendly range: same GrapheneOS installation as every other model at the lowest prices, with the Oct 2027 / May 2028 windows stated plainly. The "not a bargain" framing is gone; the series is now in the under-£400 table it was previously excluded from. GrapheneOS's advice against buying near-end-of-life devices is still quoted, as the brief requires. |
+
+A related precision fix: `/refunds` already publishes a battery warranty
+clause (below 80% within 12 months). Articles 20 and 24 now say exactly
+that, and distinguish it from the (still unpublished) per-handset capacity at
+sale.
+
 ## Outstanding manual actions before publication
 
-These need the owner or a named reviewer; none block merging the branch, but
-several block publishing individual articles as-is.
-
-1. **Name real reviewers.** Every entry currently reads "Graphene Security
-   editorial…". Replace with the actual reviewer per the brief (technical lead
-   for device/app pieces, owner for pricing/operations, a legal or
-   privacy-qualified reviewer for consumer-rights and compliance wording).
-2. **`/device-verification` route does not exist.** Article 09 links to it and
-   says our preparation checklist is published there; `routePolicy.js` defines
-   it but `App.jsx` has no route and there is no page. Create the page (and
-   confirm the process description in Article 09 matches what actually happens
-   to every handset) or point the link at Article 09's own content. (`/about`
-   is also defined but unused; no article links to it.)
-3. **Publication dates.** All 24 are dated 2026-12-15. If the two-per-week,
+1. **Publication dates.** All 24 are dated 2026-12-15. If the two-per-week,
    12-week schedule is to be used, set `datePublished` per week and let the
    sitemap `lastmod` follow `dateModified`. Decide before merging, because
    search engines will see all 24 at once otherwise.
-4. **Original evidence still to produce** (per brief): condition-grade photo
+2. **Original evidence still to produce** (per brief): condition-grade photo
    set (Article 20), in-house battery benchmark with raw observations
    (Article 21), banking-app test log (Article 05), setup/migration
    screenshots (Articles 13–16), anonymised pre-sale questions (Article 23),
    scored decision worksheet (Article 24).
-5. **Confirm the battery policy.** If a minimum capacity standard exists,
-   publish it and update Articles 20 and 24; if not, decide whether to adopt
-   one before promoting those pieces.
-6. **Legal review of retailer wording.** `/refunds` describes a "12-month
-   manufacturer warranty" on refurbished handsets sold by Privacy Store Ltd;
-   the articles deliberately say "the seller's warranty" instead. Reconcile.
-7. **Stale `/faq` copy.** The store FAQ still lists "Pixel 6 Series (Pixel 6,
-   6 Pro, 6a — refurbished)" as sold; the live catalogue has no Pixel 6
-   products. The blog FAQ (Article 23) links to `/faq` as the canonical store
-   FAQ; keep the two consistent, and decide whether `/faq` should absorb the
-   buyer FAQ as the brief suggests.
-8. **Pixel 7-series honesty.** Articles 19, 20 and 23 state plainly that the
-   Pixel 7 / 7 Pro (support ends Oct 2027) and 7a (May 2028) are not a
-   mainstream recommendation and that the project advises against buying
-   near-end-of-life devices, while the catalogue still sells them. Confirm
-   that stance is acceptable commercially.
-9. **Prices and the £20.45 UK delivery rate** in Article 20 are snapshots from
-   15 Dec 2026; re-check before republication (the FactFile says so).
+3. **Per-handset battery capacity at sale.** No measured figure is published
+   for each handset; the articles say so and cite the warranty clause instead.
+   Decide whether to adopt a measured standard before promoting Articles 20
+   and 24.
+4. **Legal review of retailer wording** is still advisable for the
+   consumer-rights passages in Articles 17, 18, 20 and 24 (they state only
+   what GOV.UK states, but have not been reviewed by a lawyer).
+5. **`/faq` as the canonical FAQ.** The blog FAQ (Article 23) links to `/faq`
+   as the store FAQ; decide whether `/faq` should absorb the buyer FAQ as the
+   brief suggests, and note `/faq` and `/refunds` list different warranty
+   coverage items (the FAQ omits the battery clause).
+6. **`/about` and `/device-verification` pages** remain on the master-prompt
+   list (GS-023/024) with no route or page; `routePolicy.js` still defines
+   them.
+7. **Prices and the £20.45 UK delivery rate** in Articles 02, 07, 08, 19 and
+   20 are snapshots from 15 Dec 2026; re-check before republication (each
+   FactFile says so).
 
 ## Carried over from earlier work (not touched here)
 
