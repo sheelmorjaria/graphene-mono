@@ -5,6 +5,11 @@ import {
   SUPPORT_LABEL,
   SUPPORT_WINDOW_INTRO,
   getSupportInfo,
+  getSupportStatus,
+  isExperimentalDevice,
+  SUPPORT_STATUS_EXPERIMENTAL,
+  SUPPORT_STATUS_STABLE,
+  normalizeBaseModel,
   describeSupportWindows,
   describeSupportWindowGroups
 } from '../deviceSupport.js';
@@ -41,6 +46,50 @@ const OFFICIAL = {
   '11 Pro Fold': 'August 2033',
   'Fold': 'June 2028'
 };
+
+describe('deviceSupport — support STATUS (stable vs experimental)', () => {
+  // The manufacturer window (how long Google ships firmware) is a separate
+  // fact from whether GrapheneOS itself has a stable release for the device.
+  // Verified 2026-12-15 on grapheneos.org: every Pixel 11 model is listed
+  // under "GrapheneOS currently provides EXPERIMENTAL support for the
+  // following devices", and labelled "(experimental)" on /releases, even
+  // though the device-lifetime table already carries their OEM window.
+  it('Pixel 11 generation is experimental — never presented as stable', () => {
+    for (const m of ['11', '11 Pro', '11 Pro XL', '11 Pro Fold', 'Pixel 11', 'PIXEL 11 PRO']) {
+      expect(getSupportStatus(m), m).toBe(SUPPORT_STATUS_EXPERIMENTAL);
+      expect(isExperimentalDevice(m), m).toBe(true);
+    }
+  });
+
+  it('every other stocked model is stable', () => {
+    for (const m of ['7', '7 Pro', '7a', '8', '8 Pro', '8a', 'Fold', '9', '9 Pro', '9 Pro XL', '9 Pro Fold', '9a', '10', '10 Pro', '10 Pro XL', '10 Pro Fold', '10a', 'Pixel 10 Pro Fold', '7A']) {
+      expect(getSupportStatus(m), m).toBe(SUPPORT_STATUS_STABLE);
+      expect(isExperimentalDevice(m), m).toBe(false);
+    }
+  });
+
+  it('an experimental device still has a manufacturer window — the two facts are independent', () => {
+    expect(getSupportStatus('Pixel 11')).toBe(SUPPORT_STATUS_EXPERIMENTAL);
+    expect(getSupportInfo('Pixel 11').supportEnd).toBe('August 2033');
+  });
+
+  it('unknown devices have no status rather than defaulting to stable', () => {
+    expect(getSupportStatus('Pixel 6')).toBeNull();
+    expect(getSupportStatus('')).toBeNull();
+    expect(getSupportStatus(null)).toBeNull();
+    expect(isExperimentalDevice('Pixel 6')).toBe(false); // but not "experimental" either
+  });
+
+  it('normalizeBaseModel strips the "Pixel " prefix and case so "Pixel 11" and "11" are one key', () => {
+    // Pixel 11 products were created with baseModel "Pixel 11 Pro XL"; every
+    // other product uses the bare "9 Pro XL". One canonical form prevents
+    // the comparison table / schema / matcher from treating them as different.
+    expect(normalizeBaseModel('Pixel 11 Pro XL')).toBe('11 Pro XL');
+    expect(normalizeBaseModel('11 Pro XL')).toBe('11 Pro XL');
+    expect(normalizeBaseModel('9A')).toBe('9A');
+    expect(normalizeBaseModel(' Pixel  10a ')).toBe('10a');
+  });
+});
 
 describe('deviceSupport', () => {
   it('matches the official GrapheneOS device-lifetime table exactly', () => {
