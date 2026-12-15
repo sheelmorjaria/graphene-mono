@@ -37,7 +37,7 @@ const SourceLink = ({ href, children }) => (
     href={href}
     target="_blank"
     rel="noopener noreferrer"
-    className="text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+    className="font-semibold text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400"
   >
     {children}
   </a>
@@ -233,10 +233,10 @@ const CatalogueGuide = ({ products = [] }) => {
 
       <H3 id="where-to-next">Where to next</H3>
       <ul className="max-w-3xl list-disc space-y-1 pl-5">
-        <li><Link to="/flash-service" className="text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400">GrapheneOS installation service</Link> — already own a Pixel? We flash, verify and return it by insured delivery.</li>
+        <li><Link to="/flash-service" className="font-semibold text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400">GrapheneOS installation service</Link> — already own a Pixel? We flash, verify and return it by insured delivery.</li>
         <li><SourceLink href="https://grapheneos.org/install/web">Official GrapheneOS installation guide</SourceLink> and the <SourceLink href="https://grapheneos.org/faq">GrapheneOS FAQ</SourceLink> — the project’s own documentation.</li>
-        <li><Link to="/refunds" className="text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400">Warranty, returns and refunds</Link> — the 28-day return window and what it covers.</li>
-        <li><Link to="/blog/why-choose-grapheneos" className="text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400">Why choose GrapheneOS</Link> and <Link to="/blog/duress-pin-grapheneos" className="text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400">the duress PIN guide</Link> — further reading.</li>
+        <li><Link to="/refunds" className="font-semibold text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400">Warranty, returns and refunds</Link> — the 28-day return window and what it covers.</li>
+        <li><Link to="/blog/why-choose-grapheneos" className="font-semibold text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400">Why choose GrapheneOS</Link> and <Link to="/blog/duress-pin-grapheneos" className="font-semibold text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400">the duress PIN guide</Link> — further reading.</li>
       </ul>
     </section>
   );
