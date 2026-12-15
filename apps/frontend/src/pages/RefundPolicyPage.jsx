@@ -119,14 +119,13 @@ const RefundPolicyPage = () => {
           <ul className="list-disc list-inside space-y-1 ml-4">
             <li>Hardware malfunctions under normal use</li>
             <li>Component failures not caused by damage</li>
-            <li>Battery defects (capacity below 80% within 12 months)</li>
           </ul>
           <p><strong className="text-cyan-400">Warranty Does NOT Cover:</strong></p>
           <ul className="list-disc list-inside space-y-1 ml-4">
-            <li>Physical damage (cracked screen, water damage, drops)</li>
+            <li>Physical damage, drops, or water exposure</li>
             <li>Software modifications after purchase</li>
             <li>Normal wear and tear</li>
-            <li>Unauthorized repairs or modifications</li>
+            <li>Third-party accessories or unauthorized repairs</li>
           </ul>
         </div>
       )

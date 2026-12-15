@@ -346,9 +346,13 @@ const FAQPage = () => {
                 <li>Hardware malfunctions under normal use</li>
                 <li>Component failures not caused by damage</li>
               </ul>
-              <p className="text-text-muted">
-                The warranty does not cover physical damage, water exposure, software modifications after purchase, or unauthorized repairs.
-              </p>
+              <p className="text-text-muted">The warranty does not cover:</p>
+              <ul className="list-disc list-inside space-y-1 ml-4 text-text-muted">
+                <li>Physical damage, drops, or water exposure</li>
+                <li>Software modifications after purchase</li>
+                <li>Normal wear and tear</li>
+                <li>Third-party accessories or unauthorized repairs</li>
+              </ul>
             </div>
           )
         },

@@ -89,7 +89,7 @@ const BuyingRefurbishedPrivacyPhonesPost = () => (
     />
     <WarningCallout title="Three things to be clear about">
       <li>Those readouts are part of Google&rsquo;s Pixel software. Whether a particular readout appears on another Android-based system, including GrapheneOS, depends on the model and software version. Do not read absence as a bad battery, or presence as a good one.</li>
-      <li>We do not publish a measured capacity for each handset at the point of sale; our Fair grade says &ldquo;good battery&rdquo;, which is a description, not a measurement. What we do publish is a warranty: a battery that drops below 80% capacity within twelve months is covered (<ArticleLink to="/refunds">returns and warranty page</ArticleLink>). Ask how the battery was assessed on the model you are considering before you buy.</li>
+      <li>We do not publish a measured capacity for each handset at the point of sale; our Fair grade says &ldquo;good battery&rdquo;, which is a description, not a measurement, and our warranty covers hardware defects rather than capacity. Ask how the battery was assessed on the model you are considering before you buy.</li>
       <li>A cycle count beats a cosmetic grade, and a measured capacity beats both. Ask for whichever the seller has.</li>
     </WarningCallout>
 
