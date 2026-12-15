@@ -5,7 +5,8 @@ import {
   generateBlogPostingStructuredData,
   generateFAQStructuredData,
   generateItemListStructuredData,
-  generateWebPageStructuredData
+  generateWebPageStructuredData,
+  generateCollectionPageStructuredData
 } from '../structuredData.js';
 
 // These schemas are baked into the prerendered HTML that AI crawlers read —
@@ -167,6 +168,29 @@ describe('generateOrganizationStructuredData', () => {
     expect(b.publisher.logo.url).toBe('https://graphene-security.com/images/logo-512.png');
     // No dead logo path anywhere
     expect(JSON.stringify(b)).not.toContain('graphene-security.com/logo.png');
+  });
+});
+
+describe('generateCollectionPageStructuredData', () => {
+  const products = [
+    { _id: 'a', name: 'GrapheneOS Pixel 10', slug: 'grapheneos-pixel-10' },
+    { _id: 'b', name: 'GrapheneOS Pixel 11', slug: 'pixel-11' }
+  ];
+  it('is a CollectionPage with an @id, canonical URL and mainEntity → the ItemList', () => {
+    const c = generateCollectionPageStructuredData({ name: 'GrapheneOS phones', description: 'd', path: '/products', breadcrumbs: [{ name: 'Home', url: '/' }], products });
+    expect(c['@type']).toBe('CollectionPage');
+    expect(c.url).toBe('https://graphene-security.com/products');
+    expect(c['@id']).toBe('https://graphene-security.com/products#collectionpage');
+    expect(c.mainEntity).toEqual({ '@id': 'https://graphene-security.com/products#products' });
+    expect(c.breadcrumb['@type']).toBe('BreadcrumbList');
+  });
+  it('the ItemList it references has that @id and lists every product URL', () => {
+    const list = generateItemListStructuredData(products);
+    // (the page sets @id on the list; the generator emits matching positions)
+    expect(list.itemListElement).toHaveLength(2);
+    expect(list.itemListElement[0].url).toBe('https://graphene-security.com/products/grapheneos-pixel-10');
+    expect(list.itemListElement[1].url).toBe('https://graphene-security.com/products/pixel-11');
+    expect(list.itemListElement.map((i) => i.position)).toEqual([1, 2]);
   });
 });
 

@@ -1,4 +1,5 @@
 import { getSupportInfo, isExperimentalDevice, SUPPORT_LABEL } from '../utils/deviceSupport';
+import { summarizeModel, buildCatalogueModel as buildCatalogueModelForCard } from '../utils/catalogueData';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
 
@@ -64,6 +65,10 @@ const ProductCard = ({ product }) => {
   const supportInfo = getSupportInfo(product.baseModel || product.name);
   // Separate fact from the manufacturer window: is GrapheneOS itself stable here?
   const experimental = isExperimentalDevice(product.baseModel || product.name);
+  // Model-specific summary generated from the variants (replaces the shared
+  // "…Privacy-Focused Android Alternative" template that repeated for every
+  // model). Built from the catalogue derivation so it can't contradict the price.
+  const summary = summarizeModel(buildCatalogueModelForCard(product));
 
   return (
     <article
@@ -162,9 +167,9 @@ const ProductCard = ({ product }) => {
         {/* Short Description */}
         <p
           data-testid="product-description"
-          className="text-text-secondary text-sm mb-4 line-clamp-2"
+          className="text-text-secondary text-sm mb-4 line-clamp-3"
         >
-          {shortDescription}
+          {summary || shortDescription}
         </p>
 
         {/* Price and Stock Status */}

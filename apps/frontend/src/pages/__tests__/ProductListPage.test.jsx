@@ -1,6 +1,7 @@
 import { render, screen } from '../../test/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ProductListPage from '../ProductListPage';
+import { CATALOGUE_COPY } from '../../utils/catalogueData';
 
 // Mock the useProducts hook
 vi.mock('../../hooks/useProducts', () => ({
@@ -122,8 +123,9 @@ describe('ProductListPage', () => {
 
     render(<ProductListPage />);
 
-    expect(screen.getByText('GrapheneOS Smartphones')).toBeInTheDocument();
-    expect(screen.getByText('Privacy-focused smartphones with GrapheneOS pre-installed')).toBeInTheDocument();
+    // Phase Two: H1 and intro come from CATALOGUE_COPY
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(CATALOGUE_COPY.h1);
+    expect(screen.getByTestId('catalogue-intro')).toHaveTextContent(CATALOGUE_COPY.intro.slice(0, 40));
     expect(screen.getAllByTestId('product-card')).toHaveLength(2);
     // Pagination should not render for single page
     expect(screen.queryByTestId('pagination')).not.toBeInTheDocument();
@@ -254,7 +256,7 @@ describe('ProductListPage', () => {
     render(<ProductListPage />);
 
     expect(screen.getByRole('main')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('GrapheneOS Smartphones');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(CATALOGUE_COPY.h1);
   });
 
   it('should retry fetching products when Try Again is clicked', async () => {

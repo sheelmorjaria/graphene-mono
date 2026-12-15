@@ -67,7 +67,13 @@ describe('ProductCard with Variations', () => {
     renderProductCard();
 
     expect(screen.getByText('Google Pixel 8')).toBeInTheDocument();
-    expect(screen.getByText('Latest Google Pixel phone with GrapheneOS')).toBeInTheDocument();
+    // The description is a model-specific summary generated from the variants
+    // (Phase Two: replaces the shared "…with GrapheneOS" template)
+    const desc = screen.getByTestId('product-description').textContent;
+    expect(desc).toContain('Google Pixel 8');
+    expect(desc).toMatch(/in stock/);
+    expect(desc).toMatch(/October 2030/); // Pixel 8 manufacturer window
+    expect(desc).not.toMatch(/Latest Google Pixel phone/);
     // Price range is formatted with 2 decimals in GBP
     expect(screen.getByText('£599.00 - £699.00')).toBeInTheDocument();
   });
