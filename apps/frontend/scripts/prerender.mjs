@@ -330,7 +330,17 @@ const main = async () => {
     });
     const { saved, productDates, blogDates } = await crawl(browser);
     console.log(`✅ Prerendered ${saved.length} pages: ${saved.join(', ')}`);
-    if (saved.length > 0) writeSitemap(saved, productDates, blogDates);
+    if (saved.length > 0) {
+      writeSitemap(saved, productDates, blogDates);
+      // Verified content slugs (products seeded from the API + blog posts
+      // crawled). server.js 404s any /products/<x> or /blog/<x> not on it.
+      const slugs = {
+        products: saved.filter((r) => r.startsWith('/products/')).map((r) => r.slice('/products/'.length)),
+        blog: saved.filter((r) => r.startsWith('/blog/')).map((r) => r.slice('/blog/'.length))
+      };
+      writeFileSync(join(DIST, 'slugs.json'), JSON.stringify(slugs));
+      console.log(`🏷  slugs.json written (${slugs.products.length} products, ${slugs.blog.length} posts)`);
+    }
     if (saved.length === 0) {
       console.warn('⚠️  No pages were prerendered — serving falls back to the SPA shell.');
     }

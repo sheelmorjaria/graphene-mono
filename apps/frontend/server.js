@@ -73,6 +73,20 @@ const cacheControlFor = (url, mimeType) => {
   return 'public, max-age=3600';
 };
 
+// Slugs the prerenderer verified from the API. Present in a normal build;
+// absent only in a bare `vite build`, in which case unknown content slugs
+// fall back to the SPA shell (previous behaviour).
+let KNOWN_SLUGS = null;
+try {
+  const slugFile = join(__dirname, 'dist', 'slugs.json');
+  if (existsSync(slugFile)) {
+    const j = JSON.parse(readFileSync(slugFile));
+    KNOWN_SLUGS = new Set([...(j.products || []), ...(j.blog || [])]);
+  }
+} catch (error) {
+  console.warn('slugs.json unreadable — unknown content slugs will serve the SPA shell:', error.message);
+}
+
 const sendFile = (res, absFile, reqUrl) => {
   const content = readFileSync(absFile);
   const mimeType = getMimeType(absFile);
@@ -251,7 +265,8 @@ const server = createServer((req, res) => {
     const decision = resolveResponse({
       url: req.url,
       prerenderedFileExists: (rel) => fileExistsSafe(rel),
-      staticFileExists: (rel) => fileExistsSafe(rel)
+      staticFileExists: (rel) => fileExistsSafe(rel),
+      knownSlugs: KNOWN_SLUGS
     });
 
     if (decision.kind === 'not-found') {
