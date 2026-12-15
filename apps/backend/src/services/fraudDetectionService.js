@@ -98,7 +98,12 @@ export const setFraudDetectionCookie = (req, res) => {
     maxAge: COOKIE_MAX_AGE,
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    // Set by the API (api.graphene-security.com) while the customer is on the
+    // storefront (graphene-security.com) — a cross-site context. SameSite=Lax
+    // made Chrome/Edge/Safari silently reject it, so the device fingerprint
+    // never persisted and every request looked like a new device. SameSite=None
+    // (which requires Secure) is the same setting the cart cookie already uses.
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     path: '/'
   });
 

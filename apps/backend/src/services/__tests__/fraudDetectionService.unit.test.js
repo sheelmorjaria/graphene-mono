@@ -72,11 +72,21 @@ describe('Fraud Detection Service', () => {
       expect(opts).toMatchObject({
         maxAge: COOKIE_MAX_AGE,
         httpOnly: true,
-        sameSite: 'lax',
         path: '/'
       });
-      // secure flag reflects NODE_ENV
-      expect(opts.secure).toBe(process.env.NODE_ENV === 'production');
+      // The storefront is graphene-security.com but this cookie is set by the
+      // API on api.graphene-security.com — a cross-site context. In production
+      // it MUST be SameSite=None + Secure: with Lax, Chrome/Edge/Safari silently
+      // rejected it, so every request looked like a new device and the fraud
+      // signal was blind. (Same settings as the cart cookie.) Local dev over
+      // http keeps Lax, since None requires Secure.
+      const isProd = process.env.NODE_ENV === 'production';
+      expect(opts.sameSite).toBe(isProd ? 'none' : 'lax');
+      expect(opts.secure).toBe(isProd);
+      if (isProd) {
+        // the invariant that matters: None is only valid with Secure
+        expect(opts.sameSite === 'none' && opts.secure === true).toBe(true);
+      }
 
       expect(logSecurityEvent).toHaveBeenCalledWith(
         'fraud_detection_cookie_set',
