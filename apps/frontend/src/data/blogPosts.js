@@ -21,8 +21,64 @@ import IsADegoogledPhoneRightForYouPost from '../components/blog/IsADegoogledPho
 import GoogleMapsOnGrapheneOSPost from '../components/blog/GoogleMapsOnGrapheneOSPost';
 import SwitchingFromIphoneToGrapheneOSPost from '../components/blog/SwitchingFromIphoneToGrapheneOSPost';
 import SwitchingFromSamsungToGrapheneOSPost from '../components/blog/SwitchingFromSamsungToGrapheneOSPost';
+import GrapheneOSUserProfilesPost from '../components/blog/GrapheneOSUserProfilesPost';
+import GrapheneOSAppPermissionsPost from '../components/blog/GrapheneOSAppPermissionsPost';
+import SecureSmartphonesSmallBusinessUkPost from '../components/blog/SecureSmartphonesSmallBusinessUkPost';
+import MobilePrivacyForBusinessProfessionalsPost from '../components/blog/MobilePrivacyForBusinessProfessionalsPost';
 
 export const blogPosts = [
+  {
+    slug: 'grapheneos-user-profiles',
+    title: 'GrapheneOS User Profiles Explained: Separate Work and Personal Apps',
+    description: 'Learn how GrapheneOS user profiles separate app data, manage Google Play, handle notifications and help organise work and personal apps.',
+    keywords: ['GrapheneOS user profiles', 'GrapheneOS separate Google profile', 'work and personal profiles', 'GrapheneOS End session'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; profile facts quoted from grapheneos.org/features',
+    factsCheckedAgainst: 'GrapheneOS features page (Improved user profiles, More user profiles, End session, Disabling app installation) and usage guide, as published 15 December 2026. No screenshots were captured.',
+    sources: [{ href: 'https://grapheneos.org/features', label: 'GrapheneOS features: improved user profiles' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage and sandboxed Play' }, { href: 'https://source.android.com/docs/security/app-sandbox', label: 'Android application sandbox' }],
+    component: GrapheneOSUserProfilesPost
+  },
+  {
+    slug: 'grapheneos-app-permissions',
+    title: 'GrapheneOS App Permissions Explained: Network, Sensors and Scopes',
+    description: 'Understand GrapheneOS permissions, including network and sensor toggles, Contact Scopes and Storage Scopes, with practical examples.',
+    keywords: ['GrapheneOS app permissions', 'GrapheneOS network permission', 'Storage Scopes', 'Contact Scopes'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; permission facts quoted from grapheneos.org/features and /usage; Android baseline from Google and AOSP documentation',
+    factsCheckedAgainst: 'GrapheneOS features (Network permission toggle, Sensors permission toggle, Storage Scopes, Contact Scopes) and usage guide, Android permissions help, AOSP app-sandbox documentation; as published 15 December 2026. No apps were tested by us.',
+    sources: [{ href: 'https://support.google.com/android/answer/9431959?hl=en-GB', label: 'Android permission management' }, { href: 'https://grapheneos.org/features', label: 'GrapheneOS features and added permissions' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage: Storage and Contact Scopes' }],
+    component: GrapheneOSAppPermissionsPost
+  },
+  {
+    slug: 'secure-smartphones-small-business-uk',
+    title: 'Secure Smartphones for UK Small Businesses: What to Look For',
+    description: 'Learn how UK small businesses can choose secure smartphones, assess GrapheneOS compatibility and build a practical mobile security policy.',
+    keywords: ['secure smartphones small business UK', 'business phone security', 'privacy phones for companies', 'GrapheneOS business'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 7,
+    reviewedBy: 'Graphene Security editorial; NCSC and ICO guidance quoted from their published pages. No customer cases are described and no managed service is offered.',
+    factsCheckedAgainst: 'NCSC small-organisations guide and device-protection guidance, ICO security guidance, GrapheneOS usage; as published 15 December 2026. No pilot was conducted by us.',
+    sources: [{ href: 'https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security', label: 'NCSC small organisations guide' }, { href: 'https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security/protecting-your-devices', label: 'NCSC device protection' }, { href: 'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/security/', label: 'ICO security guidance' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage' }],
+    component: SecureSmartphonesSmallBusinessUkPost
+  },
+  {
+    slug: 'mobile-privacy-for-business-professionals',
+    title: 'Mobile Privacy for Business Professionals: A Practical UK Guide',
+    description: 'Practical mobile privacy advice for UK professionals, including confidential data, app permissions, secure accounts and device lifecycle.',
+    keywords: ['mobile privacy for business professionals', 'secure phone for executives', 'mobile data protection', 'BYOD GrapheneOS'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; NCSC and ICO guidance quoted from their published pages. The day-in-the-life is illustrative, not a customer case; sector-specific claims have not been reviewed by a sector-qualified reviewer.',
+    factsCheckedAgainst: 'NCSC small-organisations guide, ICO security guidance, Android permissions documentation, GrapheneOS usage; as published 15 December 2026',
+    sources: [{ href: 'https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security', label: 'NCSC small organisations guide' }, { href: 'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/security/', label: 'ICO security and BYOD resources' }, { href: 'https://support.google.com/android/answer/9431959?hl=en-GB', label: 'Android permissions' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage' }],
+    component: MobilePrivacyForBusinessProfessionalsPost
+  },
   {
     slug: 'grapheneos-diy-vs-professional-installation',
     title: 'Install GrapheneOS Yourself or Pay for Professional Setup?',
