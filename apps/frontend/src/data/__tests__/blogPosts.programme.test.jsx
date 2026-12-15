@@ -1,0 +1,154 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+import { render, screen } from '../../test/test-utils';
+import { blogPosts, getBlogPostBySlug } from '../blogPosts.js';
+
+// The 12-week editorial programme (Graphene_Security_24_Blog_Research_Briefs.md).
+// This suite pins the brief's rules in DATA so they hold for every article:
+// unique descriptive slugs, one entry per brief, valid dates, BlogPosting
+// metadata, disclosure + provenance rendered, every cross-link pointing at a
+// real article, and none of the claims the brief forbids.
+
+const BRIEF_SLUGS = [
+  'what-is-grapheneos',
+  'best-grapheneos-phones-2027',
+  'grapheneos-vs-android',
+  'grapheneos-vs-iphone-privacy',
+  'grapheneos-uk-banking-apps',
+  'whatsapp-on-grapheneos',
+  'best-privacy-phones-under-400',
+  'pixel-8-vs-pixel-9-vs-pixel-10-grapheneos',
+  'verify-preinstalled-grapheneos-phone',
+  'grapheneos-diy-vs-professional-installation',
+  'is-a-degoogled-phone-right-for-you',
+  'google-maps-on-grapheneos',
+  'switching-from-iphone-to-grapheneos',
+  'switching-from-samsung-to-grapheneos',
+  'grapheneos-user-profiles',
+  'grapheneos-app-permissions',
+  'secure-smartphones-small-business-uk',
+  'mobile-privacy-for-business-professionals',
+  'pixel-security-update-support-dates',
+  'buying-refurbished-privacy-phones',
+  'grapheneos-battery-life-performance',
+  'mobile-phone-security-myths',
+  'grapheneos-faq-for-buyers',
+  'privacy-phone-buying-checklist'
+];
+// The two posts that existed before the programme — URLs must be kept.
+const PRE_EXISTING = ['duress-pin-grapheneos', 'why-choose-grapheneos'];
+
+const renderPost = (post) => {
+  const Body = post.component;
+  return render(
+    <article>
+      <Body />
+    </article>
+  );
+};
+
+const textOf = (post) => { const { container } = renderPost(post); return container.textContent; };
+
+describe('blogPosts registry — programme integrity', () => {
+  it('publishes all 24 briefs plus the 2 pre-existing posts, with unique slugs', () => {
+    const slugs = blogPosts.map((p) => p.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const s of [...BRIEF_SLUGS, ...PRE_EXISTING]) expect(slugs, `missing ${s}`).toContain(s);
+    expect(blogPosts.length).toBe(26);
+  });
+
+  it('every entry has BlogPosting metadata: title, unique description, dates, reading time, component', () => {
+    const descriptions = new Set();
+    for (const p of blogPosts) {
+      expect(p.title, p.slug).toMatch(/^.{20,70}$/);
+      expect(p.description, p.slug).toMatch(/^.{70,175}$/);
+      descriptions.add(p.description);
+      expect(p.datePublished, p.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(p.dateModified, p.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(p.dateModified >= p.datePublished, `${p.slug} modified before published`).toBe(true);
+      expect(p.readingTime, p.slug).toBeGreaterThan(2);
+      expect(typeof p.component, p.slug).toBe('function');
+      expect(Array.isArray(p.keywords) && p.keywords.length >= 3, p.slug).toBe(true);
+    }
+    expect(descriptions.size).toBe(blogPosts.length); // no shared descriptions
+  });
+
+  it('titles follow the brief (SEO title, no duplicated brand suffix)', () => {
+    for (const p of blogPosts) expect(p.title.endsWith('Graphene Security'), p.slug).toBe(false);
+    expect(getBlogPostBySlug('what-is-grapheneos').title).toBe("What Is GrapheneOS? A Beginner's Guide to Privacy Phones");
+    expect(getBlogPostBySlug('grapheneos-vs-android').title).toBe('GrapheneOS vs Android: Privacy, Security and App Compatibility');
+    expect(getBlogPostBySlug('mobile-phone-security-myths').title).toBe('10 Mobile Phone Security Myths: What Really Protects Your Data?');
+  });
+
+  it('every programme post carries provenance (reviewer, versions, sources) in its registry entry', () => {
+    for (const p of blogPosts.filter((x) => BRIEF_SLUGS.includes(x.slug))) {
+      expect(p.reviewedBy, p.slug).toBeTruthy();
+      expect(p.factsCheckedAgainst, p.slug).toBeTruthy();
+      expect(Array.isArray(p.sources) && p.sources.length >= 2, `${p.slug} sources`).toBe(true);
+      for (const s of p.sources) expect(s.href, `${p.slug} source href`).toMatch(/^https:\/\//);
+    }
+  });
+});
+
+describe('each article renders with disclosure, provenance and no forbidden claims', () => {
+  // Claims the brief forbids in absolute form ("no unhackable, anonymous,
+  // untraceable, guaranteed app compatibility…"). Matched case-insensitively
+  // on the rendered text, allowing explicit negations ("not anonymous").
+  const FORBIDDEN = [
+    /\bunhackable\b/i,
+    /\bcannot be hacked\b/i,
+    /\b100% (secure|private|safe|anonymous)\b/i,
+    /\bguaranteed (to work|app compatibility|compatibility|security|privacy)\b/i,
+    /\buntraceable\b/i,
+    /\bcompletely anonymous\b/i,
+    /\bfully anonymous\b/i,
+    /\bimpossible to (track|hack|trace|intercept)\b/i
+  ];
+
+  const programme = blogPosts.filter((p) => BRIEF_SLUGS.includes(p.slug));
+  for (const post of programme) {
+    it(`${post.slug}`, () => {
+      const { container } = renderPost(post);
+      const text = container.textContent;
+      // mandatory disclosure
+      expect(screen.getByTestId('retailer-disclosure')).toHaveTextContent(/not affiliated with, endorsed by or operated by the GrapheneOS project/i);
+      expect(screen.getByTestId('retailer-disclosure')).toHaveTextContent(/Privacy Store Ltd/);
+      // provenance block
+      const ff = screen.getByTestId('fact-file');
+      expect(ff).toHaveTextContent(post.reviewedBy);
+      expect(ff.querySelector('time')?.getAttribute('datetime')).toBe(post.dateModified);
+      // at least one H2, an H1 is supplied by the page (not the body)
+      expect(container.querySelectorAll('h2').length).toBeGreaterThanOrEqual(3);
+      expect(container.querySelector('h1')).toBeNull();
+      // forbidden absolute claims
+      for (const re of FORBIDDEN) expect(text, `${post.slug} matches ${re}`).not.toMatch(re);
+      // no fabricated hands-on testing / reviews
+      expect(text).not.toMatch(/we tested|in our tests|our test results|\bwe reviewed\b|customer reviews?\b/i);
+      expect(text).not.toMatch(/\b\d+(\.\d)?\/5\b|\b\d+ (happy |satisfied )?customers\b/i);
+      // CTA present and pointing at real pages
+      const links = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+      expect(links).toContain('/products');
+      // every internal cross-link resolves to a real article or public page
+      const internal = links.filter((h) => h && h.startsWith('/'));
+      for (const href of internal) {
+        const path = href.split('#')[0].split('?')[0];
+        if (path.startsWith('/blog/')) {
+          const slug = path.slice('/blog/'.length);
+          expect(getBlogPostBySlug(slug), `${post.slug} links to missing article ${slug}`).not.toBeNull();
+        } else {
+          expect(['/products', '/flash-service', '/shipping', '/refunds', '/faq', '/contact-us', '/aegis', '/about', '/device-verification']).toContain(path);
+        }
+      }
+    });
+  }
+});
+
+describe('brief files are read as the source of truth', () => {
+  it('every proposed slug in the brief is represented exactly', () => {
+    // Guards against typos if the brief is edited later.
+    const brief = readFileSync(new URL('../../../../../Graphene_Security_24_Blog_Research_Briefs.md', import.meta.url), 'utf8');
+    const proposed = [...brief.matchAll(/\*\*Proposed slug:\*\* (\/blog\/[a-z0-9-]+)/g)].map((m) => m[1].replace('/blog/', ''));
+    expect(proposed).toHaveLength(24);
+    for (const s of proposed) expect(BRIEF_SLUGS).toContain(s);
+  });
+});

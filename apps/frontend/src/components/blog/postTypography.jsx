@@ -56,6 +56,120 @@ export const WarningCallout = ({ title, children }) => (
   </div>
 );
 
+export const SubHeading = ({ id, children }) => (
+  <h3 id={id} className="mt-8 mb-3 font-heading text-xl font-semibold text-text-primary scroll-mt-24">
+    {children}
+  </h3>
+);
+
+// Citation to a primary source, placed beside the claim it supports (brief
+// rule 1: "Link to the exact supporting source beside important claims").
+export const SourceLink = ({ href, children }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer nofollow"
+    className="text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded"
+  >
+    {children}
+  </a>
+);
+
+// Comparison table. Horizontally scrollable on phones rather than collapsing.
+// `caption` is required for accessibility (screen readers name the table).
+export const ComparisonTable = ({ caption, columns, rows }) => (
+  <div className="mb-8 overflow-x-auto rounded-lg border border-border-subtle">
+    <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+      <caption className="sr-only">{caption}</caption>
+      <thead>
+        <tr className="bg-bg-elevated font-mono text-xs uppercase tracking-wider text-text-secondary">
+          {columns.map((c) => (
+            <th key={c} scope="col" className="px-4 py-3">{c}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, i) => (
+          <tr key={i} className="border-t border-border-subtle align-top">
+            {row.map((cell, j) =>
+              j === 0 ? (
+                <th key={j} scope="row" className="px-4 py-3 font-semibold text-text-primary">{cell}</th>
+              ) : (
+                <td key={j} className="px-4 py-3 text-text-secondary">{cell}</td>
+              )
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+// Mandatory disclosure (brief rule 2): independent retailer, commercial
+// interest, not the GrapheneOS project. Rendered once per article, near the
+// top so a reader sees it before any recommendation.
+export const RetailerDisclosure = () => (
+  <aside
+    data-testid="retailer-disclosure"
+    className="mb-8 p-4 rounded-lg border border-border-subtle bg-bg-elevated/60 text-sm text-text-secondary"
+  >
+    <p>
+      <strong className="text-text-primary">Disclosure.</strong>{' '}
+      Graphene Security is an independent UK retailer of Google Pixel phones with GrapheneOS
+      pre-installed, operated by Privacy Store Ltd. We are not affiliated with, endorsed by or
+      operated by the GrapheneOS project, and we earn money from the products discussed here.
+      GrapheneOS itself is free and open source; every factual claim below links to its primary
+      source so you can check it yourself.
+    </p>
+  </aside>
+);
+
+// Provenance record (brief rule 6): who wrote/checked it, when it last
+// changed meaningfully, and which versions the facts were read against.
+export const FactFile = ({ updated, reviewedBy, versions, sources }) => (
+  <section
+    data-testid="fact-file"
+    aria-labelledby="fact-file-heading"
+    className="mt-12 p-5 rounded-lg border border-border-subtle text-sm text-text-secondary"
+  >
+    <h3 id="fact-file-heading" className="mb-3 font-heading font-semibold text-text-primary uppercase tracking-wider text-xs">
+      About this article
+    </h3>
+    <dl className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-x-6 gap-y-2">
+      <dt className="font-mono text-xs uppercase tracking-wider text-text-muted">Author</dt>
+      <dd>Graphene Security editorial</dd>
+      <dt className="font-mono text-xs uppercase tracking-wider text-text-muted">Reviewed by</dt>
+      <dd>{reviewedBy}</dd>
+      <dt className="font-mono text-xs uppercase tracking-wider text-text-muted">Last meaningful update</dt>
+      <dd><time dateTime={updated}>{updated}</time></dd>
+      <dt className="font-mono text-xs uppercase tracking-wider text-text-muted">Facts checked against</dt>
+      <dd>{versions}</dd>
+    </dl>
+    {sources && sources.length > 0 && (
+      <>
+        <h4 className="mt-4 mb-2 font-mono text-xs uppercase tracking-wider text-text-muted">Sources</h4>
+        <ul className="space-y-1">
+          {sources.map((s) => (
+            <li key={s.href}>
+              <SourceLink href={s.href}>{s.label}</SourceLink>
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
+  </section>
+);
+
+// In-site link to another article in this programme (editorial cross-link).
+export const ArticleLink = ({ to, children }) => (
+  <Link
+    to={to}
+    className="font-semibold text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded"
+  >
+    {children}
+  </Link>
+);
+
 // Closing CTA pair every post ends with — storefront + flash service.
 export const BlogPostCTA = ({
   primaryLabel = 'Secure Your Phone Today',
