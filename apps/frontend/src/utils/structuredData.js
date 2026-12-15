@@ -215,11 +215,13 @@ export const generateOrganizationStructuredData = () => {
     // Owner-confirmed 2026-12-14. Never guess a legal entity.
     "legalName": "Privacy Store Ltd",
     "url": SITE_URL,
+    // Google renders the knowledge-panel brand logo from this node: square,
+    // 512px (minimum 112), crawlable, PNG.
     "logo": {
       "@type": "ImageObject",
-      "url": `${SITE_URL}/images/logo.png`,
-      "width": 245,
-      "height": 203
+      "url": `${SITE_URL}/images/logo-512.png`,
+      "width": 512,
+      "height": 512
     },
     "description":
       "Independent UK retailer of Google Pixel phones pre-installed with GrapheneOS, and provider of a professional GrapheneOS installation service. Not affiliated with, endorsed by or operated by the GrapheneOS project.",
@@ -348,7 +350,7 @@ export const generateBlogPostingStructuredData = (post) => {
       ...organizationRef(),
       "logo": {
         "@type": "ImageObject",
-        "url": `${SITE_URL}/images/logo.png`
+        "url": `${SITE_URL}/images/logo-512.png`
       }
     },
     ...(post.keywords?.length ? { keywords: post.keywords.join(', ') } : {}),

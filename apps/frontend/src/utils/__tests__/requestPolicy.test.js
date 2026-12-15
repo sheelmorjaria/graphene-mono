@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   resolveResponse,
-
+  hasFileExtension,
   securityHeaders,
   normalisePathname
 } from '../../../server/requestPolicy.js';
@@ -20,7 +20,7 @@ const prerendered = new Set([
   '/flash-service/index.html',
   '/about/index.html'
 ]);
-const statics = new Set(['/assets/index-abc.js', '/images/placeholder.png', '/robots.txt', '/sitemap.xml', '/og-image.jpg']);
+const statics = new Set(['/assets/index-abc.js', '/images/placeholder.png', '/robots.txt', '/sitemap.xml', '/og-image.jpg', '/site.webmanifest']);
 const resolve = (url) =>
   resolveResponse({
     url,
@@ -64,6 +64,16 @@ describe('resolveResponse', () => {
     for (const url of ['/nonexistent-seo-audit-404', '/business', '/privacy-phones', '/wp-admin/setup.php', '/random-page']) {
       expect(resolve(url), url).toEqual({ status: 404, kind: 'not-found' });
     }
+  });
+
+  it('long file extensions (webmanifest, webp) are static files, not SPA routes', () => {
+    // site.webmanifest has an 11-character extension; the old 1-8 char pattern
+    // missed it, so the declared manifest fell through to the router and 404ed
+    expect(resolve('/site.webmanifest'), 'with the file present').toMatchObject({ status: 200, kind: 'static' });
+    expect(hasFileExtension('/site.webmanifest')).toBe(true);
+    expect(hasFileExtension('/img.avif')).toBe(true);
+    expect(hasFileExtension('/products')).toBe(false);
+    expect(hasFileExtension('/blog/my-post')).toBe(false);
   });
 
   it('missing static assets are a hard 404, not the SPA shell', () => {

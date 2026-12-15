@@ -56,7 +56,9 @@ export const isPublicContentRoute = (pathname) => {
   return ['/products', '/blog', '/aegis'].some((prefix) => p.startsWith(`${prefix}/`));
 };
 
-export const hasFileExtension = (pathname) => /\.[a-z0-9]{1,8}$/i.test(pathname) && !pathname.endsWith('/');
+// Extension length is deliberately generous (up to 16) so long ones like
+// .webmanifest (11) and .webp are treated as static files, not SPA routes.
+export const hasFileExtension = (pathname) => /\.[a-z0-9]{1,16}$/i.test(pathname) && !pathname.endsWith('/');
 
 /**
  * Decide what to serve.

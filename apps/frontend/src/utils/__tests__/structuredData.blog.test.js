@@ -37,7 +37,7 @@ describe('generateBlogPostingStructuredData', () => {
       '@id': orgId,
       name: 'Graphene Security',
       url: SITE_URL,
-      logo: { '@type': 'ImageObject', url: 'https://graphene-security.com/images/logo.png' }
+      logo: { '@type': 'ImageObject', url: 'https://graphene-security.com/images/logo-512.png' }
     });
     expect(JSON.stringify(data)).not.toContain('grapheneos.org');
   });

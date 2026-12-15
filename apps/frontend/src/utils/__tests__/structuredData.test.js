@@ -134,14 +134,17 @@ describe('generateOrganizationStructuredData', () => {
     expect(schema.legalName).toBe('Privacy Store Ltd');
   });
 
-  it('logo points at a file that actually exists (was a live 404 at /logo.png)', () => {
+  it('logo is a square 512px image (Google: >=112px, prefers larger; was the 245px source)', () => {
     const schema = generateOrganizationStructuredData();
     expect(schema.logo).toEqual({
       '@type': 'ImageObject',
-      url: 'https://graphene-security.com/images/logo.png',
-      width: 245,
-      height: 203
+      url: 'https://graphene-security.com/images/logo-512.png',
+      width: 512,
+      height: 512
     });
+    // Google renders the knowledge-panel logo from this; must be crawlable + >=112px
+    expect(schema.logo.width).toBeGreaterThanOrEqual(112);
+    expect(schema.logo.width).toBe(schema.logo.height);
   });
 
   it('does not present the GrapheneOS project as the business', () => {
@@ -161,7 +164,7 @@ describe('generateOrganizationStructuredData', () => {
     // One entity, referenced — not duplicated bare Organization nodes
     expect(b.author['@id']).toBe(org['@id']);
     expect(b.publisher['@id']).toBe(org['@id']);
-    expect(b.publisher.logo.url).toBe('https://graphene-security.com/images/logo.png');
+    expect(b.publisher.logo.url).toBe('https://graphene-security.com/images/logo-512.png');
     // No dead logo path anywhere
     expect(JSON.stringify(b)).not.toContain('graphene-security.com/logo.png');
   });
