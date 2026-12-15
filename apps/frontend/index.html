@@ -15,7 +15,12 @@
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GrapheneOS Store - Privacy-Focused Smartphones</title>
-    <meta name="description" content="Google Pixel phones pre-installed with GrapheneOS for maximum security and privacy" />
+    <!-- No static meta description here on purpose: every route renders
+         through SEOWrapper, which emits a page-specific description tag
+         (with a fallback). A hard-coded tag at this level survived
+         prerendering alongside each page's own one, so catalogue and product
+         pages shipped TWO competing descriptions. (Deliberately not written
+         as literal tag markup so it is not mistaken for one.) -->
   </head>
   <body>
     <div id="root"></div>

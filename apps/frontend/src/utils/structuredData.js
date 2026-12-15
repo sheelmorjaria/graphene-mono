@@ -308,10 +308,11 @@ export const generateItemListStructuredData = (products) => {
 // WebPage (or a subtype like ContactPage) tying every content page into the
 // site graph: canonical URL, the site it belongs to, and its breadcrumb
 // position — the "sections of the site" structure engines read.
-export const generateWebPageStructuredData = ({ name, description, path, type = 'WebPage', breadcrumbs }) => {
+export const generateWebPageStructuredData = ({ name, description, path, type = 'WebPage', breadcrumbs, mainEntity }) => {
   return {
     "@context": "https://schema.org",
     "@type": type,
+    "@id": `${SITE_URL}${path}#${type.toLowerCase()}`,
     name,
     ...(description ? { description } : {}),
     url: `${SITE_URL}${path}`,
@@ -320,8 +321,24 @@ export const generateWebPageStructuredData = ({ name, description, path, type = 
       url: SITE_URL,
       name: "Graphene Security"
     },
+    ...(mainEntity ? { mainEntity } : {}),
     ...(breadcrumbs ? { breadcrumb: generateBreadcrumbStructuredData(breadcrumbs) } : {})
   };
+};
+
+// The /products catalogue: a CollectionPage whose mainEntity is the ItemList
+// of every product. This is Google's type for a category/listing page.
+export const generateCollectionPageStructuredData = ({ name, description, path, breadcrumbs, products }) => {
+  const list = generateItemListStructuredData(products);
+  list["@id"] = `${SITE_URL}${path}#products`;
+  return generateWebPageStructuredData({
+    name,
+    description,
+    path,
+    type: 'CollectionPage',
+    breadcrumbs,
+    mainEntity: { "@id": list["@id"] }
+  });
 };
 
 // Minimal reference to the canonical business node so every page expresses

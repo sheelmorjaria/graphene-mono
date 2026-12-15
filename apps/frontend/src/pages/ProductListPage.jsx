@@ -7,10 +7,17 @@ import SortOptions from '../components/SortOptions';
 import FilterSidebar from '../components/FilterSidebar';
 import SEOWrapper from '../components/SEO/SEOWrapper';
 import { groupProductsBySeries } from '../utils/productSections';
-import {
-  generateItemListStructuredData,
-  generateWebPageStructuredData
-} from '../utils/structuredData';
+import CatalogueGuide from '../components/CatalogueGuide';
+import { CATALOGUE_COPY } from '../utils/catalogueData';
+import { generateCollectionPageStructuredData, generateItemListStructuredData } from '../utils/structuredData';
+
+// Hero icons for the four benefit cards (copy lives in CATALOGUE_COPY)
+const BENEFIT_ICONS = [
+  'M13 10V3L4 14h7v7l9-11h-7z',
+  'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z',
+  'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
+  'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z'
+];
 
 const ProductListPage = () => {
   const { products, pagination, loading, error, fetchProducts } = useProducts();
@@ -159,81 +166,50 @@ const ProductListPage = () => {
   return (
     <>
       <SEOWrapper
-        title="Buy GrapheneOS Phones & De-Googled Pixels UK"
-        description="Buy Google Pixel phones pre-installed with GrapheneOS. Secure, private smartphones with PayPal payment options. Royal Mail Special Delivery next-day insured shipping across the UK."
+        title={CATALOGUE_COPY.title}
+        description={CATALOGUE_COPY.metaDescription}
         canonical="/products"
         structuredData={[
-          generateWebPageStructuredData({
-            name: 'GrapheneOS Smartphones',
-            description: 'Google Pixel phones pre-installed with GrapheneOS, grouped by series.',
+          generateCollectionPageStructuredData({
+            name: CATALOGUE_COPY.h1,
+            description: CATALOGUE_COPY.metaDescription,
             path: '/products',
-            breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'Products', url: '/products' }]
+            breadcrumbs: [{ name: 'Home', url: '/' }, { name: 'GrapheneOS Phones', url: '/products' }],
+            products
           }),
-          generateItemListStructuredData(products)
+          (() => { const list = generateItemListStructuredData(products); list['@id'] = 'https://graphene-security.com/products#products'; return list; })()
         ]}
       />
       <main className="container mx-auto px-4 py-8">
         {/* Page Header */}
         <div className="text-center mb-8">
           <h1 className="font-display text-3xl md:text-4xl font-bold text-cyan-400 mb-4 animate-fadeIn uppercase tracking-wider">
-            GrapheneOS Smartphones
+            {CATALOGUE_COPY.h1}
           </h1>
-          <p className="text-lg text-text-secondary mb-4">Privacy-focused smartphones with GrapheneOS pre-installed</p>
+          <p data-testid="catalogue-intro" className="text-lg text-text-secondary mb-4 max-w-3xl mx-auto">
+            {CATALOGUE_COPY.intro}
+          </p>
 
-          {/* Key Benefits */}
+          {/* Key Benefits — see CATALOGUE_COPY.benefits in utils/catalogueData.js */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-8 mb-8 text-left max-w-6xl mx-auto">
-            <div className="card p-5 border-l-4 border-cyan-400 hover:border-matrix-400 transition-colors group">
+            {CATALOGUE_COPY.benefits.map((benefit, i) => {
+              const accent = i % 2 === 0;
+              return (
+            <div key={benefit.title} className={`card p-5 border-l-4 ${accent ? 'border-cyan-400 hover:border-matrix-400' : 'border-matrix-400 hover:border-cyan-400'} transition-colors group`}>
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-lg bg-cyan-subtle flex items-center justify-center flex-shrink-0 group-hover:bg-matrix-subtle transition-colors">
-                  <svg className="w-5 h-5 text-cyan-400 group-hover:text-matrix-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${accent ? 'bg-cyan-subtle group-hover:bg-matrix-subtle' : 'bg-matrix-subtle group-hover:bg-cyan-subtle'}`}>
+                  <svg className={`w-5 h-5 ${accent ? 'text-cyan-400 group-hover:text-matrix-400' : 'text-matrix-400 group-hover:text-cyan-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={BENEFIT_ICONS[i]} />
                   </svg>
                 </div>
                 <div>
-                  <h2 className="font-heading font-semibold text-text-primary mb-1">Plug-and-play</h2>
-                  <p className="text-xs text-text-secondary">No technical setup required - we handle the complex flashing process</p>
+                  <h2 className="font-heading font-semibold text-text-primary mb-1">{benefit.title}</h2>
+                  <p className="text-xs text-text-secondary">{benefit.text}</p>
                 </div>
               </div>
             </div>
-            <div className="card p-5 border-l-4 border-matrix-400 hover:border-cyan-400 transition-colors group">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-lg bg-matrix-subtle flex items-center justify-center flex-shrink-0 group-hover:bg-cyan-subtle transition-colors">
-                  <svg className="w-5 h-5 text-matrix-400 group-hover:text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                  </svg>
-                </div>
-                <div>
-                  <h2 className="font-heading font-semibold text-text-primary mb-1">Enhanced Privacy</h2>
-                  <p className="text-xs text-text-secondary">Escape Google's surveillance ecosystem while keeping Android compatibility</p>
-                </div>
-              </div>
-            </div>
-            <div className="card p-5 border-l-4 border-cyan hover:border-matrix transition-colors group">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-lg bg-cyan-subtle flex items-center justify-center flex-shrink-0 group-hover:bg-matrix-subtle transition-colors">
-                  <svg className="w-5 h-5 text-cyan-400 group-hover:text-matrix-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                  </svg>
-                </div>
-                <div>
-                  <h2 className="font-heading font-semibold text-text-primary mb-1">Security Focus</h2>
-                  <p className="text-xs text-text-secondary">Hardened security features, verified boot, network permission controls</p>
-                </div>
-              </div>
-            </div>
-            <div className="card p-5 border-l-4 border-matrix-400 hover:border-cyan-400 transition-colors group">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-lg bg-matrix-subtle flex items-center justify-center flex-shrink-0 group-hover:bg-cyan-subtle transition-colors">
-                  <svg className="w-5 h-5 text-matrix-400 group-hover:text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                  </svg>
-                </div>
-                <div>
-                  <h2 className="font-heading font-semibold text-text-primary mb-1">App Compatible</h2>
-                  <p className="text-xs text-text-secondary">Run your favorite apps without sacrificing privacy</p>
-                </div>
-              </div>
-            </div>
+              );
+            })}
           </div>
 
           <p className="text-sm text-text-muted font-mono">{productCountText}</p>
@@ -322,6 +298,10 @@ const ProductListPage = () => {
             />
           </div>
         </div>
+
+        {/* GEO content: comparison table, buying guide, FAQs, disclosure —
+            generated from the same product data as the grid above. */}
+        <CatalogueGuide products={products} />
       </main>
     </>
   );

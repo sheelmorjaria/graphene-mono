@@ -76,6 +76,21 @@ describe('resolveResponse', () => {
     expect(hasFileExtension('/blog/my-post')).toBe(false);
   });
 
+  it('an UNKNOWN product/blog slug is a real 404; a known-but-not-yet-prerendered one still boots the app', () => {
+    // The prerenderer writes the list of slugs it verified from the API.
+    // Anything under /products/ or /blog/ that is not on it does not exist.
+    const known = new Set(['grapheneos-pixel-10', 'pixel-11', 'why-choose-grapheneos']);
+    const resolveWith = (url) => resolveResponse({ url, prerenderedFileExists: (p) => prerendered.has(p), staticFileExists: (p) => statics.has(p), knownSlugs: known });
+    expect(resolveWith('/products/does-not-exist')).toEqual({ status: 404, kind: 'not-found' });
+    expect(resolveWith('/blog/not-a-post')).toEqual({ status: 404, kind: 'not-found' });
+    // known slug whose page was not prerendered this build (e.g. just added) still renders client-side
+    const r = resolveWith('/products/pixel-11');
+    expect(r.status).toBe(200);
+    // and without the list (older build) behaviour is unchanged: shell, 200
+    const legacy = resolveResponse({ url: '/products/anything', prerenderedFileExists: () => false, staticFileExists: () => false });
+    expect(legacy).toEqual({ status: 200, kind: 'shell', file: '/index.html' });
+  });
+
   it('missing static assets are a hard 404, not the SPA shell', () => {
     expect(resolve('/assets/missing-chunk.js')).toEqual({ status: 404, kind: 'not-found' });
     expect(resolve('/og-image.jpg?v=2'.split('?')[0])).toMatchObject({ status: 200, kind: 'static' });

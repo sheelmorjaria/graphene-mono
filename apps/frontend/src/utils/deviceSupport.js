@@ -55,7 +55,54 @@ export const DEVICE_SUPPORT_TIMELINE = {
 
 // Accepts a bare baseModel ("9 Pro XL"), a full name ("Pixel 9 Pro XL") or a
 // product name with a prefix ("GrapheneOS Pixel 9 Pro XL").
-// Returns { launch, supportEnd } or null when unknown.
+// Returns the canonical key form ("9 Pro XL" as stored in the timeline:
+// prefix stripped, whitespace collapsed, original casing kept otherwise).
+// Exported so the comparison table, structured data and image matcher can
+// all agree on one identity for a model.
+export const normalizeBaseModel = (model) => {
+  if (!model) return '';
+  return String(model)
+    .replace(/^.*?\bPixel\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
+
+// Whether GrapheneOS itself has a STABLE release for a device. This is a
+// separate fact from the manufacturer window above: a device can have years
+// of OEM firmware support left while GrapheneOS support is still classed
+// experimental.
+//
+// Verified 2026-12-15 on grapheneos.org/faq: "GrapheneOS currently provides
+// experimental support for the following devices: Pixel 11 Pro Fold (yogi),
+// Pixel 11 Pro XL (kodiak), Pixel 11 Pro (grizzly), Pixel 11 (cubs)". Each is
+// also labelled "(experimental)" on grapheneos.org/releases. Re-check both
+// pages before changing this set.
+export const SUPPORT_STATUS_STABLE = 'stable';
+export const SUPPORT_STATUS_EXPERIMENTAL = 'experimental';
+
+// Canonical keys (as in DEVICE_SUPPORT_TIMELINE) of experimental devices.
+const EXPERIMENTAL_MODELS = new Set(['11', '11 Pro', '11 Pro XL', '11 Pro Fold']);
+
+// 'stable' | 'experimental' | null (unknown device)
+export const getSupportStatus = (model) => {
+  const info = getSupportInfo(model);
+  if (!info) return null;
+  const key = Object.keys(DEVICE_SUPPORT_TIMELINE).find(
+    (k) => k.toLowerCase() === normalizeBaseModel(model).toLowerCase()
+  );
+  return key && EXPERIMENTAL_MODELS.has(key) ? SUPPORT_STATUS_EXPERIMENTAL : SUPPORT_STATUS_STABLE;
+};
+
+export const isExperimentalDevice = (model) =>
+  getSupportStatus(model) === SUPPORT_STATUS_EXPERIMENTAL;
+
+// Customer-facing wording for an experimental device. Must not imply stable
+// support, and must not overstate what "experimental" means.
+export const EXPERIMENTAL_NOTICE =
+  'GrapheneOS support for this model is currently classed as experimental by the GrapheneOS project. ' +
+  'Stable release builds are available, but the device is not yet in their fully supported line-up. ' +
+  'Buy only if you are comfortable running an experimental build.';
+
 export const getSupportInfo = (model) => {
   if (!model) return null;
   // Everything up to and including "Pixel" is decoration; the key is what follows.

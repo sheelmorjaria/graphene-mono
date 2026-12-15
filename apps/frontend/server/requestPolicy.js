@@ -68,7 +68,7 @@ export const hasFileExtension = (pathname) => /\.[a-z0-9]{1,16}$/i.test(pathname
  * @param {(p: string) => boolean} args.staticFileExists
  * @returns {{status:number, kind:'static'|'prerendered'|'shell'|'not-found', file?:string}}
  */
-export const resolveResponse = ({ url, prerenderedFileExists, staticFileExists }) => {
+export const resolveResponse = ({ url, prerenderedFileExists, staticFileExists, knownSlugs = null }) => {
   const pathname = url.split('?')[0].split('#')[0] || '/';
   const normal = normalisePathname(pathname);
 
@@ -93,8 +93,17 @@ export const resolveResponse = ({ url, prerenderedFileExists, staticFileExists }
   if (isClientOnlyRoute(normal)) return { status: 200, kind: 'shell', file: '/index.html' };
 
   // A public route that simply wasn't prerendered this build still needs the
-  // app to render it client-side (e.g. a brand-new blog post)
-  if (isPublicContentRoute(normal)) return { status: 200, kind: 'shell', file: '/index.html' };
+  // app to render it client-side (e.g. a brand-new blog post). But when the
+  // prerenderer has published the list of slugs it verified from the API,
+  // anything NOT on that list does not exist → real 404 (not a soft-404 that
+  // serves the shell with 200 for e.g. /products/does-not-exist).
+  if (isPublicContentRoute(normal)) {
+    if (knownSlugs && knownSlugs.size > 0) {
+      const m = normal.match(/^\/(products|blog)\/([^/]+)$/);
+      if (m && !knownSlugs.has(m[2])) return { status: 404, kind: 'not-found' };
+    }
+    return { status: 200, kind: 'shell', file: '/index.html' };
+  }
 
   // Everything else does not exist → genuine 404
   return { status: 404, kind: 'not-found' };

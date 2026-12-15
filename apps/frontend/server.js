@@ -73,6 +73,20 @@ const cacheControlFor = (url, mimeType) => {
   return 'public, max-age=3600';
 };
 
+// Slugs the prerenderer verified from the API. Present in a normal build;
+// absent only in a bare `vite build`, in which case unknown content slugs
+// fall back to the SPA shell (previous behaviour).
+let KNOWN_SLUGS = null;
+try {
+  const slugFile = join(__dirname, 'dist', 'slugs.json');
+  if (existsSync(slugFile)) {
+    const j = JSON.parse(readFileSync(slugFile));
+    KNOWN_SLUGS = new Set([...(j.products || []), ...(j.blog || [])]);
+  }
+} catch (error) {
+  console.warn('slugs.json unreadable — unknown content slugs will serve the SPA shell:', error.message);
+}
+
 const sendFile = (res, absFile, reqUrl) => {
   const content = readFileSync(absFile);
   const mimeType = getMimeType(absFile);
@@ -162,6 +176,31 @@ const server = createServer((req, res) => {
     return;
   }
 
+  // Google Merchant Center feed: served on the storefront origin so Merchant
+  // Center fetches a same-origin URL. Proxied from the backend (which owns the
+  // catalogue); buffered before sending so an upstream error is a clean 502.
+  if (req.url.split('?')[0] === '/feeds/google-products.xml') {
+    const feedUrl = process.env.MERCHANT_FEED_BACKEND_URL || 'https://api.graphene-security.com/api/feeds/google-products.xml';
+    fetch(feedUrl)
+      .then(async (upstream) => {
+        if (!upstream.ok) throw new Error(`backend feed ${upstream.status}`);
+        const body = Buffer.from(await upstream.arrayBuffer());
+        res.writeHead(200, {
+          'Content-Type': 'application/rss+xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+          ...securityHeaders()
+        });
+        res.end(body);
+      })
+      .catch((error) => {
+        console.error('Merchant feed proxy failed:', error.message);
+        if (res.headersSent) { res.end(); return; }
+        res.writeHead(502, { 'Content-Type': 'text/plain', ...securityHeaders() });
+        res.end('Feed temporarily unavailable');
+      });
+    return;
+  }
+
   // IndexNow key verification: engines fetch /<key>.txt to prove we own the
   // site before honouring pings from the backend (same INDEXNOW_KEY env).
   if (process.env.INDEXNOW_KEY && req.url === `/${process.env.INDEXNOW_KEY}.txt`) {
@@ -226,7 +265,8 @@ const server = createServer((req, res) => {
     const decision = resolveResponse({
       url: req.url,
       prerenderedFileExists: (rel) => fileExistsSafe(rel),
-      staticFileExists: (rel) => fileExistsSafe(rel)
+      staticFileExists: (rel) => fileExistsSafe(rel),
+      knownSlugs: KNOWN_SLUGS
     });
 
     if (decision.kind === 'not-found') {

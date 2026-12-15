@@ -1,5 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '../../test/test-utils';
+import { render, screen, within } from '../../test/test-utils';
 import ProductCard from '../ProductCard';
 
 describe('ProductCard', () => {
@@ -25,7 +24,10 @@ describe('ProductCard', () => {
     render(<ProductCard product={mockProduct} />);
 
     expect(screen.getByText('Google Pixel 7')).toBeInTheDocument();
-    expect(screen.getByText('Latest Google smartphone with advanced camera')).toBeInTheDocument();
+    // With variants the description is a generated model summary (Phase Two);
+    // this fixture has none, so the product's own description is used and the
+    // card must NOT claim the in-stock product is sold out.
+    expect(screen.getByTestId('product-description').textContent).toBe('Latest Google smartphone with advanced camera');
     expect(screen.getByText('In Stock')).toBeInTheDocument();
   });
 
@@ -88,6 +90,36 @@ describe('ProductCard', () => {
 
     const viewDetailsLink = screen.getByRole('link', { name: /view details/i });
     expect(viewDetailsLink).toHaveAttribute('href', '/products/google-pixel-7');
+  });
+
+  it('the product NAME is a crawlable link with descriptive anchor text (not 21× "View Details")', () => {
+    render(<ProductCard product={mockProduct} />);
+    const heading = screen.getByRole('heading', { name: 'Google Pixel 7' });
+    const link = within(heading).getByRole('link');
+    expect(link).toHaveAttribute('href', '/products/google-pixel-7');
+    // anchor text is the product name, so internal links carry the model
+    expect(link.textContent.trim()).toBe('Google Pixel 7');
+  });
+
+  it('the action button keeps a readable label AND an accessible name naming the product', () => {
+    render(<ProductCard product={mockProduct} />);
+    const btn = screen.getByTestId('product-details');
+    expect(btn.textContent).toMatch(/view details/i);
+    expect(btn).toHaveAccessibleName(/view details.*google pixel 7/i);
+  });
+
+  it('flags an experimental GrapheneOS device clearly on the card', () => {
+    render(<ProductCard product={{ ...mockProduct, _id: 'p11', name: 'GrapheneOS Pixel 11', baseModel: 'Pixel 11', slug: 'pixel-11' }} />);
+    const badge = screen.getByTestId('experimental-badge');
+    expect(badge).toHaveTextContent(/experimental/i);
+    expect(badge).toHaveAttribute('href', '/products/pixel-11#grapheneos-support');
+    // and the manufacturer window is still shown (independent fact)
+    expect(screen.getByTestId('support-until')).toHaveTextContent(/August 2033/);
+  });
+
+  it('stable devices never show the experimental badge', () => {
+    render(<ProductCard product={mockProduct} />);
+    expect(screen.queryByTestId('experimental-badge')).toBeNull();
   });
 
   it('handles missing product data gracefully', () => {

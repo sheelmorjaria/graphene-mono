@@ -26,11 +26,13 @@ vi.mock('../../components/ImageGallery', () => ({
 }));
 
 vi.mock('../../components/AddToCartButton', () => ({
-  default: ({ productId, stockStatus, onAddToCart }) => (
-    <button 
-      data-testid="add-to-cart" 
+  // Mirrors the real component: out of stock OR an explicit `disabled` prop
+  // (used to gate experimental devices behind consent) disables the button.
+  default: ({ productId, stockStatus, onAddToCart, disabled = false }) => (
+    <button
+      data-testid="add-to-cart"
       onClick={() => onAddToCart(productId, 1)}
-      disabled={stockStatus === 'out_of_stock'}
+      disabled={stockStatus === 'out_of_stock' || disabled}
     >
       {stockStatus === 'out_of_stock' ? 'Out of Stock' : 'Add to Cart'}
     </button>
@@ -568,6 +570,47 @@ describe('ProductDetailsPage', () => {
 
     await userEvent.tab();
     expect(screen.getByRole('link', { name: /products/i })).toHaveFocus();
+  });
+
+  describe('experimental GrapheneOS devices (Pixel 11 generation)', () => {
+    const experimentalProduct = {
+      ...mockProduct, _id: 'p11', name: 'GrapheneOS Pixel 11', slug: 'pixel-11', baseModel: 'Pixel 11',
+      variations: [{ ...mockProduct.variations[0], _id: 'v11', sku: 'PIX-11-256-HIB-B', color: 'Hibiscus', storage: '256GB' }]
+    };
+
+    it('shows an unmissable support-status notice anchored at #grapheneos-support', () => {
+      useProductDetails.mockReturnValue({ product: experimentalProduct, loading: false, error: null });
+      renderWithRouter(<ProductDetailsPage />);
+      const notice = document.querySelector('#grapheneos-support');
+      expect(notice).toBeInTheDocument();
+      expect(notice).toHaveTextContent(/experimental/i);
+      // links to the official source so the customer can verify
+      expect(notice).toHaveTextContent(/grapheneos\.org/);
+      // does not claim stable support
+      expect(notice.textContent).not.toMatch(/\bstable (release|support) (is|for this)/i);
+    });
+
+    it('add-to-cart is disabled until the customer acknowledges the experimental build', () => {
+      useProductDetails.mockReturnValue({ product: experimentalProduct, loading: false, error: null });
+      renderWithRouter(<ProductDetailsPage />);
+      // A configuration must be chosen before Add to Cart exists (existing behaviour)
+      fireEvent.click(screen.getByRole('button', { name: 'Good' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Hibiscus' }));
+      const addToCart = screen.getByTestId('add-to-cart');
+      expect(addToCart).toBeDisabled();
+      const consent = screen.getByRole('checkbox', { name: /experimental/i });
+      fireEvent.click(consent);
+      expect(consent).toBeChecked();
+      expect(addToCart).not.toBeDisabled();
+    });
+
+    it('stable devices show no notice and no consent gate', () => {
+      useProductDetails.mockReturnValue({ product: mockProduct, loading: false, error: null });
+      renderWithRouter(<ProductDetailsPage />);
+      expect(document.querySelector('#grapheneos-support')).toBeNull();
+      expect(screen.queryByTestId('experimental-consent')).toBeNull();
+      expect(screen.queryByRole('checkbox', { name: /experimental/i })).toBeNull();
+    });
   });
 
   it('should show loading state for images', () => {

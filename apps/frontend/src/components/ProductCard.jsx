@@ -1,4 +1,5 @@
-import { getSupportInfo, SUPPORT_LABEL } from '../utils/deviceSupport';
+import { getSupportInfo, isExperimentalDevice, SUPPORT_LABEL } from '../utils/deviceSupport';
+import { summarizeModel, buildCatalogueModel as buildCatalogueModelForCard } from '../utils/catalogueData';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
 
@@ -62,6 +63,12 @@ const ProductCard = ({ product }) => {
 
   const stockStatus_ = getStockStatusDisplay();
   const supportInfo = getSupportInfo(product.baseModel || product.name);
+  // Separate fact from the manufacturer window: is GrapheneOS itself stable here?
+  const experimental = isExperimentalDevice(product.baseModel || product.name);
+  // Model-specific summary generated from the variants (replaces the shared
+  // "…Privacy-Focused Android Alternative" template that repeated for every
+  // model). Built from the catalogue derivation so it can't contradict the price.
+  const summary = summarizeModel(buildCatalogueModelForCard(product));
 
   return (
     <article
@@ -129,20 +136,40 @@ const ProductCard = ({ product }) => {
           )}
         </div>
 
-        {/* Product Name */}
+        {/* Product Name — the primary crawlable link. Its anchor text is the
+            product name so internal links carry the model (was plain text +
+            21 identical "View Details" anchors). */}
         <h3
           data-testid="product-title"
-          className="font-heading font-bold text-lg text-text-primary mb-2 line-clamp-1 group-hover:text-cyan-400 transition-colors duration-200"
+          className="font-heading font-bold text-lg text-text-primary mb-2 line-clamp-1 transition-colors duration-200"
         >
-          {name}
+          <Link
+            to={`/products/${slug}`}
+            data-testid="product-title-link"
+            className="hover:text-cyan-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"
+          >
+            {name}
+          </Link>
         </h3>
+        {experimental && (
+          <p className="mb-2">
+            <Link
+              to={`/products/${slug}#grapheneos-support`}
+              data-testid="experimental-badge"
+              className="inline-flex items-center gap-1.5 rounded border border-amber-400/50 bg-amber-400/10 px-2 py-0.5 text-xs font-mono uppercase tracking-wider text-amber-300 hover:border-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            >
+              <span aria-hidden="true">⚠</span>
+              Experimental GrapheneOS build
+            </Link>
+          </p>
+        )}
 
         {/* Short Description */}
         <p
           data-testid="product-description"
-          className="text-text-secondary text-sm mb-4 line-clamp-2"
+          className="text-text-secondary text-sm mb-4 line-clamp-3"
         >
-          {shortDescription}
+          {summary || shortDescription}
         </p>
 
         {/* Price and Stock Status */}
@@ -189,6 +216,7 @@ const ProductCard = ({ product }) => {
           <Link
             to={`/products/${slug}`}
             data-testid="product-details"
+            aria-label={`View details and configure ${name}`}
             className="btn btn-primary w-full group-hover:shadow-glow-matrix transition-all duration-200"
           >
             <span>View Details</span>

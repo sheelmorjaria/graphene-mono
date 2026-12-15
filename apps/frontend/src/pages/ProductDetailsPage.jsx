@@ -1,5 +1,11 @@
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { getSupportInfo, SUPPORT_LABEL, SUPPORT_SOURCE_URL } from '../utils/deviceSupport';
+import {
+  getSupportInfo,
+  isExperimentalDevice,
+  EXPERIMENTAL_NOTICE,
+  SUPPORT_LABEL,
+  SUPPORT_SOURCE_URL
+} from '../utils/deviceSupport';
 import { useEffect, useState, useCallback } from 'react';
 import useProductDetails from '../hooks/useProductDetails';
 import ImageGallery from '../components/ImageGallery';
@@ -7,6 +13,7 @@ import AddToCartButton from '../components/AddToCartButton';
 import VariationSelector from '../components/VariationSelector';
 import { useCart } from '../contexts/CartContext';
 import SEOWrapper from '../components/SEO/SEOWrapper';
+import { buildProductMeta } from '../utils/catalogueData';
 import {
   generateProductStructuredData,
   generateProductGroupStructuredData,
@@ -21,6 +28,9 @@ const ProductDetailsPage = () => {
   const { product, loading, error, refetch } = useProductDetails(slug);
   const { addToCart } = useCart();
   const [selectedVariation, setSelectedVariation] = useState(null);
+  // Consent for experimental GrapheneOS devices: must be ticked before the
+  // Add to Cart button is enabled (owner decision 2026-12-15).
+  const [experimentalAcknowledged, setExperimentalAcknowledged] = useState(false);
   const [currentImages, setCurrentImages] = useState([]);
   // ?variant=<sku> deep link (shared links, ProductGroup offer URLs). Read once
   // per URL change; an unknown id is ignored by the selector.
@@ -89,6 +99,10 @@ const ProductDetailsPage = () => {
 // Spinner only when there is nothing to show — during background
   // revalidation (prerendered seed present) the product stays visible.
   const supportInfo = product ? getSupportInfo(product.baseModel || product.name) : null;
+  // Stable vs experimental is a separate fact from the manufacturer window.
+  const experimental = product ? isExperimentalDevice(product.baseModel || product.name) : false;
+  // Unique, data-derived <title> + meta description for this model
+  const seoMeta = product ? buildProductMeta(product) : null;
 
   if (loading && !product) {
     return (
@@ -196,8 +210,10 @@ const ProductDetailsPage = () => {
   return (
     <>
       <SEOWrapper
-        title={`Buy ${product.name} | De-Googled & UK Delivery`}
-        description={product.shortDescription || product.description?.substring(0, 160)}
+        // Per-model title + description generated from the real variants (all 21
+        // shared one template before Phase Two)
+        title={seoMeta.title}
+        description={seoMeta.description}
         image={product.images?.[0]}
         type="product"
         structuredData={[productStructuredData, breadcrumbStructuredData]}
@@ -256,6 +272,32 @@ const ProductDetailsPage = () => {
               <h1 className="font-display text-2xl lg:text-3xl font-bold text-cyan-400 uppercase tracking-wider mb-2">
                 {product.name}
               </h1>
+              {experimental && (
+                <div
+                  id="grapheneos-support"
+                  role="note"
+                  data-testid="experimental-notice"
+                  className="mb-4 rounded-lg border border-amber-400/60 bg-amber-400/10 p-4 text-sm text-text-primary"
+                >
+                  <p className="flex items-start gap-2 font-semibold text-amber-300">
+                    <span aria-hidden="true">⚠</span>
+                    <span>Experimental GrapheneOS build — read before buying</span>
+                  </p>
+                  <p className="mt-2">{EXPERIMENTAL_NOTICE}</p>
+                  <p className="mt-2 text-text-secondary">
+                    The GrapheneOS project lists this device under experimental support. Check the current status at{' '}
+                    <a
+                      href={SUPPORT_SOURCE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-cyan-400 underline decoration-2 underline-offset-2 hover:text-matrix-400 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                    >
+                      grapheneos.org
+                    </a>
+                    .
+                  </p>
+                </div>
+              )}
 
               {product.baseModel && (
                 <p className="text-sm text-text-muted font-mono mb-2">
@@ -375,14 +417,34 @@ const ProductDetailsPage = () => {
             {product._id && (
               <div className="border-t border-border-subtle pt-6">
                 {selectedVariation ? (
-                  <AddToCartButton
-                    productId={product._id}
-                    variationId={selectedVariation._id}
-                    stockStatus={selectedVariation.stockStatus}
-                    onAddToCart={handleAddToCart}
-                    showQuantitySelector={true}
-                    productName={product.name}
-                  />
+                  <div>
+                    {experimental && (
+                      <label
+                        data-testid="experimental-consent"
+                        className="mb-4 flex cursor-pointer items-start gap-3 rounded-lg border border-amber-400/50 bg-amber-400/5 p-3 text-sm text-text-primary"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={experimentalAcknowledged}
+                          onChange={(e) => setExperimentalAcknowledged(e.target.checked)}
+                          className="mt-0.5 h-5 w-5 shrink-0 accent-amber-400"
+                        />
+                        <span>
+                          I understand GrapheneOS support for this model is <strong>experimental</strong> — not yet in the
+                          project's fully supported line-up — and I accept the risks of running an experimental build.
+                        </span>
+                      </label>
+                    )}
+                    <AddToCartButton
+                      productId={product._id}
+                      variationId={selectedVariation._id}
+                      stockStatus={selectedVariation.stockStatus}
+                      onAddToCart={handleAddToCart}
+                      showQuantitySelector={true}
+                      productName={product.name}
+                      disabled={experimental && !experimentalAcknowledged}
+                    />
+                  </div>
                 ) : (
                   <div className="space-y-3">
                     <button

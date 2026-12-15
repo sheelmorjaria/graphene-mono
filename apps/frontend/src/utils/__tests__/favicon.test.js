@@ -14,6 +14,15 @@ import { dirname, join } from 'path';
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'public');
 const html = readFileSync(join(PUBLIC, '..', 'index.html'), 'utf8');
 
+describe('index.html (static shell)', () => {
+  it('does not hard-code a meta description (SEOWrapper owns it; two tags shipped before 2026-12-15)', () => {
+    // strip comments so the explanatory note above is not mistaken for a tag
+    const tagsOnly = html.replace(/<!--[\s\S]*?-->/g, '');
+    expect(tagsOnly).not.toMatch(/<meta[^>]*name="description"/);
+    expect(tagsOnly).not.toMatch(/<meta[^>]*property="og:description"/);
+  });
+});
+
 describe('favicon set', () => {
   it('index.html declares a 48px-multiple PNG icon, an .ico fallback and an apple-touch-icon', () => {
     const icons = [...html.matchAll(/<link[^>]*rel="icon"[^>]*>/g)].map((m) => m[0]);

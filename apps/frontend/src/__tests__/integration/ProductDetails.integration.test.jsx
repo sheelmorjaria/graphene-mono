@@ -260,7 +260,8 @@ describe('Product Details Integration Tests', () => {
       expect(document.title).toContain('GrapheneOS Pixel 9 Pro');
     });
 
-    expect(document.title).toBe('Buy GrapheneOS Pixel 9 Pro | De-Googled & UK Delivery - Graphene Security');
+    // Phase Two: title follows the brief format (SEOWrapper appends the brand)
+    expect(document.title).toBe('Buy GrapheneOS Pixel 9 Pro UK - Graphene Security');
   });
 
   it('should render breadcrumb navigation correctly', async () => {
