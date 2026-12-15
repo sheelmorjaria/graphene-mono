@@ -1,5 +1,4 @@
 import { render, screen, within } from '../../test/test-utils';
-import { render, screen } from '../../test/test-utils';
 import ProductCard from '../ProductCard';
 
 describe('ProductCard', () => {
@@ -25,7 +24,10 @@ describe('ProductCard', () => {
     render(<ProductCard product={mockProduct} />);
 
     expect(screen.getByText('Google Pixel 7')).toBeInTheDocument();
-    expect(screen.getByText('Latest Google smartphone with advanced camera')).toBeInTheDocument();
+    // With variants the description is a generated model summary (Phase Two);
+    // this fixture has none, so the product's own description is used and the
+    // card must NOT claim the in-stock product is sold out.
+    expect(screen.getByTestId('product-description').textContent).toBe('Latest Google smartphone with advanced camera');
     expect(screen.getByText('In Stock')).toBeInTheDocument();
   });
 

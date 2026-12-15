@@ -13,6 +13,7 @@ import AddToCartButton from '../components/AddToCartButton';
 import VariationSelector from '../components/VariationSelector';
 import { useCart } from '../contexts/CartContext';
 import SEOWrapper from '../components/SEO/SEOWrapper';
+import { buildProductMeta } from '../utils/catalogueData';
 import {
   generateProductStructuredData,
   generateProductGroupStructuredData,
@@ -100,6 +101,8 @@ const ProductDetailsPage = () => {
   const supportInfo = product ? getSupportInfo(product.baseModel || product.name) : null;
   // Stable vs experimental is a separate fact from the manufacturer window.
   const experimental = product ? isExperimentalDevice(product.baseModel || product.name) : false;
+  // Unique, data-derived <title> + meta description for this model
+  const seoMeta = product ? buildProductMeta(product) : null;
 
   if (loading && !product) {
     return (
@@ -207,8 +210,10 @@ const ProductDetailsPage = () => {
   return (
     <>
       <SEOWrapper
-        title={`Buy ${product.name} | De-Googled & UK Delivery`}
-        description={product.shortDescription || product.description?.substring(0, 160)}
+        // Per-model title + description generated from the real variants (all 21
+        // shared one template before Phase Two)
+        title={seoMeta.title}
+        description={seoMeta.description}
         image={product.images?.[0]}
         type="product"
         structuredData={[productStructuredData, breadcrumbStructuredData]}

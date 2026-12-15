@@ -80,6 +80,10 @@ const gbp = (n) => `£${Number(n).toFixed(0)}`;
 // Generated from data so it cannot repeat the old template for every model.
 export const summarizeModel = (m) => {
   if (!m) return '';
+  // No variant data at all (legacy / API shape without variations[]): we
+  // cannot describe configurations, so say nothing rather than mis-report
+  // stock. The card falls back to the product's own shortDescription.
+  if (m.variantCount === 0) return '';
   if (m.soldOut) {
     return `${m.display} is listed but every configuration is currently out of stock. Manufacturer security updates are guaranteed until ${m.supportEnd || 'see product page'}.`;
   }
@@ -97,6 +101,32 @@ export const summarizeModel = (m) => {
     `${m.display}: ${sizes}, ${colours}, ${grades} grades, ${m.inStockCount} configuration${m.inStockCount === 1 ? '' : 's'} in stock from ${price}. ` +
     `Manufacturer security updates guaranteed until ${m.supportEnd || 'see product page'}.${status}`
   );
+};
+
+// Per-product <title> and meta description, generated from the real
+// variants so every model gets a unique, accurate snippet (all 21 shared one
+// template before). SEOWrapper appends " | Graphene Security" to the title.
+// Descriptions stay under Google's ~155-char truncation and disclose the
+// experimental status in the snippet itself.
+export const buildProductMeta = (product) => {
+  const m = buildCatalogueModel(product);
+  const title = `Buy GrapheneOS ${m.display} UK`;
+  const until = m.supportEnd || 'see product page';
+  if (m.soldOut) {
+    return { title, description: `${m.display} with GrapheneOS — currently out of stock in every configuration. Security updates guaranteed until ${until}.` };
+  }
+  const sizes = m.storage.length ? m.storage.join(' or ') : '';
+  const from = m.buyablePrice ? gbp(m.buyablePrice.min) : '';
+  // The experimental disclosure is never dropped to make room — trim elsewhere.
+  const experimental = m.experimental ? ' Experimental GrapheneOS build.' : '';
+  const description =
+    `${m.display} with GrapheneOS installed and verified` +
+    (sizes ? `, ${sizes}` : '') +
+    (from ? `, from ${from} in ${m.colours.length} colours` : '') +
+    `. Security updates until ${until}.${experimental}`;
+  // Hard ceiling 160: if a long model name pushes past it, drop the colour clause first
+  const trimmed = description.length <= 160 ? description : description.replace(/ in \d+ colours/, '');
+  return { title, description: trimmed };
 };
 
 // Comparison rows, newest generation first (Folds after their generation's

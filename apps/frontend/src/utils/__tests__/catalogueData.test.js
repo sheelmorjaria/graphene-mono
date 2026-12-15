@@ -5,7 +5,8 @@ import {
   summarizeModel,
   splitBudgetPremium,
   catalogFacts,
-  CATALOGUE_COPY
+  CATALOGUE_COPY,
+  buildProductMeta
 } from '../catalogueData.js';
 
 // The catalogue page, its comparison table, its GEO content and its
@@ -124,6 +125,12 @@ describe('summarizeModel', () => {
     expect(s).not.toMatch(/from £/);
   });
 
+  it('a product with no variations yields NO summary (never a false sold-out claim)', () => {
+    const m = buildCatalogueModel({ _id: 'nv', name: 'GrapheneOS Pixel 7', slug: 'x', baseModel: '7', isInStock: true, variations: undefined });
+    expect(m.variantCount).toBe(0);
+    expect(summarizeModel(m)).toBe('');
+  });
+
   it('two different models never produce the same sentence', () => {
     const a = summarizeModel(buildCatalogueModel(pixel10));
     const b = summarizeModel(buildCatalogueModel(pixel11));
@@ -180,6 +187,36 @@ describe('catalogFacts', () => {
     expect(f.minPrice).toBe(230);
     expect(f.maxPrice).toBe(785);
     expect(f.storageTiers).toEqual(['128GB', '256GB', '512GB']);
+  });
+});
+
+describe('buildProductMeta (per-product title + description)', () => {
+  it('title follows the brief format: Buy GrapheneOS [Model] UK | Graphene Security (brand added once by SEOWrapper)', () => {
+    const m = buildProductMeta(pixel10);
+    expect(m.title).toBe('Buy GrapheneOS Pixel 10 UK');
+    expect(buildProductMeta(pixel11).title).toBe('Buy GrapheneOS Pixel 11 UK');
+  });
+
+  it('description is unique per model, under 160 chars, and accurate to the variants', () => {
+    const a = buildProductMeta(pixel10), b = buildProductMeta(pixel11), c = buildProductMeta(pixel7);
+    expect(new Set([a.description, b.description, c.description]).size).toBe(3);
+    for (const m of [a, b, c]) { expect(m.description.length).toBeGreaterThan(70); expect(m.description.length).toBeLessThanOrEqual(160); }
+    expect(a.description).toContain('Pixel 10');
+    expect(a.description).toMatch(/£410/);            // real buyable from-price
+    expect(a.description).toContain('August 2032'); // manufacturer window
+    expect(b.description).toMatch(/experimental/i);     // status disclosed in the meta itself
+    expect(b.description).not.toMatch(/\bstable\b/i);
+    expect(c.description).not.toMatch(/experimental/i);
+  });
+
+  it('a sold-out product says so and quotes no buyable price', () => {
+    const d = buildProductMeta(soldOut).description;
+    expect(d).toMatch(/out of stock/i);
+    expect(d).not.toMatch(/from £/);
+  });
+
+  it('no longer uses the shared "…Privacy-Focused Android Alternative" template', () => {
+    for (const p of [pixel10, pixel11, pixel7, soldOut]) expect(buildProductMeta(p).description).not.toMatch(/Privacy-Focused Android Alternative/);
   });
 });
 
