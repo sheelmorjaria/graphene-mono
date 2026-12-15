@@ -25,8 +25,92 @@ import GrapheneOSUserProfilesPost from '../components/blog/GrapheneOSUserProfile
 import GrapheneOSAppPermissionsPost from '../components/blog/GrapheneOSAppPermissionsPost';
 import SecureSmartphonesSmallBusinessUkPost from '../components/blog/SecureSmartphonesSmallBusinessUkPost';
 import MobilePrivacyForBusinessProfessionalsPost from '../components/blog/MobilePrivacyForBusinessProfessionalsPost';
+import PrivacyPhoneBuyingChecklistPost from '../components/blog/PrivacyPhoneBuyingChecklistPost';
+import GrapheneOSFaqForBuyersPost from '../components/blog/GrapheneOSFaqForBuyersPost';
+import MobilePhoneSecurityMythsPost from '../components/blog/MobilePhoneSecurityMythsPost';
+import GrapheneOSBatteryLifePerformancePost from '../components/blog/GrapheneOSBatteryLifePerformancePost';
+import BuyingRefurbishedPrivacyPhonesPost from '../components/blog/BuyingRefurbishedPrivacyPhonesPost';
+import PixelSecurityUpdateSupportDatesPost from '../components/blog/PixelSecurityUpdateSupportDatesPost';
 
 export const blogPosts = [
+  {
+    slug: 'privacy-phone-buying-checklist',
+    title: 'What to Look for When Buying a Privacy Phone in the UK',
+    description: 'Use this UK privacy phone buying checklist to compare security support, app compatibility, verification, condition, warranties and total cost.',
+    keywords: ['privacy phone buying guide', 'buy privacy phone UK', 'secure phone checklist', 'GrapheneOS buying checklist'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; device and verification statements from the GrapheneOS FAQ, update windows from Google\'s policy, consumer rights summarised from GOV.UK. No scored rating is given; the worksheet is pass/fail by design.',
+    factsCheckedAgainst: 'GrapheneOS FAQ and installer, Google Pixel update policy, GOV.UK returns guidance, catalogue; as published 15 December 2026. Device status reviewed monthly; terms quarterly.',
+    sources: [{ href: 'https://grapheneos.org/faq', label: 'GrapheneOS recommended devices and third-party seller guidance' }, { href: 'https://support.google.com/pixelphone/answer/4457705?hl=en-GB', label: 'Google Pixel updates' }, { href: 'https://grapheneos.org/install/web', label: 'Official installer and verified boot key hashes' }, { href: 'https://www.gov.uk/accepting-returns-and-giving-refunds', label: 'GOV.UK refunds and returns' }, { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }],
+    component: PrivacyPhoneBuyingChecklistPost
+  },
+  {
+    slug: 'grapheneos-faq-for-buyers',
+    title: 'GrapheneOS FAQ: 15 Common Questions Answered for UK Buyers',
+    description: 'Answers to common UK GrapheneOS questions, including supported phones, WhatsApp, banking, Google Play, updates and buying advice.',
+    keywords: ['GrapheneOS FAQ', 'GrapheneOS questions', 'buying GrapheneOS UK', 'GrapheneOS contactless payment'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; device status from the GrapheneOS FAQ, contactless limitation from Google\'s Wallet guidance and Play Integrity documentation. No anonymised support-enquiry data has been included; that remains a pending addition with customer permission.',
+    factsCheckedAgainst: 'GrapheneOS FAQ, usage guide and installer, Google Wallet help, Play Integrity verdicts; as published 15 December 2026. Device lists and app answers reviewed monthly.',
+    sources: [{ href: 'https://grapheneos.org/faq', label: 'GrapheneOS official FAQ' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage guide' }, { href: 'https://grapheneos.org/install/web', label: 'GrapheneOS official installer' }, { href: 'https://support.google.com/wallet/answer/12200245', label: 'Google Wallet guidance' }, { href: 'https://developer.android.com/google/play/integrity/verdicts', label: 'Play Integrity verdicts' }, { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }, { href: 'https://graphene-security.com/flash-service', label: 'Graphene Security flashing service' }],
+    component: GrapheneOSFaqForBuyersPost
+  },
+  {
+    slug: 'mobile-phone-security-myths',
+    title: '10 Mobile Phone Security Myths: What Really Protects Your Data?',
+    description: 'Separate smartphone security facts from myths about VPNs, encryption, updates, refurbished phones and GrapheneOS.',
+    keywords: ['mobile phone security myths', 'mobile privacy myths', 'smartphone security tips', 'VPN anonymity myth'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; every myth answered with a quoted primary source (NCSC, Google, WhatsApp, GrapheneOS, Android developer documentation). No breach stories or scare statistics are used.',
+    factsCheckedAgainst: 'NCSC device-protection and VPN guidance, Chrome Incognito help, WhatsApp UK privacy policy, GrapheneOS features, usage and FAQ, Play Integrity verdicts documentation; as published 15 December 2026. Review quarterly and after any policy change by a cited provider.',
+    sources: [{ href: 'https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security/protecting-your-devices', label: 'NCSC device protection guidance' }, { href: 'https://www.ncsc.gov.uk/collection/device-security-guidance/infrastructure/virtual-private-networks', label: 'NCSC VPN guidance (organisations)' }, { href: 'https://support.google.com/chrome/answer/95464?hl=en-GB', label: 'Chrome Incognito guidance' }, { href: 'https://www.whatsapp.com/legal/privacy-policy-uk', label: 'WhatsApp UK privacy policy' }, { href: 'https://developer.android.com/google/play/integrity/verdicts', label: 'Play Integrity verdicts' }, { href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ' }],
+    component: MobilePhoneSecurityMythsPost
+  },
+  {
+    slug: 'grapheneos-battery-life-performance',
+    title: 'GrapheneOS Battery Life and Performance: What to Expect',
+    description: 'Understand GrapheneOS battery life and performance, including background apps, battery condition and how to compare devices fairly.',
+    keywords: ['GrapheneOS battery life', 'GrapheneOS performance', 'battery drain sandboxed Google Play', 'GrapheneOS location power use'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 7,
+    reviewedBy: 'Graphene Security editorial. No battery benchmark has been conducted by us; this article describes variables and a test design, not results. GrapheneOS statements quoted from its features and usage pages; practical guidance from Google\'s battery pages.',
+    factsCheckedAgainst: 'GrapheneOS features and usage guide, Google Pixel battery guidance and battery usage help; as published 15 December 2026. Add measured results only after a documented in-house test.',
+    sources: [{ href: 'https://grapheneos.org/features', label: 'GrapheneOS features and mitigations' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage: location and sandboxed Play' }, { href: 'https://support.google.com/pixelphone/answer/15738128?hl=en', label: 'Google Pixel battery guidance' }, { href: 'https://support.google.com/pixelphone/answer/2819525', label: 'Google Pixel battery usage help' }],
+    component: GrapheneOSBatteryLifePerformancePost
+  },
+  {
+    slug: 'buying-refurbished-privacy-phones',
+    title: 'Buying a Refurbished GrapheneOS Phone: UK Buyer’s Checklist',
+    description: 'A UK checklist for buying a refurbished GrapheneOS phone, covering battery health, handset condition, security updates and verification.',
+    keywords: ['refurbished GrapheneOS phone', 'refurbished privacy phones UK', 'used Pixel security', 'refurbished Pixel battery health'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 7,
+    reviewedBy: 'Graphene Security editorial; Google battery and durability wording quoted from its published pages; consumer-rights summary taken from GOV.UK. Retailer policy wording has not been legally reviewed; the article links to, rather than restates, our terms.',
+    factsCheckedAgainst: 'Google Pixel battery guidance and technical specifications, GrapheneOS FAQ (preinstalled devices), GOV.UK returns guidance; catalogue prices and UK delivery rate as published 15 December 2026. Review prices before each republication and terms quarterly.',
+    sources: [{ href: 'https://support.google.com/pixelphone/answer/7158570?hl=en-GB', label: 'Google Pixel technical specifications and durability notes' }, { href: 'https://support.google.com/pixelphone/answer/15738128?hl=en', label: 'Google Pixel battery guidance' }, { href: 'https://grapheneos.org/faq#preinstalled-devices', label: 'GrapheneOS FAQ: third-party purchase guidance' }, { href: 'https://www.gov.uk/accepting-returns-and-giving-refunds', label: 'GOV.UK returns and refunds law' }],
+    component: BuyingRefurbishedPrivacyPhonesPost
+  },
+  {
+    slug: 'pixel-security-update-support-dates',
+    title: 'How Long Will Your Google Pixel Receive Security Updates?',
+    description: 'Pixel security update end dates for every model, from the Pixel 6 to the Pixel 11 series, with GrapheneOS support status and how to check your own phone.',
+    keywords: ['Pixel security updates', 'GrapheneOS support dates', 'Pixel update end date', 'how long Pixel gets updates'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; dates verified against the GrapheneOS device-lifetime table and Google\'s update policy on the research date',
+    factsCheckedAgainst: 'GrapheneOS FAQ device-lifetime table and Google Pixel update policy as published 15 December 2026; catalogue prices on that date. Review monthly and after any device announcement.',
+    sources: [{ href: 'https://support.google.com/pixelphone/answer/4457705?hl=en-GB', label: 'Google official support policy' }, { href: 'https://grapheneos.org/faq#device-lifetime', label: 'GrapheneOS OEM lifecycle table' }, { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }],
+    component: PixelSecurityUpdateSupportDatesPost
+  },
   {
     slug: 'grapheneos-user-profiles',
     title: 'GrapheneOS User Profiles Explained: Separate Work and Personal Apps',
