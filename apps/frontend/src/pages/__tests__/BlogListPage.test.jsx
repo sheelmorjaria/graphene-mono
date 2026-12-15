@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '../../test/test-utils';
 import { describe, it, expect } from 'vitest';
 import BlogListPage from '../BlogListPage';
-import { blogPosts } from '../../data/blogPosts';
+import { blogPosts, formatBlogDate } from '../../data/blogPosts';
 
 // Titles contain regex metacharacters ("GrapheneOS?") — escape before
 // building accessible-name matchers.
@@ -24,12 +24,27 @@ describe('BlogListPage', () => {
     }
   });
 
-  it('shows each post with its publication date', () => {
+  it('shows each post with its own publication date', () => {
     render(<BlogListPage />);
 
-    // Registry posts are published 2026-10-01 — shown in en-GB long form.
-    // Posts sharing a date each render their own <time> element.
-    expect(screen.getAllByText(/1 October 2026/i).length).toBe(blogPosts.length);
+    // Posts are dated individually (the editorial programme uses
+    // 2026-12-15; the original two use 2026-10-01). Each card must render
+    // its own date in en-GB long form inside a <time datetime> element, and
+    // posts sharing a date each render their own element.
+    const timeElements = document.querySelectorAll('time');
+    expect(timeElements.length).toBe(blogPosts.length);
+    for (const post of blogPosts) {
+      const el = document.querySelector(`time[datetime="${post.datePublished}"]`);
+      expect(el).not.toBeNull();
+      expect(el.textContent).toBe(formatBlogDate(post.datePublished));
+    }
+    // Distinct dates in the registry must each still be rendered.
+    const distinctDates = new Set(blogPosts.map((p) => p.datePublished));
+    expect(distinctDates.size).toBeGreaterThan(1);
+    for (const iso of distinctDates) {
+      const expectedCount = blogPosts.filter((p) => p.datePublished === iso).length;
+      expect(screen.getAllByText(formatBlogDate(iso)).length).toBe(expectedCount);
+    }
   });
 
   it('sets the listing SEO metadata', async () => {
