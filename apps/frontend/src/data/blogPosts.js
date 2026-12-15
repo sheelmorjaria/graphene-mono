@@ -11,8 +11,78 @@ import WhatIsGrapheneOSPost from '../components/blog/WhatIsGrapheneOSPost';
 import BestGrapheneOSPhones2027Post from '../components/blog/BestGrapheneOSPhones2027Post';
 import GrapheneOSVsAndroidPost from '../components/blog/GrapheneOSVsAndroidPost';
 import GrapheneOSVsIphonePrivacyPost from '../components/blog/GrapheneOSVsIphonePrivacyPost';
+import GrapheneOSUkBankingAppsPost from '../components/blog/GrapheneOSUkBankingAppsPost';
+import WhatsappOnGrapheneOSPost from '../components/blog/WhatsappOnGrapheneOSPost';
+import BestPrivacyPhonesUnder400Post from '../components/blog/BestPrivacyPhonesUnder400Post';
+import Pixel8Vs9Vs10Post from '../components/blog/Pixel8Vs9Vs10Post';
+import VerifyPreinstalledGrapheneOSPhonePost from '../components/blog/VerifyPreinstalledGrapheneOSPhonePost';
 
 export const blogPosts = [
+  {
+    slug: 'grapheneos-uk-banking-apps',
+    title: 'Do UK Banking Apps Work on GrapheneOS? Compatibility Guide',
+    description: 'Check UK banking app compatibility on GrapheneOS, including sandboxed Google Play, app restrictions and contactless payments.',
+    keywords: ['GrapheneOS UK banking apps', 'Monzo GrapheneOS', 'Barclays GrapheneOS', 'banking app alternatives', 'Play Integrity GrapheneOS'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 9,
+    reviewedBy: 'Graphene Security editorial; PrivSec UK section retrieved and transcribed on the research date; GrapheneOS usage guidance quoted from grapheneos.org',
+    factsCheckedAgainst: 'PrivSec community list (UK section), GrapheneOS usage page and Android Play Integrity documentation as published 15 December 2026. App versions vary; no apps were tested by us.',
+    sources: [{ href: 'https://grapheneos.org/usage#banking-apps', label: 'GrapheneOS usage: banking apps' }, { href: 'https://privsec.dev/posts/android/banking-applications-compatibility-with-grapheneos/', label: 'PrivSec international app reports (community-maintained)' }, { href: 'https://developer.android.com/google/play/integrity/verdicts', label: 'Android Play Integrity verdicts' }, { href: 'https://support.google.com/wallet/answer/12200245', label: 'Google Wallet troubleshooting' }],
+    component: GrapheneOSUkBankingAppsPost
+  },
+  {
+    slug: 'whatsapp-on-grapheneos',
+    title: 'Does WhatsApp Work on GrapheneOS? Setup and Privacy Guide',
+    description: 'Find out how WhatsApp works on GrapheneOS, including installation, permissions, notifications, chat transfers and privacy.',
+    keywords: ['WhatsApp GrapheneOS', 'WhatsApp without Google Play', 'WhatsApp transfer privacy', 'WhatsApp notifications GrapheneOS'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 5,
+    reviewedBy: 'Graphene Security editorial; claims taken from WhatsApp\'s own download and privacy pages and GrapheneOS documentation. No hands-on testing performed.',
+    factsCheckedAgainst: 'WhatsApp download and UK privacy policy pages, GrapheneOS usage guide, as published 15 December 2026. App version varies.',
+    sources: [{ href: 'https://www.whatsapp.com/download/android', label: 'Official WhatsApp Android app' }, { href: 'https://www.whatsapp.com/legal/privacy-policy-uk', label: 'WhatsApp UK privacy policy' }, { href: 'https://www.whatsapp.com/download/mobile', label: 'WhatsApp download and encryption description' }, { href: 'https://support.google.com/android/answer/14669513', label: 'Google: copy apps and data when switching to Android' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage guide' }],
+    component: WhatsappOnGrapheneOSPost
+  },
+  {
+    slug: 'best-privacy-phones-under-400',
+    title: 'Best Privacy Phones Under £400 in the UK: GrapheneOS Picks',
+    description: 'Compare affordable UK GrapheneOS phones under £400, including delivered cost, remaining security updates and refurbished buying tips.',
+    keywords: ['best privacy phones under £400', 'affordable GrapheneOS phone', 'cheap privacy phone UK', 'GrapheneOS under £400'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; prices checked against the live catalogue on the research date',
+    factsCheckedAgainst: 'Catalogue prices, grades and stock observed 15 December 2026; Google Pixel update policy and GrapheneOS device-lifetime table as published on that date',
+    sources: [{ href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }, { href: 'https://graphene-security.com/shipping', label: 'UK delivery' }, { href: 'https://support.google.com/pixelphone/answer/7158570?hl=en-GB', label: 'Pixel specifications' }, { href: 'https://grapheneos.org/faq#device-lifetime', label: 'GrapheneOS device lifecycle' }],
+    component: BestPrivacyPhonesUnder400Post
+  },
+  {
+    slug: 'pixel-8-vs-pixel-9-vs-pixel-10-grapheneos',
+    title: 'Pixel 8 vs Pixel 9 vs Pixel 10 for GrapheneOS: Which to Buy?',
+    description: 'Compare Pixel 8, 9 and 10 with GrapheneOS by price, hardware, security updates and which model offers the best value.',
+    keywords: ['Pixel 8 vs Pixel 9 vs Pixel 10 GrapheneOS', 'best Pixel generation for privacy', 'Pixel 10 GrapheneOS', 'Pixel 9 GrapheneOS'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 7,
+    reviewedBy: 'Graphene Security editorial; support dates from the GrapheneOS device-lifetime table, prices from the live catalogue',
+    factsCheckedAgainst: 'Catalogue prices observed 15 December 2026; Google Pixel specification and update-policy pages and the GrapheneOS device-lifetime table as published on that date. No devices were benchmarked.',
+    sources: [{ href: 'https://support.google.com/pixelphone/answer/7158570?hl=en-GB', label: 'Google Pixel hardware specs' }, { href: 'https://store.google.com/gb/product/pixel_10_specs?hl=en-GB', label: 'Google Pixel 10 specs' }, { href: 'https://support.google.com/pixelphone/answer/4457705?hl=en-GB', label: 'Google update policy' }, { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }],
+    component: Pixel8Vs9Vs10Post
+  },
+  {
+    slug: 'verify-preinstalled-grapheneos-phone',
+    title: 'How to Verify a Preinstalled GrapheneOS Phone Safely',
+    description: 'Learn how to check that a preinstalled GrapheneOS phone is genuine, using official verification guidance and hardware attestation.',
+    keywords: ['verify GrapheneOS installation', 'GrapheneOS verified boot', 'GrapheneOS Auditor', 'verify preinstalled GrapheneOS'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; procedure cross-checked against the official GrapheneOS installer documentation and attestation.app',
+    factsCheckedAgainst: 'grapheneos.org/install/web, grapheneos.org/faq, attestation.app/about and attestation.app/tutorial as published 15 December 2026',
+    sources: [{ href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ (third-party preinstalled devices, supported devices)' }, { href: 'https://grapheneos.org/install/web', label: 'Official web installer: post-installation verification' }, { href: 'https://attestation.app/about', label: 'Auditor app explanation' }, { href: 'https://attestation.app/tutorial', label: 'Auditor tutorial' }],
+    component: VerifyPreinstalledGrapheneOSPhonePost
+  },
   {
     slug: 'best-grapheneos-phones-2027',
     title: 'Best GrapheneOS Phones to Buy in 2027: UK Buying Guide',

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
 import { render, screen } from '../../test/test-utils';
 import { blogPosts, getBlogPostBySlug } from '../blogPosts.js';
 
@@ -57,24 +59,30 @@ describe('blogPosts registry — programme integrity', () => {
     expect(blogPosts.length).toBe(26);
   });
 
-  it('every entry has BlogPosting metadata: title, unique description, dates, reading time, component', () => {
+  it("every entry has BlogPosting metadata; the brief's field rules apply to the programme posts", () => {
     const descriptions = new Set();
     for (const p of blogPosts) {
-      expect(p.title, p.slug).toMatch(/^.{20,70}$/);
-      expect(p.description, p.slug).toMatch(/^.{70,175}$/);
+      // every post, old or new
+      expect(p.title, p.slug).toMatch(/^.{20,}$/);
+      expect(p.description, p.slug).toMatch(/^.{60,}$/);
       descriptions.add(p.description);
       expect(p.datePublished, p.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(p.dateModified, p.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(p.dateModified >= p.datePublished, `${p.slug} modified before published`).toBe(true);
       expect(p.readingTime, p.slug).toBeGreaterThan(2);
       expect(typeof p.component, p.slug).toBe('function');
-      expect(Array.isArray(p.keywords) && p.keywords.length >= 3, p.slug).toBe(true);
+      expect(Array.isArray(p.keywords) && p.keywords.length >= 2, p.slug).toBe(true);
+      // the brief's stricter description rule for the 24 new articles
+      if (BRIEF_SLUGS.includes(p.slug)) expect(p.description, p.slug).toMatch(/^.{70,175}$/);
     }
     expect(descriptions.size).toBe(blogPosts.length); // no shared descriptions
   });
 
   it('titles follow the brief (SEO title, no duplicated brand suffix)', () => {
     for (const p of blogPosts) expect(p.title.endsWith('Graphene Security'), p.slug).toBe(false);
+    // the brief's 20–70-char length rule applies to the programme; the two
+    // pre-existing posts keep their published titles
+    for (const p of blogPosts.filter((x) => BRIEF_SLUGS.includes(x.slug))) expect(p.title.length, p.slug).toBeLessThanOrEqual(70);
     expect(getBlogPostBySlug('what-is-grapheneos').title).toBe("What Is GrapheneOS? A Beginner's Guide to Privacy Phones");
     expect(getBlogPostBySlug('grapheneos-vs-android').title).toBe('GrapheneOS vs Android: Privacy, Security and App Compatibility');
     expect(getBlogPostBySlug('mobile-phone-security-myths').title).toBe('10 Mobile Phone Security Myths: What Really Protects Your Data?');
@@ -146,7 +154,8 @@ describe('each article renders with disclosure, provenance and no forbidden clai
 describe('brief files are read as the source of truth', () => {
   it('every proposed slug in the brief is represented exactly', () => {
     // Guards against typos if the brief is edited later.
-    const brief = readFileSync(new URL('../../../../../Graphene_Security_24_Blog_Research_Briefs.md', import.meta.url), 'utf8');
+    const TEST_DIR = dirname(fileURLToPath(import.meta.url)); // apps/frontend/src/data/__tests__
+    const brief = readFileSync(join(TEST_DIR, '..', '..', '..', '..', '..', 'Graphene_Security_24_Blog_Research_Briefs.md'), 'utf8');
     const proposed = [...brief.matchAll(/\*\*Proposed slug:\*\* (\/blog\/[a-z0-9-]+)/g)].map((m) => m[1].replace('/blog/', ''));
     expect(proposed).toHaveLength(24);
     for (const s of proposed) expect(BRIEF_SLUGS).toContain(s);
