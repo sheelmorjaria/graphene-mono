@@ -21,6 +21,7 @@ import { extname, join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import http from 'http';
 import https from 'https';
+import { buildSitemapXml, lastmodFor } from '../src/utils/sitemap.js';
 import {
   isPrerenderableRoute,
   prerenderOutputPath,
@@ -171,6 +172,8 @@ const crawl = async (browser) => {
   // renderer sometimes fails the runtime refetch, and the seeded page keeps
   // the full grid (see useProducts.js).
   let productsApiPayload = null;
+  const productDates = new Map(); // slug -> updatedAt (sitemap lastmod)
+  const blogDates = new Map(); // slug -> dateModified (from the rendered BlogPosting JSON-LD)
   const productDetailPayloads = new Map(); // slug -> API JSON (per-slug seed)
   page.on('response', async (response) => {
     if (!response.ok()) return;
@@ -236,6 +239,18 @@ const crawl = async (browser) => {
       }
 
       let htmlOut = html;
+      if (route.startsWith('/blog/')) {
+        // BlogPosting JSON-LD carries dateModified — read it from the rendered page
+        const slug = route.slice('/blog/'.length);
+        for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+          try {
+            const j = JSON.parse(m[1]); const nodes = Array.isArray(j) ? j : [j];
+            const post = nodes.find((n) => n['@type'] === 'BlogPosting');
+            const d = post?.dateModified || post?.datePublished;
+            if (d) { blogDates.set(slug, d); break; }
+          } catch { /* not JSON */ }
+        }
+      }
       const embedSeed = (id, payload) => {
         // '<' is escaped so a stray '</script>' inside content can't break out
         const seedJson = JSON.stringify(payload).replace(/</g, '\\u003c');
@@ -275,27 +290,27 @@ const crawl = async (browser) => {
   }
 
   await page.close();
-  return saved;
+  // slug -> updatedAt, for data-derived sitemap lastmod
+  for (const [slug, payload] of productDetailPayloads) {
+    const u = payload?.data?.updatedAt;
+    if (u) productDates.set(slug, u);
+  }
+  return { saved, productDates, blogDates };
 };
 
 // Build-time sitemap: the crawl just enumerated every public route that
 // actually rendered — exactly the set search engines should index. Written
 // next to the prerendered HTML so deploys always ship a fresh sitemap.
 const SITE_ORIGIN = process.env.SITE_ORIGIN || 'https://graphene-security.com';
-const writeSitemap = (routes) => {
-  const today = new Date().toISOString().slice(0, 10);
-  const priorityFor = (route) => {
-    if (route === '/') return '1.0';
-    if (route === '/products') return '0.9';
-    if (route.startsWith('/products/')) return '0.8';
-    return '0.5';
-  };
-  const urls = routes
-    .map((route) => `  <url><loc>${SITE_ORIGIN}${route === '/' ? '' : route}</loc><lastmod>${today}</lastmod><changefreq>${route.startsWith('/products/') ? 'weekly' : 'daily'}</changefreq><priority>${priorityFor(route)}</priority></url>`)
-    .join('\n');
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+// Dates come from the data each page is built from: a product's updatedAt
+// (detail API, captured during the crawl) and a post's dateModified. Static
+// pages take the build date. See src/utils/sitemap.js.
+const writeSitemap = (routes, productDates, blogDates) => {
+  const buildDate = new Date().toISOString().slice(0, 10);
+  const xml = buildSitemapXml(routes, { productDates, blogDates, buildDate, origin: SITE_ORIGIN });
   writeFileSync(join(DIST, 'sitemap.xml'), xml);
-  console.log(`🗺  sitemap.xml written (${routes.length} URLs)`);
+  const distinct = new Set(routes.map((r) => lastmodFor(r, { productDates, blogDates, buildDate }))).size;
+  console.log(`🗺  sitemap.xml written (${routes.length} URLs, ${distinct} distinct lastmod dates)`);
 };
 
 const main = async () => {
@@ -313,9 +328,9 @@ const main = async () => {
       executablePath: findChromium(),
       args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
     });
-    const saved = await crawl(browser);
+    const { saved, productDates, blogDates } = await crawl(browser);
     console.log(`✅ Prerendered ${saved.length} pages: ${saved.join(', ')}`);
-    if (saved.length > 0) writeSitemap(saved);
+    if (saved.length > 0) writeSitemap(saved, productDates, blogDates);
     if (saved.length === 0) {
       console.warn('⚠️  No pages were prerendered — serving falls back to the SPA shell.');
     }
