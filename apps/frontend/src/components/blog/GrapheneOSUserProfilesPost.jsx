@@ -154,7 +154,7 @@ const GrapheneOSUserProfilesPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; profile facts quoted from grapheneos.org/features"
+      reviewedBy="Dennis Opaco; profile facts quoted from grapheneos.org/features"
       versions="GrapheneOS features page (Improved user profiles, More user profiles, End session, Disabling app installation) and usage guide, as published 15 December 2026. No screenshots were captured."
       sources={[
         { href: 'https://grapheneos.org/features', label: 'GrapheneOS features: improved user profiles' },

@@ -134,7 +134,7 @@ const PixelSecurityUpdateSupportDatesPost = () => (
         ['Pixel 10, 10 Pro, 10 Pro XL', 'August 2032', 'About 5 years 8 months', 'Production support'],
         ['Pixel 9, 9 Pro, 9 Pro XL, 9 Pro Fold', 'August 2031', 'About 4 years 8 months', 'Production support'],
         ['Pixel 8, 8 Pro', 'October 2030', 'About 3 years 10 months', 'Production support'],
-        ['Pixel 7a', 'May 2028', 'About 1 year 5 months', 'Production support; short window for a new purchase'],
+        ['Pixel 7a', 'May 2028', 'About 1 year 5 months', 'Production support; our budget-friendly range, with the window stated'],
         ['Pixel 6a', 'July 2027', 'About 7 months', 'Production support; we would not recommend it for a new buyer'],
         ['Pixel 6, 6 Pro', 'October 2026', 'None', 'Extended support only']
       ]}
@@ -168,7 +168,7 @@ const PixelSecurityUpdateSupportDatesPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; dates verified against the GrapheneOS device-lifetime table and Google's update policy on the research date"
+      reviewedBy="Dennis Opaco; dates verified against the GrapheneOS device-lifetime table and Google's update policy on the research date"
       versions="GrapheneOS FAQ device-lifetime table and Google Pixel update policy as published 15 December 2026; catalogue prices on that date. Review monthly and after any device announcement."
       sources={[
         { href: 'https://support.google.com/pixelphone/answer/4457705?hl=en-GB', label: 'Google official support policy' },

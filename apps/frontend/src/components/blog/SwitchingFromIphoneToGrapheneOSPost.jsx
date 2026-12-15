@@ -160,7 +160,7 @@ const SwitchingFromIphoneToGrapheneOSPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; Apple and Google procedures quoted from their support pages; GrapheneOS steps from the official installer documentation"
+      reviewedBy="Dennis Opaco; Apple and Google procedures quoted from their support pages; GrapheneOS steps from the official installer documentation"
       versions="Apple Support (iMessage deregistration, iCloud Photos transfer), Android Help (iPhone-to-Android transfer, WhatsApp transfer), grapheneos.org/install/web; as published 15 December 2026. No migration was performed by us."
       sources={[
         { href: 'https://support.apple.com/en-gb/102455', label: 'Apple: deregister iMessage' },

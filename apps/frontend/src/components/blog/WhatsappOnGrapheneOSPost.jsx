@@ -141,7 +141,7 @@ const WhatsappOnGrapheneOSPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; claims taken from WhatsApp's own download and privacy pages and GrapheneOS documentation. No hands-on testing performed."
+      reviewedBy="Dennis Opaco; claims taken from WhatsApp's own download and privacy pages and GrapheneOS documentation. No hands-on testing performed."
       versions="WhatsApp download and UK privacy policy pages, GrapheneOS usage guide, as published 15 December 2026. App version varies."
       sources={[
         { href: 'https://www.whatsapp.com/download/android', label: 'Official WhatsApp Android app' },

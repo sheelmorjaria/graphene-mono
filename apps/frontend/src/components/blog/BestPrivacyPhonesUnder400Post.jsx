@@ -6,6 +6,9 @@ import { SectionHeading, SubHeading, Paragraph, Bullet, ComparisonTable, Warning
 // our GrapheneOS range, not the whole market.
 
 const UNDER_400 = [
+  ['Pixel 7a', '£229.99', '£250.44', '128GB', 'May 2028', 'Budget-friendly; the lowest price we sell'],
+  ['Pixel 7', '£229.99', '£250.44', '128GB, 256GB', 'October 2027', 'Budget-friendly; compact flagship of its year'],
+  ['Pixel 7 Pro', '£239.99', '£260.44', '128GB', 'October 2027', 'Budget-friendly; Pro camera and screen'],
   ['Pixel 8a', '£264.99', '£285.44', '128GB, 256GB', 'May 2031', 'Entry pick'],
   ['Pixel 8', '£254.99', '£275.44', '128GB, 256GB', 'October 2030', 'Flagship hardware of its year, lowest delivered price'],
   ['Pixel 8 Pro', '£289.99', '£310.44', '128GB to 512GB', 'October 2030', 'Pro camera and screen under budget'],
@@ -55,9 +58,10 @@ const BestPrivacyPhonesUnder400Post = () => (
       rows={UNDER_400}
     />
     <Paragraph>
-      Three of these are just over the line when you look at the sticker price but under it
-      delivered, or the reverse. The Pixel 8 is the cheapest delivered phone on the list at
-      £275.44 even though its &ldquo;from&rdquo; price is a few pounds below the 8a, because of how
+      The first three rows are the budget range: the cheapest handsets we sell, each with the
+      same GrapheneOS installation as everything else in the table, and the shortest update
+      windows. Below them, the Pixel 8 is the cheapest of the longer-window phones at £275.44
+      delivered even though its &ldquo;from&rdquo; price is a few pounds below the 8a, because of how
       grades and storage tiers are priced today. Check the live page for the configuration you
       would actually buy.
     </Paragraph>
@@ -116,7 +120,10 @@ const BestPrivacyPhonesUnder400Post = () => (
       page for most buyers on a strict budget: it is the only handset here where the longest
       support is also the lowest cost per year, and the £85 premium over a Pixel 8 buys two years
       and five months more patches. The Pixel 8 remains the right answer when £275 is genuinely
-      the ceiling, and the 8 Pro when the camera matters more than the years.
+      the ceiling, and the 8 Pro when the camera matters more than the years. The Pixel 7 series
+      is deliberately absent from this table: with under eighteen months of support left, its
+      per-year figure is high by design, which is what makes it the budget option rather than
+      the value one.
     </Paragraph>
     <Paragraph>
       Hardware specifications for each model are on{' '}
@@ -125,11 +132,11 @@ const BestPrivacyPhonesUnder400Post = () => (
       <ArticleLink to="/blog/pixel-8-vs-pixel-9-vs-pixel-10-grapheneos">Pixel 8 vs 9 vs 10</ArticleLink>.
     </Paragraph>
 
-    <WarningCallout title="The budget trap: a cheap Pixel 7 is not a bargain">
-      <li>The Pixel 7 and 7 Pro are the cheapest Pixels on the market and we sell them. Their manufacturer support ends in October 2027.</li>
-      <li>The Pixel 7a ends in May 2028. The original Fold in June 2028.</li>
-      <li>After those dates Google stops supplying the device-support code GrapheneOS needs, and the project provides only stopgap extended support.</li>
-      <li>For a phone you intend to keep, spending £30–£50 more for an 8a buys you three more years of patches. That is the real budget decision.</li>
+    <WarningCallout title="The Pixel 7 series: budget-friendly, with the shortest window">
+      <li>The Pixel 7a, 7 and 7 Pro are the cheapest Pixels on the market and we sell them as the budget-friendly way into GrapheneOS. Every one gets the same verified boot, hardening and app controls as a Pixel 10.</li>
+      <li>Their manufacturer support ends in October 2027 for the 7 and 7 Pro, and May 2028 for the 7a. After those dates Google stops supplying the device-support code GrapheneOS needs, and the project provides only extended-support releases.</li>
+      <li>They suit a first GrapheneOS phone, a tight budget, or a second handset. Decide what replaces them before the window closes.</li>
+      <li>For a phone you intend to keep for years, spending £35 more for an 8a buys you three more years of patches. Both are sound buys; they answer different questions.</li>
     </WarningCallout>
 
     <SectionHeading id="condition-checklist" index="04">A checklist for condition and warranty</SectionHeading>
@@ -161,7 +168,7 @@ const BestPrivacyPhonesUnder400Post = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; prices checked against the live catalogue on the research date"
+      reviewedBy="Dennis Opaco; prices checked against the live catalogue on the research date"
       versions="Catalogue prices, grades and stock observed 15 December 2026; Google Pixel update policy and GrapheneOS device-lifetime table as published on that date"
       sources={[
         { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' },

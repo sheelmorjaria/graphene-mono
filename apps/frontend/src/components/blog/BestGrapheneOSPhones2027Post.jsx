@@ -7,7 +7,9 @@ import { SectionHeading, SubHeading, Paragraph, Bullet, ComparisonTable, Warning
 // excluded: experimental on the research date.
 
 const ROWS = [
-  ['Pixel 7a', '£229.99 / £250.44', '128GB', 'May 2028', 'Budget; very short remaining window'],
+  ['Pixel 7', '£229.99 / £250.44', '128GB, 256GB', 'October 2027', 'Budget-friendly; the shortest window'],
+  ['Pixel 7 Pro', '£239.99 / £260.44', '128GB', 'October 2027', 'Budget-friendly; Pro camera, short window'],
+  ['Pixel 7a', '£229.99 / £250.44', '128GB', 'May 2028', 'Budget-friendly; updates to May 2028'],
   ['Pixel 8a', '£264.99 / £285.44', '128GB, 256GB', 'May 2031', 'Entry-level value'],
   ['Pixel 9a', '£319.99 / £340.44', '128GB, 256GB', 'April 2032', 'Balanced value, longer life'],
   ['Pixel 10a', '£339.99 / £360.44', '128GB, 256GB', 'March 2033', 'Longest window among non-experimental models'],
@@ -31,11 +33,14 @@ const BestGrapheneOSPhones2027Post = () => (
 
     <SectionHeading id="how-we-chose" index="01">How this list is decided</SectionHeading>
     <Paragraph>
-      Every phone here meets four conditions. It is officially supported by GrapheneOS for
+      Every phone in our picks meets four conditions. It is officially supported by GrapheneOS for
       production use, not experimentally. It has a meaningful number of years of guaranteed
       manufacturer security updates left, because GrapheneOS can only keep a phone fully patched
       for as long as Google ships device-support code for it. It is a genuine Pixel, verified and
-      re-locked before sale. And it was in stock on the research date.
+      re-locked before sale. And it was in stock on the research date. Our budget-friendly range,
+      the Pixel 7 series, meets all of these except the second: it is in production support and
+      verified like everything else we sell, but its window ends in 2027 and 2028, so it appears
+      in the comparison table with its dates rather than among the picks.
     </Paragraph>
     <Paragraph>
       What this list does not do is rank phones by benchmark performance. We have not run
@@ -43,7 +48,7 @@ const BestGrapheneOSPhones2027Post = () => (
       categories below are editorial judgements about which handset fits which need, based on
       the published specifications, the manufacturer&rsquo;s update commitment and the prices in
       our catalogue. Prices are the cheapest configuration that can actually be bought today, for
-      a Good-grade handset in the smallest storage tier; higher grades and larger storage cost
+      a Fair-grade handset in the smallest storage tier; higher grades and larger storage cost
       more. Standard UK delivery is £20.45 (<ArticleLink to="/shipping">shipping page</ArticleLink>).
     </Paragraph>
 
@@ -75,14 +80,16 @@ const BestGrapheneOSPhones2027Post = () => (
       rows={ROWS}
     />
     <Paragraph>
-      The Pixel 7, 7 Pro and the original Pixel Fold are also listed and cheaper than anything
-      above, but they fall outside our recommendations for a new purchase: their manufacturer
-      support ends in 2027 and 2028 respectively, so you would be buying a phone with a year or
-      two of patches left. The Pixel 7a sits on the boundary at May 2028. We sell them because
-      there is honest demand for the lowest possible price, but we would rather you bought a
-      phone that stays secure for longer.
+      The Pixel 7, 7 Pro and 7a at the top of the table are our budget-friendly range: the
+      cheapest way into a phone running GrapheneOS with the same verified boot, hardening and
+      app controls as every other model, and a sound choice when the price comes first, for a
+      first GrapheneOS handset, or for a second phone. What you are trading is time. Manufacturer
+      support ends in October 2027 for the 7 and 7 Pro and May 2028 for the 7a, after which
+      GrapheneOS can offer only extended-support releases. The original Pixel Fold, with a
+      window to June 2028, sits in the same bracket. Buy one on purpose, with the end date in
+      mind, and decide now what replaces it.
     </Paragraph>
-    <SubHeading id="why-not-pixel-7">Why the cheapest Pixel is rarely the best long-term buy</SubHeading>
+    <SubHeading id="why-not-pixel-7">The budget option, and what its shorter window means</SubHeading>
     <Paragraph>
       The arithmetic is simple. A Pixel 7 at around £230 has updates until October 2027 &mdash;
       under a year from the research date. A Pixel 8a at around £265 has updates until May 2031,
@@ -91,7 +98,9 @@ const BestGrapheneOSPhones2027Post = () => (
       receiving the monthly security patches that are the whole reason to run GrapheneOS. Once
       the manufacturer stops supplying device-support code, GrapheneOS moves the phone to{' '}
       <SourceLink href="https://grapheneos.org/faq#device-lifetime">extended support</SourceLink>{' '}
-      as a stopgap; the project&rsquo;s own advice is not to plan around relying on that.
+      as a stopgap; the project&rsquo;s own advice is not to plan around relying on that. None of
+      which makes the 7 a bad phone. It makes it a phone to buy for the price rather than for
+      the years, which is exactly what a budget option is.
     </Paragraph>
     <SubHeading id="why-not-the-older-folds">Why the older foldables are not picks this year</SubHeading>
     <Paragraph>
@@ -167,7 +176,7 @@ const BestGrapheneOSPhones2027Post = () => (
       <Bullet><strong className="text-text-primary">Best value over time:</strong> Pixel 10a &mdash; the longest window of any non-experimental model for a mid-range price.</Bullet>
       <Bullet><strong className="text-text-primary">Best camera and hardware:</strong> Pixel 10 Pro.</Bullet>
       <Bullet><strong className="text-text-primary">Need a foldable:</strong> Pixel 10 Pro Fold.</Bullet>
-      <Bullet><strong className="text-text-primary">Absolute lowest price, accepting the trade-off:</strong> Pixel 7 generation, with eyes open about the short remaining support.</Bullet>
+      <Bullet><strong className="text-text-primary">Budget-friendly:</strong> Pixel 7, 7 Pro or 7a, with the support end date (October 2027, or May 2028 for the 7a) in mind from day one.</Bullet>
     </ul>
     <Paragraph>
       Whatever you choose, read <ArticleLink to="/blog/verify-preinstalled-grapheneos-phone">how to verify a preinstalled GrapheneOS phone</ArticleLink>{' '}
@@ -184,7 +193,7 @@ const BestGrapheneOSPhones2027Post = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; prices checked against the live catalogue on the research date"
+      reviewedBy="Dennis Opaco; prices checked against the live catalogue on the research date"
       versions="Catalogue prices and stock observed 15 December 2026; GrapheneOS device-lifetime table and Google Pixel update policy as published on that date"
       sources={[
         { href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ: recommended devices and lifecycle' },

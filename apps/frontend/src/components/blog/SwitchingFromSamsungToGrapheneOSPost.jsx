@@ -167,7 +167,7 @@ const SwitchingFromSamsungToGrapheneOSPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; Samsung and Google transfer guidance quoted from their support pages; GrapheneOS device support from the FAQ"
+      reviewedBy="Dennis Opaco; Samsung and Google transfer guidance quoted from their support pages; GrapheneOS device support from the FAQ"
       versions="Samsung UK Smart Switch guidance, Android Help transfer guidance, grapheneos.org/faq and usage; as published 15 December 2026. No migration was performed by us."
       sources={[
         { href: 'https://www.samsung.com/uk/support/mobile-devices/how-do-i-switch-my-android-device/', label: 'Samsung Smart Switch guidance' },

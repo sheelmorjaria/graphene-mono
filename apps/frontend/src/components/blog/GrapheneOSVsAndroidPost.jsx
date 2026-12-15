@@ -192,7 +192,7 @@ const GrapheneOSVsAndroidPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; technical claims cross-checked against grapheneos.org and source.android.com"
+      reviewedBy="Dennis Opaco; technical claims cross-checked against grapheneos.org and source.android.com"
       versions="GrapheneOS usage guide and features pages; Android Open Source Project documentation; as published 15 December 2026"
       sources={[
         { href: 'https://source.android.com/docs/security/app-sandbox', label: 'AOSP: Application sandbox' },

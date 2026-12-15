@@ -139,7 +139,7 @@ const GrapheneOSDiyVsProfessionalInstallationPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; installer facts from grapheneos.org, service terms from the live flashing-service page"
+      reviewedBy="Dennis Opaco; installer facts from grapheneos.org, service terms from the live flashing-service page"
       versions="grapheneos.org/install/web and /install/cli, GrapheneOS FAQ, and graphene-security.com/flash-service as published 15 December 2026"
       sources={[
         { href: 'https://grapheneos.org/install/web', label: 'Official web installer' },

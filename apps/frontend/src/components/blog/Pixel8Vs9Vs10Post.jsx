@@ -184,7 +184,7 @@ const Pixel8Vs9Vs10Post = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; support dates from the GrapheneOS device-lifetime table, prices from the live catalogue"
+      reviewedBy="Dennis Opaco; support dates from the GrapheneOS device-lifetime table, prices from the live catalogue"
       versions="Catalogue prices observed 15 December 2026; Google Pixel specification and update-policy pages and the GrapheneOS device-lifetime table as published on that date. No devices were benchmarked."
       sources={[
         { href: 'https://support.google.com/pixelphone/answer/7158570?hl=en-GB', label: 'Google Pixel hardware specs' },

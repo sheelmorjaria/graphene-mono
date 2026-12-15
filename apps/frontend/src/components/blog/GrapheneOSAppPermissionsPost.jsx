@@ -165,7 +165,7 @@ const GrapheneOSAppPermissionsPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; permission facts quoted from grapheneos.org/features and /usage; Android baseline from Google and AOSP documentation"
+      reviewedBy="Dennis Opaco; permission facts quoted from grapheneos.org/features and /usage; Android baseline from Google and AOSP documentation"
       versions="GrapheneOS features (Network permission toggle, Sensors permission toggle, Storage Scopes, Contact Scopes) and usage guide, Android permissions help, AOSP app-sandbox documentation; as published 15 December 2026. No apps were tested by us."
       sources={[
         { href: 'https://support.google.com/android/answer/9431959?hl=en-GB', label: 'Android permission management' },

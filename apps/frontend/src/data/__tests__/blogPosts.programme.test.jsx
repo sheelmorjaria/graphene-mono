@@ -162,7 +162,10 @@ describe('each article renders with disclosure, provenance and no forbidden clai
           const slug = path.slice('/blog/'.length);
           expect(getBlogPostBySlug(slug), `${post.slug} links to missing article ${slug}`).not.toBeNull();
         } else {
-          expect(['/products', '/flash-service', '/shipping', '/refunds', '/faq', '/contact-us', '/aegis', '/about', '/device-verification']).toContain(path);
+          // Only pages that actually exist. /about and /device-verification
+          // are defined in routePolicy.js but have no route or page yet, so a
+          // link to either would 404 in production; add them here when built.
+          expect(['/products', '/flash-service', '/shipping', '/refunds', '/faq', '/contact-us', '/aegis']).toContain(path);
         }
       }
     });

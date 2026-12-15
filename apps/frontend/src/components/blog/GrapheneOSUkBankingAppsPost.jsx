@@ -192,7 +192,7 @@ const GrapheneOSUkBankingAppsPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; PrivSec UK section retrieved and transcribed on the research date; GrapheneOS usage guidance quoted from grapheneos.org"
+      reviewedBy="Dennis Opaco; PrivSec UK section retrieved and transcribed on the research date; GrapheneOS usage guidance quoted from grapheneos.org"
       versions="PrivSec community list (UK section), GrapheneOS usage page and Android Play Integrity documentation as published 15 December 2026. App versions vary; no apps were tested by us."
       sources={[
         { href: 'https://grapheneos.org/usage#banking-apps', label: 'GrapheneOS usage: banking apps' },

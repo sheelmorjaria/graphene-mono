@@ -175,7 +175,7 @@ const MobilePrivacyForBusinessProfessionalsPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; NCSC and ICO guidance quoted from their published pages. The day-in-the-life is illustrative, not a customer case; sector-specific claims have not been reviewed by a sector-qualified reviewer."
+      reviewedBy="Dennis Opaco; NCSC and ICO guidance quoted from their published pages. The day-in-the-life is illustrative, not a customer case; sector-specific claims have not been reviewed by a sector-qualified reviewer."
       versions="NCSC small-organisations guide, ICO security guidance, Android permissions documentation, GrapheneOS usage; as published 15 December 2026"
       sources={[
         { href: 'https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security', label: 'NCSC small organisations guide' },

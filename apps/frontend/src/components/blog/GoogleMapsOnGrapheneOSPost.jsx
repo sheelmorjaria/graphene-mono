@@ -146,7 +146,7 @@ const GoogleMapsOnGrapheneOSPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; Android Auto and permission facts from grapheneos.org; Maps features from Google support pages. Not tested by us."
+      reviewedBy="Dennis Opaco; Android Auto and permission facts from grapheneos.org; Maps features from Google support pages. Not tested by us."
       versions="GrapheneOS usage page, Google Maps offline/privacy/Timeline support pages, Android permissions documentation; as published 15 December 2026"
       sources={[
         { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage: sandboxed Play, location and Android Auto' },

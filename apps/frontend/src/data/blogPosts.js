@@ -41,7 +41,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; device and verification statements from the GrapheneOS FAQ, update windows from Google\'s policy, consumer rights summarised from GOV.UK. No scored rating is given; the worksheet is pass/fail by design.',
+    reviewedBy: 'Dennis Opaco; device and verification statements from the GrapheneOS FAQ, update windows from Google\'s policy, consumer rights summarised from GOV.UK. No scored rating is given; the worksheet is pass/fail by design.',
     factsCheckedAgainst: 'GrapheneOS FAQ and installer, Google Pixel update policy, GOV.UK returns guidance, catalogue; as published 15 December 2026. Device status reviewed monthly; terms quarterly.',
     sources: [{ href: 'https://grapheneos.org/faq', label: 'GrapheneOS recommended devices and third-party seller guidance' }, { href: 'https://support.google.com/pixelphone/answer/4457705?hl=en-GB', label: 'Google Pixel updates' }, { href: 'https://grapheneos.org/install/web', label: 'Official installer and verified boot key hashes' }, { href: 'https://www.gov.uk/accepting-returns-and-giving-refunds', label: 'GOV.UK refunds and returns' }, { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }],
     component: PrivacyPhoneBuyingChecklistPost
@@ -54,7 +54,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; device status from the GrapheneOS FAQ, contactless limitation from Google\'s Wallet guidance and Play Integrity documentation. No anonymised support-enquiry data has been included; that remains a pending addition with customer permission.',
+    reviewedBy: 'Dennis Opaco; device status from the GrapheneOS FAQ, contactless limitation from Google\'s Wallet guidance and Play Integrity documentation. No anonymised support-enquiry data has been included; that remains a pending addition with customer permission.',
     factsCheckedAgainst: 'GrapheneOS FAQ, usage guide and installer, Google Wallet help, Play Integrity verdicts; as published 15 December 2026. Device lists and app answers reviewed monthly.',
     sources: [{ href: 'https://grapheneos.org/faq', label: 'GrapheneOS official FAQ' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage guide' }, { href: 'https://grapheneos.org/install/web', label: 'GrapheneOS official installer' }, { href: 'https://support.google.com/wallet/answer/12200245', label: 'Google Wallet guidance' }, { href: 'https://developer.android.com/google/play/integrity/verdicts', label: 'Play Integrity verdicts' }, { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }, { href: 'https://graphene-security.com/flash-service', label: 'Graphene Security flashing service' }],
     component: GrapheneOSFaqForBuyersPost
@@ -67,7 +67,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; every myth answered with a quoted primary source (NCSC, Google, WhatsApp, GrapheneOS, Android developer documentation). No breach stories or scare statistics are used.',
+    reviewedBy: 'Dennis Opaco; every myth answered with a quoted primary source (NCSC, Google, WhatsApp, GrapheneOS, Android developer documentation). No breach stories or scare statistics are used.',
     factsCheckedAgainst: 'NCSC device-protection and VPN guidance, Chrome Incognito help, WhatsApp UK privacy policy, GrapheneOS features, usage and FAQ, Play Integrity verdicts documentation; as published 15 December 2026. Review quarterly and after any policy change by a cited provider.',
     sources: [{ href: 'https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security/protecting-your-devices', label: 'NCSC device protection guidance' }, { href: 'https://www.ncsc.gov.uk/collection/device-security-guidance/infrastructure/virtual-private-networks', label: 'NCSC VPN guidance (organisations)' }, { href: 'https://support.google.com/chrome/answer/95464?hl=en-GB', label: 'Chrome Incognito guidance' }, { href: 'https://www.whatsapp.com/legal/privacy-policy-uk', label: 'WhatsApp UK privacy policy' }, { href: 'https://developer.android.com/google/play/integrity/verdicts', label: 'Play Integrity verdicts' }, { href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ' }],
     component: MobilePhoneSecurityMythsPost
@@ -80,7 +80,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 7,
-    reviewedBy: 'Graphene Security editorial. No battery benchmark has been conducted by us; this article describes variables and a test design, not results. GrapheneOS statements quoted from its features and usage pages; practical guidance from Google\'s battery pages.',
+    reviewedBy: 'Dennis Opaco. No battery benchmark has been conducted by us; this article describes variables and a test design, not results. GrapheneOS statements quoted from its features and usage pages; practical guidance from Google\'s battery pages.',
     factsCheckedAgainst: 'GrapheneOS features and usage guide, Google Pixel battery guidance and battery usage help; as published 15 December 2026. Add measured results only after a documented in-house test.',
     sources: [{ href: 'https://grapheneos.org/features', label: 'GrapheneOS features and mitigations' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage: location and sandboxed Play' }, { href: 'https://support.google.com/pixelphone/answer/15738128?hl=en', label: 'Google Pixel battery guidance' }, { href: 'https://support.google.com/pixelphone/answer/2819525', label: 'Google Pixel battery usage help' }],
     component: GrapheneOSBatteryLifePerformancePost
@@ -93,7 +93,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 7,
-    reviewedBy: 'Graphene Security editorial; Google battery and durability wording quoted from its published pages; consumer-rights summary taken from GOV.UK. Retailer policy wording has not been legally reviewed; the article links to, rather than restates, our terms.',
+    reviewedBy: 'Dennis Opaco; Google battery and durability wording quoted from its published pages; consumer-rights summary taken from GOV.UK. Retailer policy wording has not been legally reviewed; the article links to, rather than restates, our terms.',
     factsCheckedAgainst: 'Google Pixel battery guidance and technical specifications, GrapheneOS FAQ (preinstalled devices), GOV.UK returns guidance; catalogue prices and UK delivery rate as published 15 December 2026. Review prices before each republication and terms quarterly.',
     sources: [{ href: 'https://support.google.com/pixelphone/answer/7158570?hl=en-GB', label: 'Google Pixel technical specifications and durability notes' }, { href: 'https://support.google.com/pixelphone/answer/15738128?hl=en', label: 'Google Pixel battery guidance' }, { href: 'https://grapheneos.org/faq#preinstalled-devices', label: 'GrapheneOS FAQ: third-party purchase guidance' }, { href: 'https://www.gov.uk/accepting-returns-and-giving-refunds', label: 'GOV.UK returns and refunds law' }],
     component: BuyingRefurbishedPrivacyPhonesPost
@@ -106,7 +106,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; dates verified against the GrapheneOS device-lifetime table and Google\'s update policy on the research date',
+    reviewedBy: 'Dennis Opaco; dates verified against the GrapheneOS device-lifetime table and Google\'s update policy on the research date',
     factsCheckedAgainst: 'GrapheneOS FAQ device-lifetime table and Google Pixel update policy as published 15 December 2026; catalogue prices on that date. Review monthly and after any device announcement.',
     sources: [{ href: 'https://support.google.com/pixelphone/answer/4457705?hl=en-GB', label: 'Google official support policy' }, { href: 'https://grapheneos.org/faq#device-lifetime', label: 'GrapheneOS OEM lifecycle table' }, { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }],
     component: PixelSecurityUpdateSupportDatesPost
@@ -119,7 +119,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; profile facts quoted from grapheneos.org/features',
+    reviewedBy: 'Dennis Opaco; profile facts quoted from grapheneos.org/features',
     factsCheckedAgainst: 'GrapheneOS features page (Improved user profiles, More user profiles, End session, Disabling app installation) and usage guide, as published 15 December 2026. No screenshots were captured.',
     sources: [{ href: 'https://grapheneos.org/features', label: 'GrapheneOS features: improved user profiles' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage and sandboxed Play' }, { href: 'https://source.android.com/docs/security/app-sandbox', label: 'Android application sandbox' }],
     component: GrapheneOSUserProfilesPost
@@ -132,7 +132,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; permission facts quoted from grapheneos.org/features and /usage; Android baseline from Google and AOSP documentation',
+    reviewedBy: 'Dennis Opaco; permission facts quoted from grapheneos.org/features and /usage; Android baseline from Google and AOSP documentation',
     factsCheckedAgainst: 'GrapheneOS features (Network permission toggle, Sensors permission toggle, Storage Scopes, Contact Scopes) and usage guide, Android permissions help, AOSP app-sandbox documentation; as published 15 December 2026. No apps were tested by us.',
     sources: [{ href: 'https://support.google.com/android/answer/9431959?hl=en-GB', label: 'Android permission management' }, { href: 'https://grapheneos.org/features', label: 'GrapheneOS features and added permissions' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage: Storage and Contact Scopes' }],
     component: GrapheneOSAppPermissionsPost
@@ -145,7 +145,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 7,
-    reviewedBy: 'Graphene Security editorial; NCSC and ICO guidance quoted from their published pages. No customer cases are described and no managed service is offered.',
+    reviewedBy: 'Dennis Opaco; NCSC and ICO guidance quoted from their published pages. No customer cases are described and no managed service is offered.',
     factsCheckedAgainst: 'NCSC small-organisations guide and device-protection guidance, ICO security guidance, GrapheneOS usage; as published 15 December 2026. No pilot was conducted by us.',
     sources: [{ href: 'https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security', label: 'NCSC small organisations guide' }, { href: 'https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security/protecting-your-devices', label: 'NCSC device protection' }, { href: 'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/security/', label: 'ICO security guidance' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage' }],
     component: SecureSmartphonesSmallBusinessUkPost
@@ -158,7 +158,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; NCSC and ICO guidance quoted from their published pages. The day-in-the-life is illustrative, not a customer case; sector-specific claims have not been reviewed by a sector-qualified reviewer.',
+    reviewedBy: 'Dennis Opaco; NCSC and ICO guidance quoted from their published pages. The day-in-the-life is illustrative, not a customer case; sector-specific claims have not been reviewed by a sector-qualified reviewer.',
     factsCheckedAgainst: 'NCSC small-organisations guide, ICO security guidance, Android permissions documentation, GrapheneOS usage; as published 15 December 2026',
     sources: [{ href: 'https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security', label: 'NCSC small organisations guide' }, { href: 'https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/security/', label: 'ICO security and BYOD resources' }, { href: 'https://support.google.com/android/answer/9431959?hl=en-GB', label: 'Android permissions' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage' }],
     component: MobilePrivacyForBusinessProfessionalsPost
@@ -171,7 +171,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; installer facts from grapheneos.org, service terms from the live flashing-service page',
+    reviewedBy: 'Dennis Opaco; installer facts from grapheneos.org, service terms from the live flashing-service page',
     factsCheckedAgainst: 'grapheneos.org/install/web and /install/cli, GrapheneOS FAQ, and graphene-security.com/flash-service as published 15 December 2026',
     sources: [{ href: 'https://grapheneos.org/install/web', label: 'Official web installer' }, { href: 'https://grapheneos.org/install/cli', label: 'Official CLI installer' }, { href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ' }, { href: 'https://graphene-security.com/flash-service', label: 'Graphene Security flashing service' }, { href: 'https://www.gov.uk/accepting-returns-and-giving-refunds', label: 'GOV.UK: accepting returns and giving refunds' }],
     component: GrapheneOSDiyVsProfessionalInstallationPost
@@ -184,7 +184,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; claims cross-checked against the GrapheneOS features, usage and FAQ pages',
+    reviewedBy: 'Dennis Opaco; claims cross-checked against the GrapheneOS features, usage and FAQ pages',
     factsCheckedAgainst: 'GrapheneOS features, usage (sandboxed Play, Android Auto) and FAQ (cellular and network privacy); Google Wallet support page; as published 15 December 2026',
     sources: [{ href: 'https://grapheneos.org/features', label: 'GrapheneOS features' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage and optional Play' }, { href: 'https://grapheneos.org/faq#cellular-network-privacy', label: 'GrapheneOS FAQ on cellular and network privacy' }, { href: 'https://support.google.com/wallet/answer/12200245', label: 'Google Wallet documentation' }],
     component: IsADegoogledPhoneRightForYouPost
@@ -197,7 +197,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 4,
-    reviewedBy: 'Graphene Security editorial; Android Auto and permission facts from grapheneos.org; Maps features from Google support pages. Not tested by us.',
+    reviewedBy: 'Dennis Opaco; Android Auto and permission facts from grapheneos.org; Maps features from Google support pages. Not tested by us.',
     factsCheckedAgainst: 'GrapheneOS usage page, Google Maps offline/privacy/Timeline support pages, Android permissions documentation; as published 15 December 2026',
     sources: [{ href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage: sandboxed Play, location and Android Auto' }, { href: 'https://support.google.com/maps/answer/6291838/', label: 'Google offline maps' }, { href: 'https://support.google.com/maps/answer/10400210?hl=en-GB', label: 'Google Maps privacy controls' }, { href: 'https://support.google.com/maps/answer/6258979', label: 'Google Maps Timeline' }],
     component: GoogleMapsOnGrapheneOSPost
@@ -210,7 +210,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 8,
-    reviewedBy: 'Graphene Security editorial; Apple and Google procedures quoted from their support pages; GrapheneOS steps from the official installer documentation',
+    reviewedBy: 'Dennis Opaco; Apple and Google procedures quoted from their support pages; GrapheneOS steps from the official installer documentation',
     factsCheckedAgainst: 'Apple Support (iMessage deregistration, iCloud Photos transfer), Android Help (iPhone-to-Android transfer, WhatsApp transfer), grapheneos.org/install/web; as published 15 December 2026. No migration was performed by us.',
     sources: [{ href: 'https://support.apple.com/en-gb/102455', label: 'Apple: deregister iMessage' }, { href: 'https://support.apple.com/en-gb/118257', label: 'Apple: transfer a copy of your iCloud Photos' }, { href: 'https://support.google.com/android/answer/13626960', label: 'Google: copy apps and data from an iPhone' }, { href: 'https://support.google.com/android/answer/14669513', label: 'Google: transfer WhatsApp data to a new Android' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage guide' }],
     component: SwitchingFromIphoneToGrapheneOSPost
@@ -223,7 +223,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; Samsung and Google transfer guidance quoted from their support pages; GrapheneOS device support from the FAQ',
+    reviewedBy: 'Dennis Opaco; Samsung and Google transfer guidance quoted from their support pages; GrapheneOS device support from the FAQ',
     factsCheckedAgainst: 'Samsung UK Smart Switch guidance, Android Help transfer guidance, grapheneos.org/faq and usage; as published 15 December 2026. No migration was performed by us.',
     sources: [{ href: 'https://www.samsung.com/uk/support/mobile-devices/how-do-i-switch-my-android-device/', label: 'Samsung Smart Switch guidance' }, { href: 'https://support.google.com/android/answer/13761358?hl=en-GB', label: 'Android transfer guidance' }, { href: 'https://grapheneos.org/faq', label: 'GrapheneOS supported devices' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage' }],
     component: SwitchingFromSamsungToGrapheneOSPost
@@ -236,7 +236,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 9,
-    reviewedBy: 'Graphene Security editorial; PrivSec UK section retrieved and transcribed on the research date; GrapheneOS usage guidance quoted from grapheneos.org',
+    reviewedBy: 'Dennis Opaco; PrivSec UK section retrieved and transcribed on the research date; GrapheneOS usage guidance quoted from grapheneos.org',
     factsCheckedAgainst: 'PrivSec community list (UK section), GrapheneOS usage page and Android Play Integrity documentation as published 15 December 2026. App versions vary; no apps were tested by us.',
     sources: [{ href: 'https://grapheneos.org/usage#banking-apps', label: 'GrapheneOS usage: banking apps' }, { href: 'https://privsec.dev/posts/android/banking-applications-compatibility-with-grapheneos/', label: 'PrivSec international app reports (community-maintained)' }, { href: 'https://developer.android.com/google/play/integrity/verdicts', label: 'Android Play Integrity verdicts' }, { href: 'https://support.google.com/wallet/answer/12200245', label: 'Google Wallet troubleshooting' }],
     component: GrapheneOSUkBankingAppsPost
@@ -249,7 +249,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 5,
-    reviewedBy: 'Graphene Security editorial; claims taken from WhatsApp\'s own download and privacy pages and GrapheneOS documentation. No hands-on testing performed.',
+    reviewedBy: 'Dennis Opaco; claims taken from WhatsApp\'s own download and privacy pages and GrapheneOS documentation. No hands-on testing performed.',
     factsCheckedAgainst: 'WhatsApp download and UK privacy policy pages, GrapheneOS usage guide, as published 15 December 2026. App version varies.',
     sources: [{ href: 'https://www.whatsapp.com/download/android', label: 'Official WhatsApp Android app' }, { href: 'https://www.whatsapp.com/legal/privacy-policy-uk', label: 'WhatsApp UK privacy policy' }, { href: 'https://www.whatsapp.com/download/mobile', label: 'WhatsApp download and encryption description' }, { href: 'https://support.google.com/android/answer/14669513', label: 'Google: copy apps and data when switching to Android' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage guide' }],
     component: WhatsappOnGrapheneOSPost
@@ -262,7 +262,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; prices checked against the live catalogue on the research date',
+    reviewedBy: 'Dennis Opaco; prices checked against the live catalogue on the research date',
     factsCheckedAgainst: 'Catalogue prices, grades and stock observed 15 December 2026; Google Pixel update policy and GrapheneOS device-lifetime table as published on that date',
     sources: [{ href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }, { href: 'https://graphene-security.com/shipping', label: 'UK delivery' }, { href: 'https://support.google.com/pixelphone/answer/7158570?hl=en-GB', label: 'Pixel specifications' }, { href: 'https://grapheneos.org/faq#device-lifetime', label: 'GrapheneOS device lifecycle' }],
     component: BestPrivacyPhonesUnder400Post
@@ -275,7 +275,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 7,
-    reviewedBy: 'Graphene Security editorial; support dates from the GrapheneOS device-lifetime table, prices from the live catalogue',
+    reviewedBy: 'Dennis Opaco; support dates from the GrapheneOS device-lifetime table, prices from the live catalogue',
     factsCheckedAgainst: 'Catalogue prices observed 15 December 2026; Google Pixel specification and update-policy pages and the GrapheneOS device-lifetime table as published on that date. No devices were benchmarked.',
     sources: [{ href: 'https://support.google.com/pixelphone/answer/7158570?hl=en-GB', label: 'Google Pixel hardware specs' }, { href: 'https://store.google.com/gb/product/pixel_10_specs?hl=en-GB', label: 'Google Pixel 10 specs' }, { href: 'https://support.google.com/pixelphone/answer/4457705?hl=en-GB', label: 'Google update policy' }, { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }],
     component: Pixel8Vs9Vs10Post
@@ -288,7 +288,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; procedure cross-checked against the official GrapheneOS installer documentation and attestation.app',
+    reviewedBy: 'Dennis Opaco; procedure cross-checked against the official GrapheneOS installer documentation and attestation.app',
     factsCheckedAgainst: 'grapheneos.org/install/web, grapheneos.org/faq, attestation.app/about and attestation.app/tutorial as published 15 December 2026',
     sources: [{ href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ (third-party preinstalled devices, supported devices)' }, { href: 'https://grapheneos.org/install/web', label: 'Official web installer: post-installation verification' }, { href: 'https://attestation.app/about', label: 'Auditor app explanation' }, { href: 'https://attestation.app/tutorial', label: 'Auditor tutorial' }],
     component: VerifyPreinstalledGrapheneOSPhonePost
@@ -301,7 +301,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 8,
-    reviewedBy: 'Graphene Security editorial; prices checked against the live catalogue on the research date',
+    reviewedBy: 'Dennis Opaco; prices checked against the live catalogue on the research date',
     factsCheckedAgainst: 'Catalogue prices and stock observed 15 December 2026; GrapheneOS device-lifetime table and Google Pixel update policy as published on that date',
     sources: [{ href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ: recommended devices and lifecycle' }, { href: 'https://support.google.com/pixelphone/answer/7158570?hl=en-GB', label: 'Google Pixel hardware specifications' }, { href: 'https://support.google.com/pixelphone/answer/4457705?hl=en-GB', label: 'Google Pixel update policy' }, { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }],
     component: BestGrapheneOSPhones2027Post
@@ -314,7 +314,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 7,
-    reviewedBy: 'Graphene Security editorial; technical claims cross-checked against grapheneos.org and source.android.com',
+    reviewedBy: 'Dennis Opaco; technical claims cross-checked against grapheneos.org and source.android.com',
     factsCheckedAgainst: 'GrapheneOS usage guide and features pages; Android Open Source Project documentation; as published 15 December 2026',
     sources: [{ href: 'https://source.android.com/docs/security/app-sandbox', label: 'AOSP: Application sandbox' }, { href: 'https://support.google.com/android/answer/9431959?hl=en-GB', label: 'Android app permissions' }, { href: 'https://grapheneos.org/features', label: 'GrapheneOS features' }, { href: 'https://grapheneos.org/usage#sandboxed-google-play-installation', label: 'GrapheneOS usage: sandboxed Google Play' }, { href: 'https://support.google.com/wallet/answer/12200245', label: 'Google Wallet support' }],
     component: GrapheneOSVsAndroidPost
@@ -327,7 +327,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; Apple claims quoted from Apple Support, GrapheneOS claims from grapheneos.org',
+    reviewedBy: 'Dennis Opaco; Apple claims quoted from Apple Support, GrapheneOS claims from grapheneos.org',
     factsCheckedAgainst: 'Apple Platform Security, App Tracking Transparency and Lockdown Mode support pages as published 15 December 2026; GrapheneOS features and usage pages',
     sources: [{ href: 'https://support.apple.com/guide/security/welcome/web', label: 'Apple Platform Security' }, { href: 'https://support.apple.com/en-gb/102420', label: 'App Tracking Transparency' }, { href: 'https://support.apple.com/en-gb/105120', label: 'Lockdown Mode' }, { href: 'https://grapheneos.org/features', label: 'GrapheneOS features' }],
     component: GrapheneOSVsIphonePrivacyPost
@@ -342,7 +342,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Graphene Security editorial; technical claims cross-checked against grapheneos.org',
+    reviewedBy: 'Dennis Opaco; technical claims cross-checked against grapheneos.org',
     factsCheckedAgainst: 'GrapheneOS documentation as published on grapheneos.org, 15 December 2026',
     sources: [
       { href: 'https://grapheneos.org/features', label: 'GrapheneOS features' },

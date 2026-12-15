@@ -192,7 +192,7 @@ const MobilePhoneSecurityMythsPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; every myth answered with a quoted primary source (NCSC, Google, WhatsApp, GrapheneOS, Android developer documentation). No breach stories or scare statistics are used."
+      reviewedBy="Dennis Opaco; every myth answered with a quoted primary source (NCSC, Google, WhatsApp, GrapheneOS, Android developer documentation). No breach stories or scare statistics are used."
       versions="NCSC device-protection and VPN guidance, Chrome Incognito help, WhatsApp UK privacy policy, GrapheneOS features, usage and FAQ, Play Integrity verdicts documentation; as published 15 December 2026. Review quarterly and after any policy change by a cited provider."
       sources={[
         { href: 'https://www.ncsc.gov.uk/collection/small-organisations-guide-to-cyber-security/protecting-your-devices', label: 'NCSC device protection guidance' },

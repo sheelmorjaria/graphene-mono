@@ -57,7 +57,9 @@ const PrivacyPhoneBuyingChecklistPost = () => (
       <ArticleLink to="/blog/best-grapheneos-phones-2027">2027 buying guide</ArticleLink> ranks the
       production models; <ArticleLink to="/blog/pixel-security-update-support-dates">Article 19</ArticleLink>{' '}
       has every end date; and <ArticleLink to="/blog/best-privacy-phones-under-400">what £400
-      buys</ArticleLink> shows the shortest window we would consider.
+      buys</ArticleLink> shows the budget range alongside the longer-window phones. The Pixel 7
+      series is the budget-friendly route, in production support with windows ending in 2027 and
+      2028; buy it as a budget option, with the date in mind, not as a five-year phone.
     </Paragraph>
 
     <SectionHeading id="verify-dont-trust" index="03">Verify the software yourself; do not take a brand&rsquo;s word for it</SectionHeading>
@@ -100,7 +102,7 @@ const PrivacyPhoneBuyingChecklistPost = () => (
     <SectionHeading id="total-cost" index="05">Compare total cost, condition and terms</SectionHeading>
     <ul className="mb-6 space-y-3">
       <Bullet><strong className="text-text-primary">Delivered cost, not list price.</strong> Add shipping. Our <ArticleLink to="/shipping">shipping page</ArticleLink> has the current rates.</Bullet>
-      <Bullet><strong className="text-text-primary">Condition grade, with criteria.</strong> Grades are set by the seller; ours are described on our <ArticleLink to="/faq">FAQ</ArticleLink>. Cosmetic grade says nothing about battery capacity; <ArticleLink to="/blog/buying-refurbished-privacy-phones">Article 20</ArticleLink> explains how to ask.</Bullet>
+      <Bullet><strong className="text-text-primary">Condition grade, with criteria.</strong> Grades are set by the seller; ours are described on our <ArticleLink to="/faq">FAQ</ArticleLink>. Cosmetic grade says nothing about battery capacity; our warranty covers a battery below 80% within twelve months (<ArticleLink to="/refunds">terms</ArticleLink>), and <ArticleLink to="/blog/buying-refurbished-privacy-phones">Article 20</ArticleLink> explains what else to ask.</Bullet>
       <Bullet><strong className="text-text-primary">Warranty, returns and support.</strong> Read the seller&rsquo;s current terms rather than a summary; ours are on our <ArticleLink to="/refunds">returns and warranty page</ArticleLink>. Your statutory rights sit alongside whatever the seller offers: for online purchases you can cancel within 14 days even if the item is not faulty, and faulty goods entitle you to a refund, repair or replacement (<SourceLink href="https://www.gov.uk/accepting-returns-and-giving-refunds">GOV.UK</SourceLink>).</Bullet>
       <Bullet><strong className="text-text-primary">Support per pound.</strong> Divide the delivered price by the years of support remaining. A cheaper handset with a year left is the most expensive phone you can buy.</Bullet>
     </ul>
@@ -170,7 +172,7 @@ const PrivacyPhoneBuyingChecklistPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; device and verification statements from the GrapheneOS FAQ, update windows from Google's policy, consumer rights summarised from GOV.UK. No scored rating is given; the worksheet is pass/fail by design."
+      reviewedBy="Dennis Opaco; device and verification statements from the GrapheneOS FAQ, update windows from Google's policy, consumer rights summarised from GOV.UK. No scored rating is given; the worksheet is pass/fail by design."
       versions="GrapheneOS FAQ and installer, Google Pixel update policy, GOV.UK returns guidance, catalogue; as published 15 December 2026. Device status reviewed monthly; terms quarterly."
       sources={[
         { href: 'https://grapheneos.org/faq', label: 'GrapheneOS recommended devices and third-party seller guidance' },

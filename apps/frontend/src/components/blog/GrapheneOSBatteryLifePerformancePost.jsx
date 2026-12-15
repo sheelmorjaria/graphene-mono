@@ -169,7 +169,7 @@ const GrapheneOSBatteryLifePerformancePost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial. No battery benchmark has been conducted by us; this article describes variables and a test design, not results. GrapheneOS statements quoted from its features and usage pages; practical guidance from Google's battery pages."
+      reviewedBy="Dennis Opaco. No battery benchmark has been conducted by us; this article describes variables and a test design, not results. GrapheneOS statements quoted from its features and usage pages; practical guidance from Google's battery pages."
       versions="GrapheneOS features and usage guide, Google Pixel battery guidance and battery usage help; as published 15 December 2026. Add measured results only after a documented in-house test."
       sources={[
         { href: 'https://grapheneos.org/features', label: 'GrapheneOS features and mitigations' },

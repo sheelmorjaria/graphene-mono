@@ -72,7 +72,9 @@ const GrapheneOSFaqForBuyersPost = () => (
       production devices; the Pixel 6a remains in production support until July 2027; the
       Pixel 6 and 6 Pro have moved to extended support; and the Pixel 11 series is listed as
       experimental. We sell Pixel 11 handsets with that status disclosed on the product page,
-      but for a mainstream recommendation we point to a production device.{' '}
+      but for a mainstream recommendation we point to a production device. The Pixel 7 series is
+      our budget-friendly range: still in production support, with windows ending October 2027
+      for the 7 and 7 Pro and May 2028 for the 7a.{' '}
       <ArticleLink to="/blog/pixel-security-update-support-dates">Article 19</ArticleLink> has the
       full table.
     </Paragraph>
@@ -222,7 +224,7 @@ const GrapheneOSFaqForBuyersPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; device status from the GrapheneOS FAQ, contactless limitation from Google's Wallet guidance and Play Integrity documentation. No anonymised support-enquiry data has been included; that remains a pending addition with customer permission."
+      reviewedBy="Dennis Opaco; device status from the GrapheneOS FAQ, contactless limitation from Google's Wallet guidance and Play Integrity documentation. No anonymised support-enquiry data has been included; that remains a pending addition with customer permission."
       versions="GrapheneOS FAQ, usage guide and installer, Google Wallet help, Play Integrity verdicts; as published 15 December 2026. Device lists and app answers reviewed monthly."
       sources={[
         { href: 'https://grapheneos.org/faq', label: 'GrapheneOS official FAQ' },

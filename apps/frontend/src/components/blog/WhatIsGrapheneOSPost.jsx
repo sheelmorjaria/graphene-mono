@@ -159,7 +159,7 @@ const WhatIsGrapheneOSPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; technical claims cross-checked against grapheneos.org"
+      reviewedBy="Dennis Opaco; technical claims cross-checked against grapheneos.org"
       versions="GrapheneOS documentation as published on grapheneos.org, 15 December 2026"
       sources={[
         { href: 'https://grapheneos.org/features', label: 'GrapheneOS features' },

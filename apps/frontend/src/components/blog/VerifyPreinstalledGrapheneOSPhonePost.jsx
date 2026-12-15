@@ -129,13 +129,17 @@ const VerifyPreinstalledGrapheneOSPhonePost = () => (
 
     <SectionHeading id="our-checklist" index="08">What we do before a phone leaves us</SectionHeading>
     <Paragraph>
-      We install GrapheneOS using the official installer, re-lock the bootloader so verified boot
-      is active, confirm the verified boot key hash and run Auditor on every handset, and ship the
-      phone in a freshly reset state. We publish our full preparation checklist on our{' '}
-      <ArticleLink to="/device-verification">device verification page</ArticleLink>. None of that
-      is a reason to skip checking yourself &mdash; the procedure exists so that you do not have
-      to take a seller&rsquo;s word for it, ours included.
+      Every handset we sell goes through the same preparation, and none of it is a reason to
+      skip checking yourself: the procedure exists so that you do not have to take a seller&rsquo;s
+      word for it, ours included. In order:
     </Paragraph>
+    <ul className="mb-6 space-y-3">
+      <Bullet>GrapheneOS is installed with the project&rsquo;s official installer, from the current signed release.</Bullet>
+      <Bullet>The bootloader is re-locked, so verified boot is active with the GrapheneOS keys and the phone will not boot modified software.</Bullet>
+      <Bullet>The verified boot key hash is confirmed against the project&rsquo;s published value for that model.</Bullet>
+      <Bullet>The Auditor app is run against every handset from a second device, confirming the OS and the locked bootloader by hardware attestation.</Bullet>
+      <Bullet>The phone is factory reset from recovery and shipped in that clean state, so no account or data of ours is ever on it.</Bullet>
+    </ul>
     <Paragraph>
       If you are still deciding whether to buy prepared or install it yourself, see{' '}
       <ArticleLink to="/blog/grapheneos-diy-vs-professional-installation">install it yourself or pay for professional setup</ArticleLink>.
@@ -149,7 +153,7 @@ const VerifyPreinstalledGrapheneOSPhonePost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; procedure cross-checked against the official GrapheneOS installer documentation and attestation.app"
+      reviewedBy="Dennis Opaco; procedure cross-checked against the official GrapheneOS installer documentation and attestation.app"
       versions="grapheneos.org/install/web, grapheneos.org/faq, attestation.app/about and attestation.app/tutorial as published 15 December 2026"
       sources={[
         { href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ (third-party preinstalled devices, supported devices)' },

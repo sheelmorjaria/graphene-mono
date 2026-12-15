@@ -128,7 +128,7 @@ const IsADegoogledPhoneRightForYouPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; claims cross-checked against the GrapheneOS features, usage and FAQ pages"
+      reviewedBy="Dennis Opaco; claims cross-checked against the GrapheneOS features, usage and FAQ pages"
       versions="GrapheneOS features, usage (sandboxed Play, Android Auto) and FAQ (cellular and network privacy); Google Wallet support page; as published 15 December 2026"
       sources={[
         { href: 'https://grapheneos.org/features', label: 'GrapheneOS features' },

@@ -180,7 +180,7 @@ const GrapheneOSVsIphonePrivacyPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Graphene Security editorial; Apple claims quoted from Apple Support, GrapheneOS claims from grapheneos.org"
+      reviewedBy="Dennis Opaco; Apple claims quoted from Apple Support, GrapheneOS claims from grapheneos.org"
       versions="Apple Platform Security, App Tracking Transparency and Lockdown Mode support pages as published 15 December 2026; GrapheneOS features and usage pages"
       sources={[
         { href: 'https://support.apple.com/guide/security/welcome/web', label: 'Apple Platform Security' },
