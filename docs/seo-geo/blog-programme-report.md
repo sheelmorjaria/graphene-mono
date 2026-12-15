@@ -1,6 +1,6 @@
 # Blog programme — delivery report (15 December 2026)
 
-Branch `feature/blog-programme`, ten commits ahead of `main` (`3228abfa`).
+Branch `feature/blog-programme`, twelve commits ahead of `main` (`3228abfa`).
 Not merged, not deployed. Source of truth: `Graphene_Security_24_Blog_Research_Briefs.md`.
 
 ## What was delivered
@@ -155,13 +155,14 @@ Applied in `fcc28d02` and `5f1411e9`.
 | Article 09 preparation process | Accurate as written | The five-step checklist is now in the article itself. |
 | `/device-verification` page | Undecided | No article links to it any more (it would 404). The integrity test's link whitelist now contains only pages that exist, so a premature link fails CI. When the page is built (GS-024 on the master-prompt list), add it back to the whitelist and link it from Article 09. |
 | `/faq`: Pixel 6 series | Remove | "What we sell" now starts at the Pixel 7 series, labelled the budget-friendly range. The flash-service paragraph still names the Pixel 6a because that service accepts a customer's own 6a. |
-| `/faq`: warranty wording | "12-month **seller** warranty" | Changed on `/faq` as instructed, and the identical phrase on `/refunds` changed too so the two pages agree (flagged to the owner). |
+| `/faq`: warranty wording | "12-month **seller** warranty" | Changed on `/faq` as instructed, and the identical phrase on `/refunds` changed too so the two pages agree. |
+| Battery warranty clause | **Remove** | The "battery defects (capacity below 80% within 12 months)" bullet is gone from `/refunds`; nothing on the site promises a capacity threshold. Articles 20 and 24 say the warranty covers hardware defects rather than capacity. |
+| Warranty coverage lists | **Align `/faq` and `/refunds`** | Both pages now list the same coverage (hardware malfunctions under normal use; component failures not caused by damage) and the same four exclusions as the Terms page: physical damage, drops or water exposure; software modifications after purchase; normal wear and tear; third-party accessories or unauthorized repairs. `/terms` wording untouched. |
 | Pixel 7 series positioning | Keep as **budget-friendly** options | Articles 02, 07, 19, 20, 23 and 24 now present the 7, 7 Pro and 7a as the budget-friendly range: same GrapheneOS installation as every other model at the lowest prices, with the Oct 2027 / May 2028 windows stated plainly. The "not a bargain" framing is gone; the series is now in the under-£400 table it was previously excluded from. GrapheneOS's advice against buying near-end-of-life devices is still quoted, as the brief requires. |
 
-A related precision fix: `/refunds` already publishes a battery warranty
-clause (below 80% within 12 months). Articles 20 and 24 now say exactly
-that, and distinguish it from the (still unpublished) per-handset capacity at
-sale.
+A related precision fix: Articles 20 and 24 state that no per-handset
+capacity is published at sale and that the warranty covers hardware defects
+rather than capacity, which is now true of every page.
 
 ## Outstanding manual actions before publication
 
@@ -175,16 +176,14 @@ sale.
    screenshots (Articles 13–16), anonymised pre-sale questions (Article 23),
    scored decision worksheet (Article 24).
 3. **Per-handset battery capacity at sale.** No measured figure is published
-   for each handset; the articles say so and cite the warranty clause instead.
-   Decide whether to adopt a measured standard before promoting Articles 20
-   and 24.
+   for each handset. Decide whether to adopt a measured standard before
+   promoting Articles 20 and 24.
 4. **Legal review of retailer wording** is still advisable for the
    consumer-rights passages in Articles 17, 18, 20 and 24 (they state only
    what GOV.UK states, but have not been reviewed by a lawyer).
 5. **`/faq` as the canonical FAQ.** The blog FAQ (Article 23) links to `/faq`
    as the store FAQ; decide whether `/faq` should absorb the buyer FAQ as the
-   brief suggests, and note `/faq` and `/refunds` list different warranty
-   coverage items (the FAQ omits the battery clause).
+   brief suggests.
 6. **`/about` and `/device-verification` pages** remain on the master-prompt
    list (GS-023/024) with no route or page; `routePolicy.js` still defines
    them.
