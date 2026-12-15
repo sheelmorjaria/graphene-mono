@@ -16,8 +16,78 @@ import WhatsappOnGrapheneOSPost from '../components/blog/WhatsappOnGrapheneOSPos
 import BestPrivacyPhonesUnder400Post from '../components/blog/BestPrivacyPhonesUnder400Post';
 import Pixel8Vs9Vs10Post from '../components/blog/Pixel8Vs9Vs10Post';
 import VerifyPreinstalledGrapheneOSPhonePost from '../components/blog/VerifyPreinstalledGrapheneOSPhonePost';
+import GrapheneOSDiyVsProfessionalInstallationPost from '../components/blog/GrapheneOSDiyVsProfessionalInstallationPost';
+import IsADegoogledPhoneRightForYouPost from '../components/blog/IsADegoogledPhoneRightForYouPost';
+import GoogleMapsOnGrapheneOSPost from '../components/blog/GoogleMapsOnGrapheneOSPost';
+import SwitchingFromIphoneToGrapheneOSPost from '../components/blog/SwitchingFromIphoneToGrapheneOSPost';
+import SwitchingFromSamsungToGrapheneOSPost from '../components/blog/SwitchingFromSamsungToGrapheneOSPost';
 
 export const blogPosts = [
+  {
+    slug: 'grapheneos-diy-vs-professional-installation',
+    title: 'Install GrapheneOS Yourself or Pay for Professional Setup?',
+    description: 'Compare free DIY GrapheneOS installation with a professional UK flashing service, including cost, compatibility, backup and verification.',
+    keywords: ['GrapheneOS installation service UK', 'install GrapheneOS yourself', 'GrapheneOS flashing service', 'DIY vs professional GrapheneOS'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; installer facts from grapheneos.org, service terms from the live flashing-service page',
+    factsCheckedAgainst: 'grapheneos.org/install/web and /install/cli, GrapheneOS FAQ, and graphene-security.com/flash-service as published 15 December 2026',
+    sources: [{ href: 'https://grapheneos.org/install/web', label: 'Official web installer' }, { href: 'https://grapheneos.org/install/cli', label: 'Official CLI installer' }, { href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ' }, { href: 'https://graphene-security.com/flash-service', label: 'Graphene Security flashing service' }, { href: 'https://www.gov.uk/accepting-returns-and-giving-refunds', label: 'GOV.UK: accepting returns and giving refunds' }],
+    component: GrapheneOSDiyVsProfessionalInstallationPost
+  },
+  {
+    slug: 'is-a-degoogled-phone-right-for-you',
+    title: 'Is a De-Googled Phone Right for You? Benefits and Trade-Offs',
+    description: 'Discover what a de-Googled phone means, how it affects everyday apps and whether switching to GrapheneOS is right for you.',
+    keywords: ['degoogled phone UK', 'phone without Google', 'alternatives to Google Android', 'de-Googled Android'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; claims cross-checked against the GrapheneOS features, usage and FAQ pages',
+    factsCheckedAgainst: 'GrapheneOS features, usage (sandboxed Play, Android Auto) and FAQ (cellular and network privacy); Google Wallet support page; as published 15 December 2026',
+    sources: [{ href: 'https://grapheneos.org/features', label: 'GrapheneOS features' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage and optional Play' }, { href: 'https://grapheneos.org/faq#cellular-network-privacy', label: 'GrapheneOS FAQ on cellular and network privacy' }, { href: 'https://support.google.com/wallet/answer/12200245', label: 'Google Wallet documentation' }],
+    component: IsADegoogledPhoneRightForYouPost
+  },
+  {
+    slug: 'google-maps-on-grapheneos',
+    title: 'Can You Use Google Maps on GrapheneOS? Navigation Explained',
+    description: 'Learn how Google Maps and offline navigation work on GrapheneOS, plus privacy settings and Android Auto considerations.',
+    keywords: ['Google Maps GrapheneOS', 'GrapheneOS navigation', 'offline maps', 'Android Auto GrapheneOS'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 4,
+    reviewedBy: 'Graphene Security editorial; Android Auto and permission facts from grapheneos.org; Maps features from Google support pages. Not tested by us.',
+    factsCheckedAgainst: 'GrapheneOS usage page, Google Maps offline/privacy/Timeline support pages, Android permissions documentation; as published 15 December 2026',
+    sources: [{ href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage: sandboxed Play, location and Android Auto' }, { href: 'https://support.google.com/maps/answer/6291838/', label: 'Google offline maps' }, { href: 'https://support.google.com/maps/answer/10400210?hl=en-GB', label: 'Google Maps privacy controls' }, { href: 'https://support.google.com/maps/answer/6258979', label: 'Google Maps Timeline' }],
+    component: GoogleMapsOnGrapheneOSPost
+  },
+  {
+    slug: 'switching-from-iphone-to-grapheneos',
+    title: 'Switching from iPhone to GrapheneOS: UK Migration Checklist',
+    description: 'A practical checklist for switching from iPhone to GrapheneOS, covering data, contacts, WhatsApp, banking, iMessage and account access.',
+    keywords: ['switch from iPhone to GrapheneOS', 'iPhone to GrapheneOS migration', 'transfer iPhone contacts', 'iPhone to Pixel switch'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 8,
+    reviewedBy: 'Graphene Security editorial; Apple and Google procedures quoted from their support pages; GrapheneOS steps from the official installer documentation',
+    factsCheckedAgainst: 'Apple Support (iMessage deregistration, iCloud Photos transfer), Android Help (iPhone-to-Android transfer, WhatsApp transfer), grapheneos.org/install/web; as published 15 December 2026. No migration was performed by us.',
+    sources: [{ href: 'https://support.apple.com/en-gb/102455', label: 'Apple: deregister iMessage' }, { href: 'https://support.apple.com/en-gb/118257', label: 'Apple: transfer a copy of your iCloud Photos' }, { href: 'https://support.google.com/android/answer/13626960', label: 'Google: copy apps and data from an iPhone' }, { href: 'https://support.google.com/android/answer/14669513', label: 'Google: transfer WhatsApp data to a new Android' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage guide' }],
+    component: SwitchingFromIphoneToGrapheneOSPost
+  },
+  {
+    slug: 'switching-from-samsung-to-grapheneos',
+    title: 'Switching from Samsung to GrapheneOS: A Step-by-Step Checklist',
+    description: 'Learn how to move from a Samsung Galaxy phone to GrapheneOS, including files, contacts, apps, banking and Samsung-specific features.',
+    keywords: ['Samsung to GrapheneOS', 'switch Samsung to Pixel', 'GrapheneOS Samsung compatibility', 'Galaxy to Pixel migration'],
+    datePublished: '2026-12-15',
+    dateModified: '2026-12-15',
+    readingTime: 6,
+    reviewedBy: 'Graphene Security editorial; Samsung and Google transfer guidance quoted from their support pages; GrapheneOS device support from the FAQ',
+    factsCheckedAgainst: 'Samsung UK Smart Switch guidance, Android Help transfer guidance, grapheneos.org/faq and usage; as published 15 December 2026. No migration was performed by us.',
+    sources: [{ href: 'https://www.samsung.com/uk/support/mobile-devices/how-do-i-switch-my-android-device/', label: 'Samsung Smart Switch guidance' }, { href: 'https://support.google.com/android/answer/13761358?hl=en-GB', label: 'Android transfer guidance' }, { href: 'https://grapheneos.org/faq', label: 'GrapheneOS supported devices' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage' }],
+    component: SwitchingFromSamsungToGrapheneOSPost
+  },
   {
     slug: 'grapheneos-uk-banking-apps',
     title: 'Do UK Banking Apps Work on GrapheneOS? Compatibility Guide',
