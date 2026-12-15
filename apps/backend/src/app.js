@@ -27,6 +27,7 @@ import supportRoutes from './routes/support.js';
 import healthRoutes from './routes/health.js';
 import internalOrderRoutes from './routes/internalOrderRoutes.js';
 import sitemapRoutes from './routes/sitemap.js';
+import feedRoutes from './routes/feeds.js';
 import webhookRoutes from './routes/webhook.js';
 
 // Import middleware
@@ -222,6 +223,8 @@ app.use('/api/health', healthRoutes);
 app.use('/api/internal/orders', internalOrderRoutes);
 app.use('/api/webhook', webhookRoutes);
 app.use('/api', sitemapRoutes);
+// Google Merchant Center scheduled feed (read-only, public)
+app.use('/api/feeds', feedRoutes);
 
 // Root endpoint
 app.get('/', (req, res) => {
