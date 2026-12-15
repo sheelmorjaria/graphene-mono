@@ -23,7 +23,7 @@ const structuredFaqs = [
   },
   {
     question: 'Which devices do you sell?',
-    answer: 'We sell Google Pixel phones with GrapheneOS pre-installed, including the Pixel 6a through Pixel 11 series, Pixel Fold, and the Pixel 9/10/11 Pro Fold, in a range of conditions, colours, and storage options (128GB to 1TB). All prices are in GBP.'
+    answer: 'We sell Google Pixel phones with GrapheneOS pre-installed, including the Pixel 7 series through Pixel 11 series, Pixel Fold, and the Pixel 9/10/11 Pro Fold, in a range of conditions, colours, and storage options (128GB to 1TB). All prices are in GBP.'
   },
   {
     question: 'Do I need an account to buy a phone?',
@@ -115,8 +115,7 @@ const FAQPage = () => {
                 <li>Google Pixel 9 Pro Fold (256GB and 512GB)</li>
                 <li>Google Pixel Fold (original, 256GB and 512GB)</li>
                 <li>Google Pixel 8 Series (Pixel 8, 8 Pro, 8a)</li>
-                <li>Google Pixel 7 Series (Pixel 7, 7 Pro, 7a)</li>
-                <li>Google Pixel 6 Series (Pixel 6, 6 Pro, 6a — refurbished)</li>
+                <li>Google Pixel 7 Series (Pixel 7, 7 Pro, 7a — our budget-friendly range)</li>
               </ul>
               <p className="text-text-muted">
                 All devices are sourced from reputable suppliers and thoroughly tested before sale.
@@ -341,7 +340,7 @@ const FAQPage = () => {
           a: (
             <div className="space-y-3 text-text-secondary">
               <p>
-                All devices come with a <strong className="text-matrix-400">12-month manufacturer warranty</strong> covering:
+                All devices come with a <strong className="text-matrix-400">12-month seller warranty</strong> covering:
               </p>
               <ul className="list-disc list-inside space-y-1 ml-4">
                 <li>Hardware malfunctions under normal use</li>

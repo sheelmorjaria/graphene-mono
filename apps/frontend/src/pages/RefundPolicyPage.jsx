@@ -114,7 +114,7 @@ const RefundPolicyPage = () => {
       icon: '🛡',
       content: (
         <div className="space-y-4 text-text-secondary">
-          <p>All devices come with a <strong className="text-matrix-400">12-month manufacturer warranty</strong> covering hardware defects.</p>
+          <p>All devices come with a <strong className="text-matrix-400">12-month seller warranty</strong> covering hardware defects.</p>
           <p><strong className="text-cyan-400">Warranty Covers:</strong></p>
           <ul className="list-disc list-inside space-y-1 ml-4">
             <li>Hardware malfunctions under normal use</li>
