@@ -150,6 +150,17 @@ const Pixel8Vs9Vs10Post = () => (
       a-series models, see <ArticleLink to="/blog/best-grapheneos-phones-2027">the 2027 buying guide</ArticleLink>.
     </Paragraph>
 
+    <SubHeading id="battery-generation">One difference inside the case: the battery&rsquo;s design life</SubHeading>
+    <Paragraph>
+      Google publishes a design target for each battery: the Pixel 8 and 8 Pro, like every Pixel
+      from the 3 to the 8 Pro and the original Fold, are designed to keep at least 80% of their
+      initial capacity for about 800 charge cycles; the Pixel 8a onward are designed for about
+      1,000 cycles, after which Google recommends replacement
+      (<SourceLink href="https://support.google.com/pixelphone/answer/15738128?hl=en">Google: battery capacity and health</SourceLink>).
+      On a refurbished handset that has already lived part of its life, the 8 and 8 Pro start
+      with both a shorter runway and a year less support, which is one more reason the 8a at
+      £10 more than the 8 is often the better buy, and the 9 or 10 the better one still.
+    </Paragraph>
     <SectionHeading id="recommendations" index="07">Which one, for whom</SectionHeading>
     <ul className="mb-6 space-y-3">
       <Bullet><strong className="text-text-primary">Lowest price, comfortable with 2030:</strong> Pixel 8. The same GrapheneOS security as the others, with under four years of updates left.</Bullet>
@@ -178,7 +189,7 @@ const Pixel8Vs9Vs10Post = () => (
       sources={[
         { href: 'https://support.google.com/pixelphone/answer/7158570?hl=en-GB', label: 'Google Pixel hardware specs' },
         { href: 'https://store.google.com/gb/product/pixel_10_specs?hl=en-GB', label: 'Google Pixel 10 specs' },
-        { href: 'https://support.google.com/pixelphone/answer/4457705?hl=en-GB', label: 'Google update policy' },
+        { href: 'https://support.google.com/pixelphone/answer/4457705?hl=en-GB', label: 'Google update policy' }, { href: 'https://support.google.com/pixelphone/answer/15738128?hl=en', label: 'Google Pixel battery capacity and health' },
         { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }
       ]}
     />

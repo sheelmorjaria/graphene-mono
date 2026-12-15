@@ -37,6 +37,17 @@ const GrapheneOSVsIphonePrivacyPost = () => (
       which attack you have in mind, and would be out of date the next time either project
       shipped a patch.
     </Paragraph>
+    <SubHeading id="independent-verification">One difference worth weighing: independent verification</SubHeading>
+    <Paragraph>
+      GrapheneOS is unusual in letting any owner check the running operating system against the
+      project&rsquo;s signed releases with a second Android device, using the Auditor app and
+      hardware-backed attestation (<SourceLink href="https://attestation.app/about">attestation.app</SourceLink>).
+      That matters if &ldquo;can I verify it myself, without trusting the seller or the vendor&rdquo;
+      is part of what you want from a phone: on a GrapheneOS handset it is a five-minute
+      procedure, and <ArticleLink to="/blog/verify-preinstalled-grapheneos-phone">our verification
+      guide</ArticleLink> walks through it. It does not make the phone better defended; it makes
+      the defence checkable, which is a different and underrated property.
+    </Paragraph>
 
     <SectionHeading id="privacy-controls" index="02">Privacy controls: what each one actually does</SectionHeading>
     <SubHeading id="att">Apple&rsquo;s App Tracking Transparency</SubHeading>
@@ -61,6 +72,15 @@ const GrapheneOSVsIphonePrivacyPost = () => (
       (<SourceLink href="https://grapheneos.org/usage#network-and-sensors-toggle">usage: Network and Sensors toggles</SourceLink>).
       These are different tools solving overlapping problems, and which matters more to you
       depends on whether your concern is profiling across companies or the reach of any single app.
+    </Paragraph>
+    <SubHeading id="what-neither-covers">What neither approach covers</SubHeading>
+    <Paragraph>
+      Both models share a boundary that no permission setting crosses: anything you type into an
+      app, any account you sign in to, and anything you upload is held by that service under its
+      own policy. ATT governs cross-company tracking; the GrapheneOS toggles govern what an app
+      can reach on the phone by itself. Neither decides what an app&rsquo;s operator does with the
+      data you hand it deliberately. That is why the realistic comparison is about defaults and
+      reach, not about which phone makes an app trustworthy.
     </Paragraph>
 
     <SectionHeading id="lockdown-mode" index="03">Lockdown Mode is not the same thing as hardening by default</SectionHeading>
@@ -139,6 +159,15 @@ const GrapheneOSVsIphonePrivacyPost = () => (
       <Bullet>Do you have a specific, credible threat against you? If so, get professional advice rather than following a checklist.</Bullet>
     </ul>
     <Paragraph>
+      If the list feels long, reduce it to three questions. First, does anything you do every day
+      require a Google-certified device or an Apple-only service? If yes, you have your answer
+      for now. Second, do your banking, messaging and navigation apps work on GrapheneOS, tested
+      on the handset you would keep? If not, pause and ask the provider rather than working
+      around it. Third, are you willing to lose tap-to-pay and some convenience for finer
+      control? If the first two are clear and the third is yes, the migration guide below is the
+      next read.
+    </Paragraph>
+    <Paragraph>
       If you decide GrapheneOS is for you, our guide to{' '}
       <ArticleLink to="/blog/switching-from-iphone-to-grapheneos">switching from iPhone to GrapheneOS</ArticleLink>{' '}
       walks through the migration. For the Android-versus-GrapheneOS comparison specifically, see{' '}
@@ -157,7 +186,8 @@ const GrapheneOSVsIphonePrivacyPost = () => (
         { href: 'https://support.apple.com/guide/security/welcome/web', label: 'Apple Platform Security' },
         { href: 'https://support.apple.com/en-gb/102420', label: 'App Tracking Transparency' },
         { href: 'https://support.apple.com/en-gb/105120', label: 'Lockdown Mode' },
-        { href: 'https://grapheneos.org/features', label: 'GrapheneOS features' }
+        { href: 'https://grapheneos.org/features', label: 'GrapheneOS features' },
+        { href: 'https://attestation.app/about', label: 'Auditor app and hardware attestation' }
       ]}
     />
   </article>

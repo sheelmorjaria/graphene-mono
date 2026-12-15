@@ -78,6 +78,18 @@ const GrapheneOSVsAndroidPost = () => (
       using Google services entirely, the answer is simply not to install them, and to find
       alternatives for the apps that need them.
     </Paragraph>
+    <SubHeading id="where-play-lives">Where you put Play services matters</SubHeading>
+    <Paragraph>
+      Because sandboxed Play is an ordinary app, it is installed per profile, and that is a
+      design decision rather than a detail. Install it in your main profile and every app there
+      can use it. Install it only in a secondary{' '}
+      <ArticleLink to="/blog/grapheneos-user-profiles">user profile</ArticleLink> and the rest of
+      the phone stays clear of Google entirely, with its own apps, its own Google account if you
+      sign in, and its own lock. A common arrangement for people who want Google out of their
+      main space is the second: keep the owner profile free of Play and put the few apps that
+      need it elsewhere, ending that profile&rsquo;s session when it is not in use. It is the single
+      choice that most changes what &ldquo;de-Googled&rdquo; means in practice on a GrapheneOS phone.
+    </Paragraph>
 
     <SectionHeading id="side-by-side" index="04">Side by side</SectionHeading>
     <ComparisonTable

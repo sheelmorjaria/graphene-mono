@@ -81,6 +81,19 @@ const GrapheneOSAppPermissionsPost = () => (
       Whether a particular app behaves well with that is something to test on its current
       version; the feature is designed to be compatible, but app behaviour varies.
     </Paragraph>
+    <SubHeading id="scopes-or-profile">Scopes or a separate profile?</SubHeading>
+    <Paragraph>
+      Both limit what an app can see, and they suit different situations. Scopes are the lighter
+      tool: the app stays in your main profile, keeps working alongside your other apps, and
+      simply sees a curated subset of your files or contacts. That is right for a messaging app
+      you use daily, where you want it to find the handful of people you actually message. A
+      separate <ArticleLink to="/blog/grapheneos-user-profiles">user profile</ArticleLink> is the
+      heavier tool: the app gets its own space, its own data and its own encryption keys, and
+      cannot see anything in your main profile at all. That is right for an app you do not
+      trust, or for a set of Google-dependent apps you want kept away from the rest of your
+      life. If you find yourself denying an app most of what it asks for, the profile is usually
+      the better answer; if you are denying one thing, the scope is.
+    </Paragraph>
 
     <SectionHeading id="practical-table" index="05">What to grant, app by app</SectionHeading>
     <ComparisonTable
@@ -114,6 +127,18 @@ const GrapheneOSAppPermissionsPost = () => (
       <li>Do not grant a permission because an app nags. Decide based on what the app is for.</li>
       <li>Do not assume a permission you granted once is still needed.</li>
     </WarningCallout>
+    <SubHeading id="network-as-firewall">The Network toggle as a firewall</SubHeading>
+    <Paragraph>
+      Denying Network is the most consequential change you can make to an app, and the safest to
+      try. GrapheneOS does not kill the app or throw errors; it pretends the network is down, so
+      a well-written app shows an offline state and carries on with what it can do locally, and
+      scheduled network jobs simply do not run. The FAQ notes a side benefit: an app that cannot
+      reach the internet stops &ldquo;trying to access the internet and draining battery&rdquo;
+      (<SourceLink href="https://grapheneos.org/faq">GrapheneOS FAQ</SourceLink>). The usage
+      guide&rsquo;s approach is to deny it on the install screen, before the app first runs, and see
+      what you miss. Most offline-first apps miss nothing; most social and shopping apps miss
+      everything, which is the point.
+    </Paragraph>
 
     <SectionHeading id="what-permissions-dont-cover" index="07">What permissions do not cover</SectionHeading>
     <Paragraph>

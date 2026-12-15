@@ -160,6 +160,18 @@ const GrapheneOSUkBankingAppsPost = () => (
       your existing phone for that one app while using the GrapheneOS phone for everything else.
       Ask your bank directly, too &mdash; they would rather hear from a customer than lose one.
     </Paragraph>
+    <SubHeading id="if-your-bank-is-not-listed">If your bank is not on the list, or the list disagrees with your phone</SubHeading>
+    <Paragraph>
+      Treat a missing entry as unknown, not as a failure. Lists lag apps: a bank ships an update
+      that drops a Play Integrity check, or adds one, and every table is wrong until someone
+      reports it. The only reliable test is on your own handset, with your own account, on the
+      current app version. Test the full flow, not the login screen: sign in, check the balance,
+      set up a payee you control, send a small payment, confirm the push notification arrives.
+      If it fails, note three things before you conclude anything: whether sandboxed Play is
+      installed in the same profile, whether the app is in the owner profile, and the exact
+      message the app shows. That record tells you, and the community list, more than any table
+      can, and it is the record a bank&rsquo;s support team will ask for.
+    </Paragraph>
 
     <SectionHeading id="what-we-do-and-dont-do" index="06">What we will and will not do</SectionHeading>
     <Paragraph>

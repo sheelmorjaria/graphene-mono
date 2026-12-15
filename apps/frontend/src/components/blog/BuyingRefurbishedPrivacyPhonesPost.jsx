@@ -24,7 +24,7 @@ const BuyingRefurbishedPrivacyPhonesPost = () => (
       &ldquo;refurbished&rdquo; may have had a screen replaced, a battery fitted, or nothing more
       than a wipe and a test; a &ldquo;used&rdquo; phone may be indistinguishable from a
       &ldquo;refurbished&rdquo; one. What matters is that the seller tells you what was done, and
-      that the grade means something specific. Retail grades are not universal, so never compare a
+      that the grade means something specific. Retail grades are not universal: never compare a
       &ldquo;good&rdquo; from one seller with a &ldquo;good&rdquo; from another.
     </Paragraph>
     <Paragraph>
@@ -49,20 +49,17 @@ const BuyingRefurbishedPrivacyPhonesPost = () => (
         ['Exact model and variant', 'Support dates differ within a generation (a, Pro, Pro XL and Fold are all different), and so are parts and values', 'Compare Settings > About phone > Model with the listing. Check storage and colour too'],
         ['Carrier lock', 'GrapheneOS warns that devices sold in partnership with specific carriers may be locked by the carrier, which prevents installing the OS. Mostly a US issue, but ask', 'Ask the seller to confirm the handset is not a carrier-locked variant. On a preinstalled phone, confirm the bootloader is re-locked (see Article 09)'],
         ['Lawful sourcing and blacklist status', 'A phone reported lost, stolen or with unpaid finance can be blocked on every UK network, sometimes months after you buy it', 'Ask how devices are sourced and whether an IMEI status check was done. Run your own check before you rely on the handset'],
-        ['Screen, buttons, cameras, speakers, microphone, charging, connectivity, storage', 'Grade descriptions do not test function; a handset can be cosmetically perfect and still have a dead microphone or a flaky charging port', 'Make a call, record a video with sound, test every camera, plug in a cable, join Wi-Fi, check Bluetooth, confirm the reported storage matches the listing'],
+        ['Screen, buttons, cameras, speakers, microphone, charging, connectivity, storage', 'A handset can be cosmetically perfect and still have a dead microphone or a flaky charging port', 'Make a call, record a video with sound, test every camera, plug in a cable, join Wi-Fi, check Bluetooth, confirm the storage matches the listing'],
         ['Battery', 'Capacity is not cosmetic grade. A like-new handset can have a worn battery', 'See the next section. Ask the seller how battery condition was measured on that model'],
         ['Genuine installation', 'A preinstalled phone can carry modified software. Only you can verify it', 'Follow Article 09: check the verified boot key hash, set up attestation with the Auditor app, and factory reset from recovery before first use, as the GrapheneOS project recommends'],
         ['Receipt, warranty provider, returns', 'Your rights depend on who sold it to you and what they put in writing', 'Receipt in the legal entity&rsquo;s name; warranty provider named; returns terms in writing. Statutory rights sit alongside, not beneath, the seller&rsquo;s policy']
       ]}
     />
     <Paragraph>
-      On the last-but-one row, it is worth quoting the project directly. The GrapheneOS FAQ
-      says: &ldquo;We are currently not affiliated with or endorse any company selling devices with
-      GrapheneOS&rdquo;, and that its official recommendation is to buy a supported device and install
-      it yourself. It also lists what to do if you buy preinstalled: make sure it is not near
-      end of life, verify it is running genuine GrapheneOS by checking the verified boot key
-      hash, factory reset from recovery before first use so that it has not been tampered with,
-      and set up attestation via the Auditor app
+      On the last-but-one row, the project&rsquo;s own FAQ says it is &ldquo;not affiliated with or endorse
+      any company selling devices with GrapheneOS&rdquo; and recommends installing it yourself; for
+      preinstalled phones it lists: make sure it is not near end of life, verify the verified
+      boot key hash, factory reset from recovery before first use, and set up Auditor attestation
       (<SourceLink href="https://grapheneos.org/faq#preinstalled-devices">GrapheneOS FAQ: preinstalled devices</SourceLink>).
       We agree with all of it, and{' '}
       <ArticleLink to="/blog/verify-preinstalled-grapheneos-phone">our verification guide</ArticleLink>{' '}
@@ -71,9 +68,9 @@ const BuyingRefurbishedPrivacyPhonesPost = () => (
 
     <SectionHeading id="battery" index="03">Battery health: capacity is not cosmetic grade</SectionHeading>
     <Paragraph>
-      Google&rsquo;s own guidance is the best starting point, because it is the manufacturer stating
-      what its batteries are designed to do. Provided you charge as Google advises, a Pixel
-      battery is &ldquo;designed to keep at least 80% of its initial capacity&rdquo; up to a certain
+      Google&rsquo;s own guidance states what its batteries are designed to do. Provided you charge
+      as Google advises, a Pixel battery is &ldquo;designed to keep at least 80% of its initial
+      capacity&rdquo; up to a certain
       number of charge cycles: about 800 cycles for the Pixel 3 through 8 Pro and the original
       Fold, and about 1,000 cycles for the Pixel 8a onwards. Beyond that, Google recommends
       replacement. It also notes that all batteries are consumable components and are not meant
@@ -107,8 +104,8 @@ const BuyingRefurbishedPrivacyPhonesPost = () => (
       device repair, disassembly or damage&rdquo;
       (<SourceLink href="https://support.google.com/pixelphone/answer/7158570?hl=en-GB">Google: Pixel technical specifications</SourceLink>).
       Any repair, including a screen or battery replacement, can affect it. Do not assume a used
-      or refurbished handset retains the ingress protection it had when new, and treat any seller
-      who promises that it does with the scepticism the manufacturer&rsquo;s own wording invites.
+      or refurbished handset retains the ingress protection it had when new, whatever the seller
+      promises.
     </Paragraph>
 
     <SectionHeading id="paperwork" index="05">Receipt, warranty, returns and your statutory rights</SectionHeading>
@@ -118,14 +115,14 @@ const BuyingRefurbishedPrivacyPhonesPost = () => (
     <ul className="mb-6 space-y-3">
       <Bullet><strong className="text-text-primary">The receipt</strong> names the seller. On a refurbished phone sold by a third party, the warranty you have is the seller&rsquo;s, because the manufacturer&rsquo;s warranty generally does not extend to later owners. Ask who provides the warranty and get it in writing.</Bullet>
       <Bullet><strong className="text-text-primary">The seller&rsquo;s policy</strong> is whatever the seller publishes. Our current returns and warranty terms are on our <ArticleLink to="/refunds">returns and warranty page</ArticleLink> and <ArticleLink to="/shipping">shipping page</ArticleLink>; read them rather than relying on a summary here, because terms change and a blog article is not the contract.</Bullet>
-      <Bullet><strong className="text-text-primary">Your statutory rights</strong> exist regardless of the seller&rsquo;s policy. GOV.UK sets them out: for online orders you have the right to cancel within 14 days of receiving the item even if it is not faulty, with a refund within 14 days of the seller getting it back, including the cost of standard delivery; and if an item is faulty, not as described, or does not do what it is supposed to, you are entitled to a refund, repair or replacement (<SourceLink href="https://www.gov.uk/accepting-returns-and-giving-refunds">GOV.UK: returns and refunds</SourceLink>). A seller can offer more than this. It cannot offer less.</Bullet>
+      <Bullet><strong className="text-text-primary">Your statutory rights</strong> exist regardless of the seller&rsquo;s policy. For online orders you can cancel within 14 days of receiving the item even if it is not faulty, with a refund within 14 days of the seller getting it back including standard delivery; faulty or misdescribed goods entitle you to a refund, repair or replacement (<SourceLink href="https://www.gov.uk/accepting-returns-and-giving-refunds">GOV.UK: returns and refunds</SourceLink>). A seller can offer more than this; it cannot offer less.</Bullet>
     </ul>
 
     <SectionHeading id="two-models" index="06">Two models compared on what you actually get</SectionHeading>
     <Paragraph>
-      Prices are our live 128GB catalogue prices on the research date, plus UK Royal Mail
+      Prices are our live 128GB catalogue prices on the research date plus UK Royal Mail
       Special Delivery at the rate shown on our shipping page that day. &ldquo;Delivered&rdquo; means
-      the handset plus that delivery charge; it is not a quote.
+      the handset plus that charge; it is not a quote.
     </Paragraph>
     <ComparisonTable
       caption="Pixel 8 and Pixel 9 refurbished, 128GB, compared on delivered price and remaining support on 15 December 2026"
@@ -142,10 +139,9 @@ const BuyingRefurbishedPrivacyPhonesPost = () => (
     />
     <Paragraph>
       Read the last row carefully rather than the first. The Pixel 8 is cheaper to buy and
-      marginally cheaper per supported year; the Pixel 9 carries a longer window and, as a
-      newer handset, is likely to have had less use before it reached the shelf. Neither is a
-      wrong answer, and the difference is small enough that condition and battery should decide
-      it. What is a wrong answer is stepping down to something past or near its support end
+      marginally cheaper per supported year; the Pixel 9 carries a longer window and, as a newer
+      handset, is likely to have had less use. Neither is a wrong answer; condition and battery
+      should decide it. What is a wrong answer is stepping down to something near its support end
       because it is cheaper still. Our catalogue includes Pixel 7-series handsets for buyers with
       a specific short-term need; their support ends in 2027 and 2028, and the GrapheneOS
       project&rsquo;s own advice is not to buy a near-end-of-life device. We publish the end date on

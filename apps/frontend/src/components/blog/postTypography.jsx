@@ -175,7 +175,7 @@ export const BlogPostCTA = ({
   primaryLabel = 'Secure Your Phone Today',
   secondaryLabel = 'Learn About Our Flash Service'
 }) => (
-  <div className="flex flex-col sm:flex-row gap-4 p-6 rounded-lg border border-cyan-400/20 bg-gradient-to-br from-cyan-400/5 to-matrix-400/5">
+  <div data-testid="blog-post-cta" className="flex flex-col sm:flex-row gap-4 p-6 rounded-lg border border-cyan-400/20 bg-gradient-to-br from-cyan-400/5 to-matrix-400/5">
     <Link
       to="/products"
       className="inline-flex items-center justify-center px-6 py-3 rounded-md bg-gradient-to-r from-cyan-400 to-matrix-400 text-text-on-accent font-heading font-semibold text-sm uppercase tracking-wider hover:shadow-glow-cyan transition-all duration-200"

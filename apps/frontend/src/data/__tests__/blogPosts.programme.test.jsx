@@ -40,6 +40,16 @@ const BRIEF_SLUGS = [
 // The two posts that existed before the programme — URLs must be kept.
 const PRE_EXISTING = ['duress-pin-grapheneos', 'why-choose-grapheneos'];
 
+// The brief file itself is the source of truth for slugs AND length ranges.
+// "**Proposed slug:** /blog/<slug>" and "**Length:** 1,100–1,500 words" each
+// appear once per article in the same order, so the two lists zip together.
+const TEST_DIR = dirname(fileURLToPath(import.meta.url)); // apps/frontend/src/data/__tests__
+const BRIEF = readFileSync(join(TEST_DIR, '..', '..', '..', '..', '..', 'Graphene_Security_24_Blog_Research_Briefs.md'), 'utf8');
+const PROPOSED_SLUGS = [...BRIEF.matchAll(/\*\*Proposed slug:\*\* (\/blog\/[a-z0-9-]+)/g)].map((m) => m[1].replace('/blog/', ''));
+const briefNumber = (x) => Number(x.replace(/,/g, ''));
+const BRIEF_LENGTHS = [...BRIEF.matchAll(/\*\*Length:\*\* ([\d,]+)\s*[–-]\s*([\d,]+) words/g)].map((m) => [briefNumber(m[1]), briefNumber(m[2])]);
+const WORD_RANGES = Object.fromEntries(PROPOSED_SLUGS.map((slug, i) => [slug, BRIEF_LENGTHS[i]]));
+
 const renderPost = (post) => {
   const Body = post.component;
   return render(
@@ -48,8 +58,6 @@ const renderPost = (post) => {
     </article>
   );
 };
-
-const textOf = (post) => { const { container } = renderPost(post); return container.textContent; };
 
 describe('blogPosts registry — programme integrity', () => {
   it('publishes all 24 briefs plus the 2 pre-existing posts, with unique slugs', () => {
@@ -128,6 +136,16 @@ describe('each article renders with disclosure, provenance and no forbidden clai
       // at least one H2, an H1 is supplied by the page (not the body)
       expect(container.querySelectorAll('h2').length).toBeGreaterThanOrEqual(3);
       expect(container.querySelector('h1')).toBeNull();
+      // body length within the brief's range. Measured on the rendered body:
+      // the article element minus the fact-file (byline metadata) and the CTA
+      // block. A file-based count undercounts (short words, table tokens) and
+      // let several articles ship short; this is the reproducible measure.
+      const body = container.querySelector('[data-testid="blog-post-content"]').cloneNode(true);
+      body.querySelectorAll('[data-testid="fact-file"], [data-testid="blog-post-cta"]').forEach((n) => n.remove());
+      const bodyWords = body.textContent.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean).length;
+      const [minWords, maxWords] = WORD_RANGES[post.slug];
+      expect(bodyWords, `${post.slug}: ${bodyWords} words, brief asks ${minWords}–${maxWords}`).toBeGreaterThanOrEqual(minWords);
+      expect(bodyWords, `${post.slug}: ${bodyWords} words, brief asks ${minWords}–${maxWords}`).toBeLessThanOrEqual(maxWords);
       // forbidden absolute claims
       for (const re of FORBIDDEN) expect(text, `${post.slug} matches ${re}`).not.toMatch(re);
       // no fabricated hands-on testing / reviews
@@ -154,10 +172,16 @@ describe('each article renders with disclosure, provenance and no forbidden clai
 describe('brief files are read as the source of truth', () => {
   it('every proposed slug in the brief is represented exactly', () => {
     // Guards against typos if the brief is edited later.
-    const TEST_DIR = dirname(fileURLToPath(import.meta.url)); // apps/frontend/src/data/__tests__
-    const brief = readFileSync(join(TEST_DIR, '..', '..', '..', '..', '..', 'Graphene_Security_24_Blog_Research_Briefs.md'), 'utf8');
-    const proposed = [...brief.matchAll(/\*\*Proposed slug:\*\* (\/blog\/[a-z0-9-]+)/g)].map((m) => m[1].replace('/blog/', ''));
-    expect(proposed).toHaveLength(24);
-    for (const s of proposed) expect(BRIEF_SLUGS).toContain(s);
+    expect(PROPOSED_SLUGS).toHaveLength(24);
+    for (const s of PROPOSED_SLUGS) expect(BRIEF_SLUGS).toContain(s);
+  });
+
+  it("each article's length range is read from its brief entry", () => {
+    expect(Object.keys(WORD_RANGES)).toHaveLength(24);
+    for (const s of PROPOSED_SLUGS) {
+      const [min, max] = WORD_RANGES[s];
+      expect(min, s).toBeGreaterThan(0);
+      expect(max, s).toBeGreaterThanOrEqual(min);
+    }
   });
 });

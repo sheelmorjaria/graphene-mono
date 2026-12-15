@@ -89,6 +89,17 @@ const VerifyPreinstalledGrapheneOSPhonePost = () => (
       it cannot tell you whether an app you install later is safe, or whether the account you
       sign into has already been compromised.
     </Paragraph>
+    <SubHeading id="periodic-attestation">Verification is a point in time; make it periodic if it matters</SubHeading>
+    <Paragraph>
+      An Auditor check proves the state of the phone at the moment you run it. Updates change
+      the OS build, and a check you ran on the day the phone arrived says nothing about the
+      state it is in six months later. Auditor can schedule periodic attestations, and the
+      project&rsquo;s optional remote attestation service lets a second device keep checking a
+      phone on a schedule and notify you if a check fails (<SourceLink href="https://attestation.app/about">attestation.app</SourceLink>).
+      For most people a manual check after each monthly update is plenty. For a handset used
+      for work, or one you are responsible for on someone else&rsquo;s behalf, the scheduled version
+      is worth setting up on the day it arrives, while the second device is still in your hand.
+    </Paragraph>
 
     <SectionHeading id="step-5-factory-reset" index="06">Step 5: perform a factory reset before adding your data</SectionHeading>
     <Paragraph>

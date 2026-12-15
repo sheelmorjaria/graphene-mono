@@ -96,6 +96,31 @@ const MobilePrivacyForBusinessProfessionalsPost = () => (
       suspicious message takes seconds; a successful sign-in phishing can take weeks to undo.
     </Paragraph>
 
+    <SubHeading id="least-data-habit">Email, documents and the least-data habit</SubHeading>
+    <Paragraph>
+      The professional&rsquo;s phone usually holds two kinds of data: messages, which arrive whether
+      you like it or not, and documents, which are there because someone opened them. Treat the
+      second kind as a decision every time. Open a contract from the document system in the
+      browser rather than downloading it; if you must download it to read on a train, delete it
+      when you get off. Keep work email out of the phone&rsquo;s universal search and widgets if your
+      client allows, and resist the convenience of &ldquo;save to device&rdquo; for attachments you will
+      only read once. None of this is a GrapheneOS feature; all of it is easier on a phone where
+      the file picker shows an app only what you have chosen to share (<ArticleLink to="/blog/grapheneos-app-permissions">Storage
+      Scopes</ArticleLink>).
+    </Paragraph>
+    <SubHeading id="meetings-car-wearables">Meetings, the car and wearables</SubHeading>
+    <Paragraph>
+      Three everyday situations deserve a sentence each. Video meetings run in the browser or
+      through the provider&rsquo;s app; test the camera and microphone permissions once, before the
+      first client call, not during it. In the car, Android Auto is supported on GrapheneOS as an
+      extension of the compatibility layer, with dedicated toggles, and needs sandboxed Play
+      installed (<SourceLink href="https://grapheneos.org/usage#android-auto">usage: Android Auto</SourceLink>);
+      set it up while stationary. Wearables are the most common disappointment, because many
+      depend on Google Play services for their companion app; test yours before you commit, and
+      treat a watch that will not pair as a reason to ask questions rather than a reason to
+      abandon the handset.
+    </Paragraph>
+
     <SectionHeading id="byod" index="05">BYOD and client confidentiality</SectionHeading>
     <Paragraph>
       If you use your own phone for work, follow your organisation&rsquo;s policy and the

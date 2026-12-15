@@ -54,6 +54,22 @@ const GoogleMapsOnGrapheneOSPost = () => (
       so an app like Maps can be denied sensors or connectivity entirely. That is a blunt
       instrument for a navigation app &mdash; it needs both to work &mdash; but it is there.
     </Paragraph>
+    <SubHeading id="network-location">The location power trade-off, in one place</SubHeading>
+    <Paragraph>
+      On a stock Pixel, location requests from apps are answered by Google&rsquo;s geolocation
+      service. On GrapheneOS they are rerouted by default to the project&rsquo;s own implementation
+      on top of the standard OS service, so that apps get a fix without Play services holding any
+      permissions. The usage guide is candid about the cost: rerouting &ldquo;will use more power
+      than using the Google Play geolocation service&rdquo; unless you enable the opt-in network
+      location feature, which uses Apple&rsquo;s network location service or a GrapheneOS proxy to
+      it (<SourceLink href="https://grapheneos.org/usage#sandboxed-google-play-configuration">usage: sandboxed Google Play configuration</SourceLink>).
+      Wi-Fi and Bluetooth scanning for location are also disabled by default, unlike the stock
+      OS. For anyone who navigates daily, this is the one GrapheneOS-specific setting worth
+      understanding: Settings &gt; Location &gt; Location services &gt; Network location is a
+      privacy-versus-battery decision the project leaves to you, and{' '}
+      <ArticleLink to="/blog/grapheneos-battery-life-performance">the battery-life guide</ArticleLink>{' '}
+      covers it in full.
+    </Paragraph>
 
     <SectionHeading id="offline-maps" index="03">Offline maps, and what they do not do</SectionHeading>
     <Paragraph>
@@ -65,6 +81,12 @@ const GoogleMapsOnGrapheneOSPost = () => (
       connectivity denied, offline maps are exactly what you would expect from that. Test the
       current version with connectivity off before a trip, not during it.
     </Paragraph>
+    <Paragraph>Before a journey where signal will be unreliable, do these three things while you still have Wi-Fi:</Paragraph>
+    <ul className="mb-6 space-y-3">
+      <Bullet>Download the map region for everywhere you will drive, with margin around it; a downloaded map is useless the moment you leave its edge.</Bullet>
+      <Bullet>Switch on airplane mode and run the route once. If it fails, you want to know on the sofa, not at a roundabout.</Bullet>
+      <Bullet>Write the postcode or address on paper or in an offline note. An app that cannot reach a server cannot search for a place name it has not already cached.</Bullet>
+    </ul>
 
     <SectionHeading id="account-and-timeline" index="04">Your Google account and Timeline are separate from OS permissions</SectionHeading>
     <Paragraph>
@@ -130,7 +152,8 @@ const GoogleMapsOnGrapheneOSPost = () => (
         { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage: sandboxed Play, location and Android Auto' },
         { href: 'https://support.google.com/maps/answer/6291838/', label: 'Google offline maps' },
         { href: 'https://support.google.com/maps/answer/10400210?hl=en-GB', label: 'Google Maps privacy controls' },
-        { href: 'https://support.google.com/maps/answer/6258979', label: 'Google Maps Timeline' }
+        { href: 'https://support.google.com/maps/answer/6258979', label: 'Google Maps Timeline' },
+        { href: 'https://support.google.com/android/answer/9431959?hl=en-GB', label: 'Android app permissions' }
       ]}
     />
   </article>

@@ -35,11 +35,11 @@ const BestPrivacyPhonesUnder400Post = () => (
     <Paragraph>
       We are counting the price you actually pay: the handset plus standard UK delivery, which is
       £20.45 by Royal Mail Special Delivery (<ArticleLink to="/shipping">shipping page</ArticleLink>).
-      Prices are the cheapest configuration that can be bought today &mdash; typically a Good-grade
-      handset in the smallest storage tier &mdash; and they move with the second-hand market, so
-      treat them as a snapshot rather than a promise. Every phone listed is refurbished: a
-      genuine Pixel that has been graded for cosmetic condition, had GrapheneOS installed, and
-      been verified and re-locked. None is sold as new.
+      Prices are the cheapest configuration that can be bought today &mdash; in every case a
+      Fair-grade handset in the smallest storage tier &mdash; and they move with the second-hand
+      market, so treat them as a snapshot rather than a promise. Every phone listed is
+      refurbished: a genuine Pixel that has been graded for cosmetic condition, had GrapheneOS
+      installed, and been verified and re-locked. None is sold as new.
     </Paragraph>
     <Paragraph>
       This is a comparison of our range, not the whole privacy-phone market. If you are
@@ -92,6 +92,32 @@ const BestPrivacyPhonesUnder400Post = () => (
         <strong className="text-text-primary">Pixel 8 and 8 Pro</strong> &mdash; if camera and screen matter more to you than an extra year or two of updates, the 8 Pro in particular puts flagship hardware of its year under £400.
       </Bullet>
     </ul>
+    <SubHeading id="support-per-pound">Support per pound</SubHeading>
+    <Paragraph>
+      Dividing each delivered price by the minimum years of manufacturer support remaining gives
+      a crude but clarifying figure: what each year of a fully patched phone costs.
+    </Paragraph>
+    <ComparisonTable
+      caption="Delivered price divided by minimum years of support remaining on 15 December 2026"
+      columns={['Model', 'Delivered', 'Support remaining', 'Cost per supported year']}
+      rows={[
+        ['Pixel 10a', '£360.44', 'About 6 years 3 months (to March 2033)', 'About £57'],
+        ['Pixel 9a', '£340.44', 'About 5 years 4 months (to April 2032)', 'About £63'],
+        ['Pixel 8a', '£285.44', 'About 4 years 5 months (to May 2031)', 'About £64'],
+        ['Pixel 8', '£275.44', 'About 3 years 11 months (to October 2030)', 'About £71'],
+        ['Pixel 9', '£355.44', 'About 4 years 9 months (to August 2031)', 'About £75'],
+        ['Pixel 8 Pro', '£310.44', 'About 3 years 11 months (to October 2030)', 'About £80']
+      ]}
+    />
+    <Paragraph>
+      Treat the figure as a conversation starter, not a verdict. It assumes you keep the phone
+      until the day support ends, ignores battery replacement and resale value, and says nothing
+      about how pleasant the phone is to use. But it explains why the 10a is the pick of this
+      page for most buyers on a strict budget: it is the only handset here where the longest
+      support is also the lowest cost per year, and the £85 premium over a Pixel 8 buys two years
+      and five months more patches. The Pixel 8 remains the right answer when £275 is genuinely
+      the ceiling, and the 8 Pro when the camera matters more than the years.
+    </Paragraph>
     <Paragraph>
       Hardware specifications for each model are on{' '}
       <SourceLink href="https://support.google.com/pixelphone/answer/7158570?hl=en-GB">Google&rsquo;s Pixel specification pages</SourceLink>;

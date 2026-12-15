@@ -70,6 +70,25 @@ const SwitchingFromSamsungToGrapheneOSPost = () => (
       description of what is possible, and plan to move data manually if the automatic route does
       not present itself.
     </Paragraph>
+    <SubHeading id="what-moves">What moves, how, and how to prove it moved</SubHeading>
+    <ComparisonTable
+      caption="Common data types on a Samsung phone and the dependable way to move each to a GrapheneOS handset"
+      columns={['Data', 'How it moves', 'Prove it moved by']}
+      rows={[
+        ['Contacts', 'Export to a .vcf file from the Samsung Contacts app, copy it over, import', 'The contact count matches, and a few names you rarely call are present'],
+        ['Calendar', 'Account sync if you keep the account, or an .ics export', 'Spot-check a recurring event and something six months ahead'],
+        ['Photos and videos', 'Copy over a cable, or through storage you control', 'File count matches; open a handful of recent and old items'],
+        ['SMS', 'An export app that writes a file you keep, rather than a cloud service', 'Read a thread from two years ago'],
+        ['WhatsApp', 'Its own chat transfer, run before you wipe the Galaxy', 'Open a chat with media and play a voice note'],
+        ['Authenticator tokens', 'Export where the app supports it; otherwise re-enrol each account one at a time', 'Log in to each account on the new phone before the old one is reset'],
+        ['Apps', 'Reinstall from the store or source you choose', 'Sign in to each; note which ones need Play services'],
+        ['Samsung-specific items', 'SmartThings, Galaxy Watch and Samsung Cloud do not have a like-for-like home on GrapheneOS', 'Decide per item whether to replace, keep a Samsung device for it, or let it go']
+      ]}
+    />
+    <Paragraph>
+      The last two rows are where Samsung switchers lose time. Plan the authenticator move as its
+      own task, on a day when you are not rushing, with every account&rsquo;s recovery route to hand.
+    </Paragraph>
     <Paragraph>
       Samsung&rsquo;s <SourceLink href="https://www.samsung.com/uk/support/mobile-devices/how-do-i-switch-my-android-device/">Smart Switch</SourceLink>{' '}
       guidance is written for moving <em>to a Samsung phone</em>. It is not a universal transfer

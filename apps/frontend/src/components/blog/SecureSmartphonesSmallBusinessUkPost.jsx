@@ -120,7 +120,44 @@ const SecureSmartphonesSmallBusinessUkPost = () => (
       tell you what they do.
     </Paragraph>
 
-    <SectionHeading id="checklist" index="07">A checklist for a small business buying phones</SectionHeading>
+    <SectionHeading id="policy-loss-procurement" index="07">Policy, loss and procurement</SectionHeading>
+    <SubHeading id="one-page-policy">A one-page phone policy</SubHeading>
+    <Paragraph>
+      Most small businesses do not need a mobile device management platform; they need a short
+      written policy that staff can actually remember. The NCSC&rsquo;s small-organisations guide
+      covers the principles; here is what a one-page version for phones looks like, to adapt:
+    </Paragraph>
+    <ul className="mb-6 space-y-3">
+      <Bullet><strong className="text-text-primary">Devices.</strong> Only models on the approved list, bought from the approved source, with at least three years of manufacturer updates remaining on the day of purchase.</Bullet>
+      <Bullet><strong className="text-text-primary">Lock.</strong> A six-digit PIN or longer on every device, with biometrics if the handset is not shared. The NCSC&rsquo;s advice, and the one control that matters most on a lost phone.</Bullet>
+      <Bullet><strong className="text-text-primary">Apps.</strong> Installed only from the approved sources; no apps from links in messages, ever, including from a colleague.</Bullet>
+      <Bullet><strong className="text-text-primary">Accounts.</strong> Multi-factor authentication on every work account, with recovery routes written down and stored somewhere that is not the phone.</Bullet>
+      <Bullet><strong className="text-text-primary">Updates.</strong> Installed when prompted, within a week. No exceptions for &ldquo;it can wait until the weekend&rdquo;.</Bullet>
+      <Bullet><strong className="text-text-primary">Reporting.</strong> Any suspicious message, any lost device, any unexpected app behaviour: reported the same day to a named person.</Bullet>
+      <Bullet><strong className="text-text-primary">Leaving.</strong> On the last day, the device is returned, the work profile is removed, and accounts are revoked before the door closes.</Bullet>
+    </ul>
+    <Paragraph>
+      A policy nobody can recall is not a policy. Read it aloud at induction, keep it to one
+      page, and revisit it when the approved-device list changes.
+    </Paragraph>
+    <SubHeading id="first-hour">If a work phone is lost: the first hour</SubHeading>
+    <ol className="mb-6 space-y-3 list-decimal list-inside marker:font-mono marker:text-cyan-400 text-text-secondary">
+      <li className="pl-1">Note when and where it went missing, and who was told. This is for the incident record and, if relevant, the insurer.</li>
+      <li className="pl-1">Revoke what can be revoked from another device: remote wipe if your set-up has it, active sessions, and any account whose password might have been stored on the handset.</li>
+      <li className="pl-1">Check the lock. If the handset had a strong screen lock and full-disk encryption, the data on it is protected; if it did not, treat every account on the phone as exposed.</li>
+      <li className="pl-1">Tell anyone affected in line with your organisation&rsquo;s obligations. For personal data, that decision belongs to the organisation and, where relevant, its data-protection adviser.</li>
+      <li className="pl-1">Change what let the loss hurt: a missing PIN, a shared password, recovery codes that only existed on that phone.</li>
+    </ol>
+    <SubHeading id="ask-any-seller">Questions to ask any seller of business handsets</SubHeading>
+    <ul className="mb-6 space-y-3">
+      <Bullet>Which legal entity is selling, and who provides the warranty? Get the answer in writing.</Bullet>
+      <Bullet>How are devices sourced, and is a blacklist status check run on each one?</Bullet>
+      <Bullet>Is the bootloader re-locked and the installation verified on every handset, and will you be shown how to verify it yourself?</Bullet>
+      <Bullet>What are the returns terms for distance sales, and how do they relate to your statutory rights?</Bullet>
+      <Bullet>Will you supply one or two handsets for a pilot before a larger order, and at what price?</Bullet>
+    </ul>
+
+    <SectionHeading id="checklist" index="08">A checklist for a small business buying phones</SectionHeading>
     <ul className="mb-6 space-y-3">
       <Bullet>Supported models only, with years of updates remaining. Write down the end date.</Bullet>
       <Bullet>Genuine hardware from a source that documents condition and re-locks the bootloader.</Bullet>

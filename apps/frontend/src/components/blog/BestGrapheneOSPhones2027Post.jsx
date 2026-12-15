@@ -93,6 +93,17 @@ const BestGrapheneOSPhones2027Post = () => (
       <SourceLink href="https://grapheneos.org/faq#device-lifetime">extended support</SourceLink>{' '}
       as a stopgap; the project&rsquo;s own advice is not to plan around relying on that.
     </Paragraph>
+    <SubHeading id="why-not-the-older-folds">Why the older foldables are not picks this year</SubHeading>
+    <Paragraph>
+      The original Pixel Fold (2023) is not a pick: its manufacturer support ends in June 2028,
+      under eighteen months from the research date, and the advice against near-end-of-life
+      devices applies doubly to a phone with a hinge. The Pixel 9 Pro Fold has a full window to
+      August 2031 and is a sound device; it is not a pick only because the 10 Pro Fold carries
+      the same role with a window to October 2032, and a foldable is a phone you should buy at
+      the start of its life rather than the middle. If a second-hand 9 Pro Fold is what the
+      budget allows, <ArticleLink to="/blog/buying-refurbished-privacy-phones">the refurbished
+      checklist</ArticleLink> is the right set of questions.
+    </Paragraph>
     <Paragraph>
       There is a legitimate case for the 7 generation: you need the lowest possible outlay, you
       understand the window is short, and you will replace it. That is a different purchase from
