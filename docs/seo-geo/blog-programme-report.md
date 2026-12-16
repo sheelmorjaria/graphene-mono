@@ -1,6 +1,6 @@
 # Blog programme — delivery report (15 December 2026)
 
-Branch `feature/blog-programme`, fourteen commits ahead of `main` (`3228abfa`).
+Branch `feature/blog-programme`, sixteen commits ahead of `main` (`3228abfa`).
 Not merged, not deployed. Source of truth: `Graphene_Security_24_Blog_Research_Briefs.md`.
 
 ## What was delivered
@@ -159,6 +159,7 @@ Applied in `fcc28d02` and `5f1411e9`.
 | Battery warranty clause | **Remove** | The "battery defects (capacity below 80% within 12 months)" bullet is gone from `/refunds`; nothing on the site promises a capacity threshold. Articles 20 and 24 say the warranty covers hardware defects rather than capacity. |
 | Warranty coverage lists | **Align `/faq` and `/refunds`** | Both pages now list the same coverage (hardware malfunctions under normal use; component failures not caused by damage) and the same four exclusions as the Terms page: physical damage, drops or water exposure; software modifications after purchase; normal wear and tear; third-party accessories or unauthorized repairs. `/terms` wording untouched. |
 | Original evidence (Articles 05, 20, 21, 23) | **Excluded — will not be produced** | The articles no longer reference pending evidence: no "benchmark not conducted" note (21), no "no apps were tested by us" (05), no implied per-handset battery reporting method (20), no "support-enquiry data pending" (23). Nothing in any article claims we tested anything; the body text in 05 still says the table is community reports and 21 still quotes no measurements of ours. |
+| The two 1 Oct posts | **Reviewed by Dennis Opaco** | `why-choose-grapheneos` and `duress-pin-grapheneos` now carry the same FactFile (author, reviewer, last meaningful update 2026-12-16, facts checked against, sources) and matching registry provenance; `dateModified` moved to 2026-12-16. The duress-PIN setup steps were corrected against `grapheneos.org/features#duress-pin` before the reviewer's name went on (both a PIN and a password are required, not optional; current menu path; eSIM wipe). The duress post's JIT phrase was removed on request. Note for the reviewer: the why-choose meta description still says "zero telemetry" and "gold standard", marketing wording the programme's rules would not allow. |
 | Pixel 7 series positioning | Keep as **budget-friendly** options | Articles 02, 07, 19, 20, 23 and 24 now present the 7, 7 Pro and 7a as the budget-friendly range: same GrapheneOS installation as every other model at the lowest prices, with the Oct 2027 / May 2028 windows stated plainly. The "not a bargain" framing is gone; the series is now in the under-£400 table it was previously excluded from. GrapheneOS's advice against buying near-end-of-life devices is still quoted, as the brief requires. |
 
 A related precision fix: Articles 20 and 24 state that no per-handset
