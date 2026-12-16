@@ -1,4 +1,4 @@
-import { SectionHeading, Paragraph, Bullet, BlogPostCTA } from './postTypography';
+import { SectionHeading, Paragraph, Bullet, BlogPostCTA, FactFile } from './postTypography';
 
 // Big Tech app → privacy app swap table. Horizontally scrollable on phones
 // rather than collapsing — the four columns only make sense side by side.
@@ -59,25 +59,27 @@ const WhyChooseGrapheneOSPost = () => (
     <Paragraph>
       In an era where our smartphones act as pocket-sized tracking devices, taking back control of
       your digital footprint is more important than ever. Google Android and Apple iOS, while
-      convenient, are built on telemetry, data harvesting, and ecosystem lock-in.
+      convenient, come with built-in telemetry and ecosystem lock-in.
     </Paragraph>
     <Paragraph>
-      If you value your digital autonomy, GrapheneOS is the gold standard for mobile privacy. But
-      what makes it the premier choice for security professionals and privacy advocates alike?
+      If you value your digital autonomy, GrapheneOS is among the most privacy-focused mobile
+      operating systems available. What makes it a strong choice for security professionals and
+      privacy advocates alike?
     </Paragraph>
     <Paragraph>
-      Here is a breakdown of why GrapheneOS is the ultimate operating system for taking back your
-      data.
+      Here is a breakdown of what GrapheneOS does differently, and why that matters for taking
+      back your data.
     </Paragraph>
 
-    {/* 01 — Zero telemetry */}
-    <SectionHeading id="zero-telemetry" index="01">Zero Telemetry: Your Data Stays Yours</SectionHeading>
+    {/* 01 — No telemetry by default */}
+    <SectionHeading id="zero-telemetry" index="01">No Telemetry by Default: Your Data Stays Yours</SectionHeading>
     <Paragraph>
-      Unlike stock Android, which constantly sends diagnostic data, location history, and usage
-      statistics back to Google, GrapheneOS operates on a strict zero-telemetry policy. The
-      operating system does not phone home. There are no background services profiling your app
-      usage, no cloud syncing of your personal habits, and no hidden analytics running in the
-      background. What happens on your phone, stays on your phone.
+      Stock Android sends diagnostic data, location history and usage statistics back to Google
+      when those features are enabled. GrapheneOS ships without Google services and collects no
+      telemetry of its own: the operating system does not phone home, there are no background
+      services profiling your app usage, and there is no built-in analytics. What you add after
+      that, such as sandboxed Google Play or an app with its own tracking, is up to you. What
+      happens on your phone stays on your phone unless an app you installed sends it somewhere.
     </Paragraph>
 
     {/* 02 — Hardened security */}
@@ -214,7 +216,7 @@ const WhyChooseGrapheneOSPost = () => (
     </Paragraph>
 
     {/* 10 — App stack table */}
-    <SectionHeading id="privacy-app-stack" index="10">The Ultimate Privacy App Stack: Replacing Big Tech</SectionHeading>
+    <SectionHeading id="privacy-app-stack" index="10">A Privacy App Stack: Replacing Big Tech</SectionHeading>
     <Paragraph>
       Installing GrapheneOS is just the first step. The applications you run on top of the operating
       system dictate your true level of privacy. Because GrapheneOS supports Sandboxed Google Play
@@ -286,6 +288,17 @@ const WhyChooseGrapheneOSPost = () => (
     </ul>
 
     <BlogPostCTA />
+
+    <FactFile
+      updated="2026-12-16"
+      reviewedBy="Dennis Opaco"
+      versions="GrapheneOS features, usage guide and FAQ as published 16 December 2026."
+      sources={[
+        { href: 'https://grapheneos.org/features', label: 'GrapheneOS features' },
+        { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage guide' },
+        { href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ' }
+      ]}
+    />
   </article>
 );
 

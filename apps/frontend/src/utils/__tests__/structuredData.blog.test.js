@@ -11,7 +11,9 @@ const post = {
   keywords: ['GrapheneOS', 'privacy'],
   datePublished: '2026-10-01',
   dateModified: '2026-10-02',
-  readingTime: 9
+  readingTime: 9,
+  author: 'Dennis Opaco',
+  reviewer: 'Dennis Opaco'
 };
 
 describe('generateBlogPostingStructuredData', () => {
@@ -26,13 +28,16 @@ describe('generateBlogPostingStructuredData', () => {
     expect(data.mainEntityOfPage['@id']).toBe(`${SITE_URL}/blog/why-choose-grapheneos`);
   });
 
-  it('publishes under the store identity, not the GrapheneOS project', () => {
+  it('names the author and reviewer, publishes under the store identity, never the GrapheneOS project', () => {
     const data = generateBlogPostingStructuredData(post);
 
     // Reference the one canonical business node (defined in full by
     // generateOrganizationStructuredData) — no duplicate bare Organization.
     const orgId = 'https://graphene-security.com/#organization';
-    expect(data.author).toEqual({ '@id': orgId, name: 'Graphene Security', url: SITE_URL });
+    // The named author/reviewer from the registry; publisher is the store.
+    expect(data.author).toEqual({ '@type': 'Person', name: 'Dennis Opaco' });
+    expect(data.reviewedBy).toEqual({ '@type': 'Person', name: 'Dennis Opaco' });
+    expect(data.author['@id']).toBeUndefined();
     expect(data.publisher).toEqual({
       '@id': orgId,
       name: 'Graphene Security',

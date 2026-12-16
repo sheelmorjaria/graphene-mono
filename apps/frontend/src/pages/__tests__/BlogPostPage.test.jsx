@@ -34,7 +34,7 @@ describe('BlogPostPage', () => {
     renderPost(SLUG);
 
     const sectionNames = [
-      /zero telemetry/i,
+      /no telemetry by default/i,
       /verified boot with a re-locked bootloader/i,
       /sandboxed google play/i,
       /per-app network firewall/i,
@@ -111,11 +111,22 @@ describe('BlogPostPage — Duress PIN post', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders the seven setup steps as a numbered list', () => {
+  it('renders the setup steps as a numbered list, matching the current GrapheneOS menu path', () => {
     renderPost(DURESS_SLUG);
 
-    expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(7);
-    expect(screen.getByText(/Confirm the Duress PIN by entering it again/i)).toBeInTheDocument();
+    // Six steps: Settings → Security & privacy → Device unlock → Duress
+    // Password → authenticate → set BOTH a PIN and a password (required) →
+    // confirm. Updated 16 Dec 2026 from grapheneos.org/features#duress-pin.
+    // The page's breadcrumb is also an <ol>, so scope to the article body.
+    const steps = screen.getByTestId('blog-post-content').querySelector('ol').querySelectorAll('li');
+    expect(steps).toHaveLength(6);
+    // "Duress Password" is inside a <strong>, so match on the step's full text
+    expect(steps[1].textContent).toMatch(/Security & privacy, then Device unlock/);
+    expect(steps[2].textContent).toMatch(/^Select Duress Password/);
+    expect(steps[4].textContent).toMatch(/both a Duress PIN and a Duress Password/);
+    expect(screen.getByText(/Confirm each credential by entering it again/i)).toBeInTheDocument();
+    // GrapheneOS requires both credentials; the old "optional" step is gone
+    expect(screen.queryByText(/Optional but recommended/i)).not.toBeInTheDocument();
   });
 
   it('links both CTAs to the storefront pages', () => {
