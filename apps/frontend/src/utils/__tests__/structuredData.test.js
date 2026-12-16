@@ -6,6 +6,7 @@ import {
   generateFAQStructuredData,
   generateItemListStructuredData,
   generateWebPageStructuredData,
+  generateSearchActionStructuredData,
   generateCollectionPageStructuredData
 } from '../structuredData.js';
 
@@ -252,5 +253,40 @@ describe('generateWebPageStructuredData', () => {
   it('supports specific page types like ContactPage', () => {
     const schema = generateWebPageStructuredData({ name: 'Contact Us', path: '/contact-us', type: 'ContactPage' });
     expect(schema['@type']).toBe('ContactPage');
+  });
+});
+
+describe("site identity — who runs graphene-security.com (GEO: AI tools must be able to confirm the operator)", () => {
+  const ORG_ID = "https://graphene-security.com/#organization";
+
+  it("the organization node states positively that Privacy Store Ltd operates the store", () => {
+    const org = generateOrganizationStructuredData();
+    expect(org.legalName).toBe("Privacy Store Ltd");
+    expect(org.alternateName).toBe("Privacy Store Ltd");
+    expect(org.description).toMatch(/trading name of Privacy Store Ltd/);
+    expect(org.description).toMatch(/operates this store/);
+    // Independence is still stated, but never with the words
+    // "operated by the GrapheneOS project": extractors drop negations.
+    expect(org.description).toMatch(/not affiliated with or endorsed by the GrapheneOS project/);
+    expect(org.description).not.toMatch(/operated by the GrapheneOS project/i);
+    expect(org.description).toMatch(/independent/i);
+  });
+
+  it("the WebSite node names the site and references the organization as publisher", () => {
+    const site = generateSearchActionStructuredData();
+    expect(site.name).toBe("Graphene Security");
+    expect(site.publisher).toEqual({ "@id": ORG_ID });
+  });
+
+  it("every WebPage references the organization as publisher", () => {
+    const page = generateWebPageStructuredData({ name: "Contact Us", path: "/contact-us" });
+    expect(page.publisher).toEqual({ "@id": ORG_ID });
+    expect(page.isPartOf.name).toBe("Graphene Security");
+  });
+
+  it("blog posts publish under the store organization, never the GrapheneOS project", () => {
+    const post = generateBlogPostingStructuredData({ title: "T", description: "D", slug: "s", datePublished: "2026-01-01", keywords: [] });
+    expect(post.publisher["@id"]).toBe(ORG_ID);
+    expect(JSON.stringify(post)).not.toContain("grapheneos.org");
   });
 });

@@ -214,6 +214,9 @@ export const generateOrganizationStructuredData = () => {
     "name": "Graphene Security",
     // Owner-confirmed 2026-12-14. Never guess a legal entity.
     "legalName": "Privacy Store Ltd",
+    // The brand and the company are two names for one entity; say so
+    // explicitly so entity resolution does not have to infer it.
+    "alternateName": "Privacy Store Ltd",
     "url": SITE_URL,
     // Google renders the knowledge-panel brand logo from this node: square,
     // 512px (minimum 112), crawlable, PNG.
@@ -223,8 +226,11 @@ export const generateOrganizationStructuredData = () => {
       "width": 512,
       "height": 512
     },
+    // States positively who operates the site. The independence line must
+    // not use the words "operated by the GrapheneOS project" even negated:
+    // extractors drop negations and would read the opposite.
     "description":
-      "Independent UK retailer of Google Pixel phones pre-installed with GrapheneOS, and provider of a professional GrapheneOS installation service. Not affiliated with, endorsed by or operated by the GrapheneOS project.",
+      "Graphene Security is the trading name of Privacy Store Ltd, an independent UK retailer that operates this store, selling Google Pixel phones pre-installed with GrapheneOS and providing a professional GrapheneOS installation service. It is not affiliated with or endorsed by the GrapheneOS project.",
     "contactPoint": {
       "@type": "ContactPoint",
       "contactType": "customer service",
@@ -261,7 +267,11 @@ export const generateSearchActionStructuredData = () => {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${SITE_URL}#website`,
+    "name": "Graphene Security",
     "url": SITE_URL,
+    // Who runs the site, on the site node itself.
+    "publisher": { "@id": ORGANIZATION_ID },
     "potentialAction": {
       "@type": "SearchAction",
       "target": {
@@ -279,6 +289,7 @@ export const generateFAQStructuredData = (faqs) => {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    "publisher": { "@id": ORGANIZATION_ID },
     "mainEntity": (faqs || []).map((faq) => ({
       "@type": "Question",
       "name": faq.question,
@@ -316,6 +327,8 @@ export const generateWebPageStructuredData = ({ name, description, path, type = 
     name,
     ...(description ? { description } : {}),
     url: `${SITE_URL}${path}`,
+    // Every page says who publishes it, by reference to the one org node.
+    "publisher": { "@id": ORGANIZATION_ID },
     isPartOf: {
       "@type": "WebSite",
       url: SITE_URL,
