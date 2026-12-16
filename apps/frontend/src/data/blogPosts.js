@@ -54,7 +54,7 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 6,
-    reviewedBy: 'Dennis Opaco; device status from the GrapheneOS FAQ, contactless limitation from Google\'s Wallet guidance and Play Integrity documentation. No anonymised support-enquiry data has been included; that remains a pending addition with customer permission.',
+    reviewedBy: 'Dennis Opaco; device status from the GrapheneOS FAQ, contactless limitation from Google\'s Wallet guidance and Play Integrity documentation.',
     factsCheckedAgainst: 'GrapheneOS FAQ, usage guide and installer, Google Wallet help, Play Integrity verdicts; as published 15 December 2026. Device lists and app answers reviewed monthly.',
     sources: [{ href: 'https://grapheneos.org/faq', label: 'GrapheneOS official FAQ' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage guide' }, { href: 'https://grapheneos.org/install/web', label: 'GrapheneOS official installer' }, { href: 'https://support.google.com/wallet/answer/12200245', label: 'Google Wallet guidance' }, { href: 'https://developer.android.com/google/play/integrity/verdicts', label: 'Play Integrity verdicts' }, { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }, { href: 'https://graphene-security.com/flash-service', label: 'Graphene Security flashing service' }],
     component: GrapheneOSFaqForBuyersPost
@@ -80,8 +80,8 @@ export const blogPosts = [
     datePublished: '2026-12-15',
     dateModified: '2026-12-15',
     readingTime: 7,
-    reviewedBy: 'Dennis Opaco. No battery benchmark has been conducted by us; this article describes variables and a test design, not results. GrapheneOS statements quoted from its features and usage pages; practical guidance from Google\'s battery pages.',
-    factsCheckedAgainst: 'GrapheneOS features and usage guide, Google Pixel battery guidance and battery usage help; as published 15 December 2026. Add measured results only after a documented in-house test.',
+    reviewedBy: 'Dennis Opaco; GrapheneOS statements quoted from its features and usage pages; practical guidance from Google\'s battery pages.',
+    factsCheckedAgainst: 'GrapheneOS features and usage guide, Google Pixel battery guidance and battery usage help; as published 15 December 2026.',
     sources: [{ href: 'https://grapheneos.org/features', label: 'GrapheneOS features and mitigations' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage: location and sandboxed Play' }, { href: 'https://support.google.com/pixelphone/answer/15738128?hl=en', label: 'Google Pixel battery guidance' }, { href: 'https://support.google.com/pixelphone/answer/2819525', label: 'Google Pixel battery usage help' }],
     component: GrapheneOSBatteryLifePerformancePost
   },
@@ -237,7 +237,7 @@ export const blogPosts = [
     dateModified: '2026-12-15',
     readingTime: 9,
     reviewedBy: 'Dennis Opaco; PrivSec UK section retrieved and transcribed on the research date; GrapheneOS usage guidance quoted from grapheneos.org',
-    factsCheckedAgainst: 'PrivSec community list (UK section), GrapheneOS usage page and Android Play Integrity documentation as published 15 December 2026. App versions vary; no apps were tested by us.',
+    factsCheckedAgainst: 'PrivSec community list (UK section), GrapheneOS usage page and Android Play Integrity documentation as published 15 December 2026. App versions vary.',
     sources: [{ href: 'https://grapheneos.org/usage#banking-apps', label: 'GrapheneOS usage: banking apps' }, { href: 'https://privsec.dev/posts/android/banking-applications-compatibility-with-grapheneos/', label: 'PrivSec international app reports (community-maintained)' }, { href: 'https://developer.android.com/google/play/integrity/verdicts', label: 'Android Play Integrity verdicts' }, { href: 'https://support.google.com/wallet/answer/12200245', label: 'Google Wallet troubleshooting' }],
     component: GrapheneOSUkBankingAppsPost
   },

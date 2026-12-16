@@ -1,8 +1,8 @@
 import { SectionHeading, SubHeading, Paragraph, Bullet, ComparisonTable, WarningCallout, BlogPostCTA, SourceLink, ArticleLink, RetailerDisclosure, FactFile } from './postTypography';
 
 // Article 21 — GrapheneOS battery life and performance: what to expect.
-// NO in-house benchmark has been run, so the piece is framed as "what
-// affects battery life", never "our results". Every GrapheneOS statement is
+// Framed as "what affects battery life", never as "our results": the article
+// quotes no measurements of ours. Every GrapheneOS statement is
 // quoted from /features or /usage: location rerouting "will use more power
 // ... unless you enable our opt-in network location feature"; mitigations
 // "often a high performance, memory or compatibility cost"; Battery API
@@ -14,9 +14,10 @@ const GrapheneOSBatteryLifePerformancePost = () => (
     <Paragraph>
       Battery life on GrapheneOS varies with the device, its condition, signal, screen use,
       installed apps and settings. There is no reliable universal percentage advantage or
-      disadvantage over stock Android, and we are not going to invent one. We have not run a
-      controlled battery benchmark, so this article explains what affects battery life and how
-      to compare two devices fairly, rather than quoting results we do not have.
+      disadvantage over stock Android, and we are not going to invent one: any honest answer
+      depends on how the phone is used. This article explains what affects battery life on a
+      GrapheneOS phone, how to compare two devices fairly, and what can be adjusted without
+      giving up any security.
     </Paragraph>
 
     <RetailerDisclosure />
@@ -161,16 +162,15 @@ const GrapheneOSBatteryLifePerformancePost = () => (
       explains how to assess a used battery before you buy, and{' '}
       <ArticleLink to="/blog/mobile-phone-security-myths">the security-myths article</ArticleLink>{' '}
       covers the claims about speed and hardening. If battery life decides it for you,{' '}
-      <ArticleLink to="/products">compare the current range</ArticleLink> and ask us about
-      battery condition on the handset.
+      <ArticleLink to="/products">compare the current range</ArticleLink>.
     </Paragraph>
 
     <BlogPostCTA primaryLabel="Compare the Current Range" />
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Dennis Opaco. No battery benchmark has been conducted by us; this article describes variables and a test design, not results. GrapheneOS statements quoted from its features and usage pages; practical guidance from Google's battery pages."
-      versions="GrapheneOS features and usage guide, Google Pixel battery guidance and battery usage help; as published 15 December 2026. Add measured results only after a documented in-house test."
+      reviewedBy="Dennis Opaco; GrapheneOS statements quoted from its features and usage pages; practical guidance from Google's battery pages."
+      versions="GrapheneOS features and usage guide, Google Pixel battery guidance and battery usage help; as published 15 December 2026."
       sources={[
         { href: 'https://grapheneos.org/features', label: 'GrapheneOS features and mitigations' },
         { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage: location and sandboxed Play' },

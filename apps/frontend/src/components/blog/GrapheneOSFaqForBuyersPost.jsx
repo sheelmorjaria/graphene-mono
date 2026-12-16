@@ -224,7 +224,7 @@ const GrapheneOSFaqForBuyersPost = () => (
 
     <FactFile
       updated="2026-12-15"
-      reviewedBy="Dennis Opaco; device status from the GrapheneOS FAQ, contactless limitation from Google's Wallet guidance and Play Integrity documentation. No anonymised support-enquiry data has been included; that remains a pending addition with customer permission."
+      reviewedBy="Dennis Opaco; device status from the GrapheneOS FAQ, contactless limitation from Google's Wallet guidance and Play Integrity documentation."
       versions="GrapheneOS FAQ, usage guide and installer, Google Wallet help, Play Integrity verdicts; as published 15 December 2026. Device lists and app answers reviewed monthly."
       sources={[
         { href: 'https://grapheneos.org/faq', label: 'GrapheneOS official FAQ' },
