@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import { toPence } from '../utils/money.js';
+import { recordVerifiedEvent, recordFlowCapture } from '../services/payments/webhookInbox.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -177,7 +179,26 @@ export const handleAegisOrderWebhook = async (req, res) => {
     const webhookEvent = req.body;
     const eventType = webhookEvent.event_type;
 
-    logPaymentEvent('aegis_order_webhook_received', { eventType });
+    if (!webhookEvent || typeof webhookEvent.id !== 'string' || !webhookEvent.id || typeof eventType !== 'string' || !webhookEvent.resource || typeof webhookEvent.resource !== 'object') {
+      logPaymentEvent('aegis_order_webhook_malformed', { eventType });
+      return res.status(400).json({ error: 'Malformed webhook event' });
+    }
+    logPaymentEvent('aegis_order_webhook_received', { eventType, eventId: webhookEvent.id });
+
+    // Durable, deduplicated acceptance (plan §9): a redelivery of the same
+    // event id is acknowledged without reprocessing; a storage failure is
+    // retryable so the event is never lost.
+    let recorded;
+    try {
+      recorded = await recordVerifiedEvent({ environment: process.env.PAYPAL_ENVIRONMENT === 'live' ? 'live' : 'sandbox', webhookId: process.env.PAYPAL_AEGIS_WEBHOOK_ID, event: webhookEvent });
+    } catch (storageError) {
+      logError(storageError, { context: 'aegis_order_webhook_inbox_store', eventType });
+      return res.status(500).json({ error: 'Webhook could not be stored' });
+    }
+    if (recorded.duplicate) {
+      logPaymentEvent('aegis_order_webhook_duplicate_ignored', { eventType, eventId: webhookEvent.id });
+      return res.status(200).json({ received: true });
+    }
 
     switch (eventType) {
       case 'PAYMENT.CAPTURE.COMPLETED':
@@ -243,6 +264,21 @@ const handleAegisPaymentCaptureCompleted = async (webhookEvent) => {
     }
     if (!order) {
       logger.warn(`Aegis Order not found for webhook: ${customId}`);
+      return;
+    }
+
+    // The real money is recorded on the capture ledger and must match the
+    // order's total before anything is marked paid (plan §7, HOOK-07).
+    const check = await recordFlowCapture({
+      environment: process.env.PAYPAL_ENVIRONMENT === 'live' ? 'live' : 'sandbox',
+      orderKind: 'aegis',
+      orderId: order._id,
+      paypalOrderId,
+      capture: { id: captureId, status: resource.status, amount: resource.amount, create_time: resource.create_time },
+      expectedPence: toPence(order.amountGbp)
+    });
+    if (!check.ok) {
+      logger.error('Aegis Order capture failed validation — payment recorded, order NOT marked paid', { orderId: String(order._id), captureId, reasons: check.reasons, amountPence: check.amountPence });
       return;
     }
 

@@ -10,6 +10,7 @@ import WebhookInbox from '../../models/WebhookInbox.js';
 import PaymentAttempt from '../../models/PaymentAttempt.js';
 import CaptureLedger from '../../models/CaptureLedger.js';
 import { toPence } from '../../utils/money.js';
+import { logPaymentEvent } from '../../utils/logger.js';
 import { applyCompletedCapture, extractCapture } from './paymentProcessor.js';
 import { canTransition, transition } from './stateMachine.js';
 
@@ -165,3 +166,41 @@ export const processInboxEvent = async (doc, { getOrder, paidTransition }) => {
   await settle(doc, 'processed');
   return { state: 'processed', applied };
 };
+
+/**
+ * Ledger + amount check for the flash-service and Aegis flows, whose paid
+ * transitions live on their own order documents. Records the real capture
+ * once per capture id (so a second event id for the same capture is a no-op)
+ * and reports whether the amount matches the order's expected total.
+ */
+export const recordFlowCapture = async ({ environment, orderKind, orderId, paypalOrderId, capture, expectedPence }) => {
+  const reasons = [];
+  let amountPence = 0;
+  try { amountPence = toPence(capture.amount?.value ?? '0'); } catch { reasons.push('AMOUNT_UNREADABLE'); }
+  if (capture.status && capture.status !== 'COMPLETED') reasons.push('NOT_COMPLETED');
+  if (expectedPence !== undefined && amountPence !== expectedPence) reasons.push('AMOUNT_MISMATCH');
+  const token = randomToken();
+  const row = await CaptureLedger.findOneAndUpdate(
+    { environment, captureId: capture.id },
+    { $setOnInsert: {
+      attemptId: `legacy:${orderKind}:${orderId}`,
+      orderKind,
+      orderId,
+      paypalOrderId,
+      amountPence: amountPence || 1,
+      currency: capture.amount?.currency_code || 'GBP',
+      source: 'webhook',
+      reconciliationState: reasons.length ? 'mismatch_hold' : 'matched',
+      mismatchReasons: reasons,
+      transitionApplied: !reasons.length,
+      capturedAt: capture.create_time ? new Date(capture.create_time) : new Date(),
+      insertionToken: token
+    } },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+  const first = row.insertionToken === token;
+  if (reasons.length) logPaymentEvent('flow_capture_mismatch', { orderKind, orderId, captureId: capture.id, reasons, amountPence, expectedPence });
+  return { ok: reasons.length === 0, reasons, first, amountPence, alreadyRecorded: !first && row.reconciliationState === 'matched' };
+};
+
+const randomToken = () => Math.random().toString(36).slice(2) + Date.now().toString(36);

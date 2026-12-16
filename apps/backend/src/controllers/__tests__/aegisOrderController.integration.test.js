@@ -244,6 +244,7 @@ describe('Aegis Order API (integration)', () => {
 
   describe('POST /api/aegis-orders/paypal-webhook', () => {
     const captureEvent = (customId, captureId = 'CAP-123') => ({
+      id: 'WH-FLOW-1',
       event_type: 'PAYMENT.CAPTURE.COMPLETED',
       resource: {
         id: captureId,

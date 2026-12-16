@@ -164,6 +164,7 @@ describe('FlashOrder API Endpoints', () => {
 
       // Simulate PayPal webhook for successful payment
       const webhookPayload = {
+        id: 'WH-FLOW-1',
         event_type: 'PAYMENT.CAPTURE.COMPLETED',
         resource: {
           id: 'CAPTURE123',
@@ -197,6 +198,47 @@ describe('FlashOrder API Endpoints', () => {
       expect(updatedOrder.paymentDetails.paypalTransactionId).toBe('CAPTURE123');
     });
 
+    it('HOOK-02/03: a redelivered event id, or a second event id for the same capture, fulfils once', async () => {
+      const createResponse = await request(app).post('/api/flash-orders').send(validOrderData);
+      const orderId = createResponse.body.data.orderId;
+      const event = (id, captureId) => ({
+        id,
+        event_type: 'PAYMENT.CAPTURE.COMPLETED',
+        resource: { id: captureId, amount: { value: '105.44', currency_code: 'GBP' }, custom_id: orderId.toString(), supplementary_data: { related_ids: { order_id: 'PAYPAL-DUP' } } }
+      });
+      const post = (payload) => request(app).post('/api/flash-orders/paypal-webhook').send(payload);
+      expect((await post(event('WH-FLASH-DUP-1', 'CAP-DUP'))).status).toBe(200);
+      expect((await post(event('WH-FLASH-DUP-1', 'CAP-DUP'))).status).toBe(200);
+      expect((await post(event('WH-FLASH-DUP-2', 'CAP-DUP'))).status).toBe(200);
+      const order = await FlashOrder.findById(orderId);
+      expect(order.paymentStatus).toBe('Completed');
+      const { default: WebhookInbox } = await import('../../models/WebhookInbox.js');
+      expect(await WebhookInbox.countDocuments({ resourceId: 'CAP-DUP' })).toBe(2);
+      const { default: CaptureLedger } = await import('../../models/CaptureLedger.js');
+      expect(await CaptureLedger.countDocuments({ captureId: 'CAP-DUP' })).toBe(1);
+    });
+
+    it('HOOK-07: a capture whose amount contradicts the order is recorded but never marks the order paid', async () => {
+      const createResponse = await request(app).post('/api/flash-orders').send(validOrderData);
+      const orderId = createResponse.body.data.orderId;
+      const webhookResponse = await request(app).post('/api/flash-orders/paypal-webhook').send({
+        id: 'WH-FLASH-MISMATCH',
+        event_type: 'PAYMENT.CAPTURE.COMPLETED',
+        resource: { id: 'CAP-MISMATCH', amount: { value: '1.00', currency_code: 'GBP' }, custom_id: orderId.toString(), supplementary_data: { related_ids: { order_id: 'PAYPAL-MISMATCH' } } }
+      });
+      expect(webhookResponse.status).toBe(200);
+      const order = await FlashOrder.findById(orderId);
+      expect(order.paymentStatus).not.toBe('Completed');
+      const { default: CaptureLedger } = await import('../../models/CaptureLedger.js');
+      const row = await CaptureLedger.findOne({ captureId: 'CAP-MISMATCH' });
+      expect(row).toMatchObject({ orderKind: 'flash', reconciliationState: 'mismatch_hold', mismatchReasons: ['AMOUNT_MISMATCH'] });
+    });
+
+    it('rejects a malformed event (no id) with 400 instead of acknowledging it', async () => {
+      const webhookResponse = await request(app).post('/api/flash-orders/paypal-webhook').send({ event_type: 'PAYMENT.CAPTURE.COMPLETED', resource: { id: 'X' } });
+      expect(webhookResponse.status).toBe(400);
+    });
+
     it('ignores store-checkout events delivered here (PayPal routes by event type, not flow)', async () => {
       // Store checkouts set custom_id to a JSON checkout reference
       // ({"c":cartId,"s":shippingId}) — PayPal delivers capture events to BOTH
@@ -208,6 +250,7 @@ describe('FlashOrder API Endpoints', () => {
       const orderId = createResponse.body.data.orderId;
 
       const webhookPayload = {
+        id: 'WH-FLOW-2',
         event_type: 'PAYMENT.CAPTURE.COMPLETED',
         resource: {
           id: 'CAPTURE-STORE-1',
@@ -239,6 +282,7 @@ describe('FlashOrder API Endpoints', () => {
 
       // Simulate PayPal webhook for failed payment
       const webhookPayload = {
+        id: 'WH-FLOW-3',
         event_type: 'PAYMENT.CAPTURE.DENIED',
         resource: {
           id: 'CAPTURE456',
@@ -263,6 +307,7 @@ describe('FlashOrder API Endpoints', () => {
 
     it('should return 200 for unknown event types', async () => {
       const webhookPayload = {
+        id: 'WH-FLOW-UNKNOWN',
         event_type: 'UNKNOWN.EVENT',
         resource: { id: 'UNKNOWN-123' }
       };
@@ -389,6 +434,7 @@ describe('FlashOrder API Endpoints', () => {
     );
 
     const webhookPayload = {
+      id: 'WH-FLOW-4',
       event_type: 'PAYMENT.CAPTURE.COMPLETED',
       resource: {
         id: 'CAPTURE-REFUNDED-1',

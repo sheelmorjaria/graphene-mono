@@ -270,6 +270,7 @@ describe('Flash Order Security Tests', () => {
       const fakeOrderId = mongoose.Types.ObjectId('nonexistent-flash-order').toString();
 
       const webhookPayload = {
+        id: 'WH-SEC-1',
         event_type: 'PAYMENT.CAPTURE.COMPLETED',
         resource: {
           id: 'capture_123',
@@ -301,6 +302,7 @@ describe('Flash Order Security Tests', () => {
       const originalStatus = order.paymentStatus;
 
       const webhookPayload = {
+        id: 'WH-SEC-2',
         event_type: 'PAYMENT.CAPTURE.DENIED',
         resource: {
           custom_id: order._id.toString()
