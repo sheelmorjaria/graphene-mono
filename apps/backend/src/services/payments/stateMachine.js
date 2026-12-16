@@ -28,7 +28,8 @@ const TRANSITIONS = {
   // APPROVED → COMPLETED directly: a completed capture is reality even if our
   // own capture call never got to record CAPTURING (webhook/reconciliation)
   APPROVED: ['CAPTURING', 'COMPLETED', 'CANCELLED', 'EXPIRED'],
-  CAPTURING: ['COMPLETED', 'PENDING', 'UNKNOWN', 'DECLINED', 'EXCEPTION_HOLD'],
+  // ORDER_NOT_APPROVED from the provider returns the attempt to the customer
+  CAPTURING: ['COMPLETED', 'PENDING', 'UNKNOWN', 'DECLINED', 'AWAITING_CUSTOMER', 'EXCEPTION_HOLD'],
   PENDING: ['COMPLETED', 'DECLINED', 'EXCEPTION_HOLD'],
   UNKNOWN: ['COMPLETED', 'DECLINED', 'PENDING', 'EXCEPTION_HOLD'],
   // An operator resolves a hold once the real payment has been dealt with

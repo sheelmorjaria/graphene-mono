@@ -10,9 +10,10 @@ import { verifyPayPalWebhookSignature } from '../services/paypalWebhookVerificat
 import PaymentAttempt from '../models/PaymentAttempt.js';
 import { toPence, sumPence } from '../utils/money.js';
 import { transition, transitionVia } from '../services/payments/stateMachine.js';
+import { readPaymentFeatures, paymentMethodsForContext } from '../config/paymentFeatures.js';
 import { createAttempt, runCapture, processOutbox } from '../services/payments/paymentProcessor.js';
 import { recordVerifiedEvent, processInboxEvent } from '../services/payments/webhookInbox.js';
-import { ownerKeyFor, assertAttemptOwnership, buildQuoteFromCart, assertStockForQuote, storePaidTransition, createStoreOutboxHandlers } from '../services/payments/storeCheckout.js';
+import { ownerKeyFor, assertAttemptOwnership, computeStoreQuote, QuoteError, assertStockForQuote, storePaidTransition, createStoreOutboxHandlers } from '../services/payments/storeCheckout.js';
 
 // Helper function to get PayPal client dynamically (for better testability)
 export const getPayPalClient = () => {
@@ -75,6 +76,8 @@ const findOrCreateCart = async (req) => {
 
 // Get available payment methods
 export const getPaymentMethods = async (req, res) => {
+  // Store checkout methods come from trusted feature flags (BASE-08); the
+  // gateway table remains the source for legacy/display metadata.
   try {
     // Fetch enabled payment gateways from database
     const gateways = await PaymentGateway.find({ 
@@ -92,10 +95,30 @@ export const getPaymentMethods = async (req, res) => {
       enabled: gateway.isEnabled && gateway.isProperlyConfigured()
     }));
 
+    // Flag-driven methods (Expanded Checkout plan §14): PayPal whenever the
+    // client is configured; cards, wallets and financing only when their
+    // flags are on. Provider eligibility can only narrow this list client-side.
+    const METHOD_COPY = {
+      paypal: { name: 'PayPal', description: 'Pay with your PayPal account' },
+      card: { name: 'Debit or credit card', description: 'Pay by card without a PayPal account' },
+      applepay: { name: 'Apple Pay', description: 'Pay with Apple Pay' },
+      googlepay: { name: 'Google Pay', description: 'Pay with Google Pay' },
+      paylater: { name: 'Pay Later', description: 'PayPal Pay Later, subject to eligibility and approval' },
+      credit: { name: 'PayPal Credit', description: 'PayPal Credit, subject to approval' }
+    };
+    const enabled = paymentMethods.filter((method) => method.enabled);
+    const byId = new Map(enabled.map((m) => [m.id, m]));
+    if (getPayPalClient()) {
+      const offered = paymentMethodsForContext(readPaymentFeatures(), { currency: 'GBP', country: 'GB', products: ['hardware'] });
+      for (const m of offered) {
+        if (!byId.has(m.id)) byId.set(m.id, { id: m.id, type: m.id, name: METHOD_COPY[m.id]?.name || m.label, description: METHOD_COPY[m.id]?.description || '', icon: m.id, enabled: true });
+      }
+    }
+
     res.json({
       success: true,
       data: {
-        paymentMethods: paymentMethods.filter(method => method.enabled)
+        paymentMethods: [...byId.values()]
       }
     });
 
@@ -245,122 +268,17 @@ export const createPayPalOrder = async (req, res) => {
       });
     }
 
-    // Get user's cart
-    let cart;
+    // Authoritative quote: cart → catalogue variation prices → shipping.
+    // Throws (with an HTTP status) for anything that cannot be quoted.
+    let computed;
     try {
-      cart = await findOrCreateCart(req);
-    } catch (cartError) {
-      return res.status(400).json({
-        success: false,
-        error: cartError.message
-      });
+      computed = await computeStoreQuote({ req, shippingAddress, shippingMethodId, billingAddress: req.body.billingAddress });
+    } catch (quoteError) {
+      if (!(quoteError instanceof QuoteError)) throw quoteError;
+      logPaymentEvent('create_order_rejected', { stage: 'quote', reason: quoteError.message });
+      return res.status(quoteError.status || 400).json({ success: false, error: quoteError.message });
     }
-    
-    if (!cart || !cart.items || cart.items.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Cart is empty'
-      });
-    }
-
-    // Calculate order total
-    const productIds = cart.items.map(item => item.productId);
-    const products = await Product.find({ 
-      _id: { $in: productIds },
-      isActive: true 
-    });
-
-    if (products.length !== productIds.length) {
-      return res.status(400).json({
-        success: false,
-        error: 'Some products in cart are no longer available'
-      });
-    }
-
-    // Create product lookup map and calculate total
-    const productMap = new Map();
-    products.forEach(product => {
-      productMap.set(product._id.toString(), product);
-    });
-
-    let cartTotal = 0;
-    const cartItems = [];
-
-    for (const cartItem of cart.items) {
-      const product = productMap.get(cartItem.productId.toString());
-
-      if (!product) {
-        return res.status(400).json({
-          success: false,
-          error: `Product ${cartItem.productId} not found`
-        });
-      }
-
-      // Resolve the specific variation the cart item refers to. The Product
-      // schema is variation-based: price/stock live on variations[], not at
-      // the top level (reading product.price/product.stockQuantity yields
-      // undefined → NaN amounts). Match by variationId first, then fall back
-      // to condition/color, finally to the first variation.
-      const variation = cartItem.variationId
-        ? product.variations.find(v => v._id.toString() === cartItem.variationId)
-        : (product.variations.find(v =>
-          (!cartItem.condition || v.condition === cartItem.condition) &&
-            (!cartItem.color || v.color === cartItem.color)
-        ) || product.variations[0]);
-
-      if (!variation) {
-        return res.status(400).json({
-          success: false,
-          error: 'Selected variation no longer available'
-        });
-      }
-
-      if (variation.stockQuantity < cartItem.quantity) {
-        return res.status(400).json({
-          success: false,
-          error: `Insufficient stock for product ${product.name}`
-        });
-      }
-
-      const unitPrice = variation.salePrice || variation.price;
-      const itemTotal = unitPrice * cartItem.quantity;
-      cartTotal += itemTotal;
-
-      cartItems.push({
-        productId: product._id,
-        variationId: variation._id,
-        sku: variation.sku,
-        name: product.name,
-        quantity: cartItem.quantity,
-        unitPrice,
-        totalPrice: itemTotal
-      });
-    }
-
-    // Calculate shipping cost
-    const ShippingMethod = (await import('../models/ShippingMethod.js')).default;
-    const shippingMethod = await ShippingMethod.findOne({ 
-      _id: shippingMethodId, 
-      isActive: true 
-    });
-
-    if (!shippingMethod) {
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid shipping method'
-      });
-    }
-
-    const calculation = shippingMethod.calculateCost({ items: cartItems, totalValue: cartTotal }, shippingAddress);
-    if (calculation === null) {
-      return res.status(400).json({
-        success: false,
-        error: 'Shipping method not available for this cart and address'
-      });
-    }
-
-    const shippingCost = calculation.cost;
-    const orderTotal = cartTotal + shippingCost;
+    const { cart, lines: cartItems, shippingMethod, shippingCost, cartTotal, orderTotal } = computed;
 
     // Fraud assessment BEFORE money moves: a high-risk checkout never gets a
     // PayPal order to approve.
@@ -431,8 +349,7 @@ export const createPayPalOrder = async (req, res) => {
       }
     };
 
-    // Create PayPal order (idempotency key derived from the cart + quote)
-    const quote = buildQuoteFromCart({ cart, lines: cartItems, shippingMethod, shippingCost, shippingAddress, billingAddress: req.body.billingAddress });
+    const { quote } = computed;
     let paypalOrder;
     try {
       const ordersController = paypalClient.ordersController;
@@ -714,6 +631,13 @@ export const capturePayPalPayment = async (req, res) => {
           paymentMethod: 'paypal',
           status: 'captured'
         }
+      });
+    }
+    if (result.state === 'AWAITING_CUSTOMER') {
+      return res.status(409).json({
+        success: false,
+        error: 'PayPal has not confirmed your approval yet. Please complete the PayPal window and try again.',
+        data: { status: 'not_approved', attemptId: attempt.attemptId, paypalOrderId }
       });
     }
     if (result.state === 'DECLINED') {

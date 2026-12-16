@@ -269,7 +269,8 @@ export const waitForSettlement = async (attemptId, { timeoutMs = 5000, intervalM
 
 /** Classify a provider error: a definitive decline vs anything unknown. */
 const classifyProviderError = (error) => {
-  const text = `${error?.message || ''} ${error?.details?.map?.((d) => d.issue || d.description).join(' ') || ''}`.toUpperCase();
+  const text = `${error?.message || ''} ${error?.details?.map?.((d) => d.issue || d.description).join(' ') || ''} ${error?.name || ''}`.toUpperCase();
+  if (/ORDER_NOT_APPROVED|PAYER_ACTION_REQUIRED/.test(text)) return 'NOT_APPROVED';
   if (error?.declined === true || /INSTRUMENT_DECLINED|CARD_DECLINED|PAYER_CANNOT_PAY|INSUFFICIENT_FUNDS|DECLINED/.test(text)) return 'DECLINED';
   return 'UNKNOWN';
 };
@@ -307,12 +308,14 @@ export const runCapture = async ({ attempt: attemptOrQuery, provider, paidTransi
     order = await provider.captureOrder(attempt.paypalOrderId, { requestKey });
   } catch (error) {
     const outcome = classifyProviderError(error);
-    await recordOperationResult({ operation, state: outcome === 'DECLINED' ? 'failed' : 'unknown', error });
+    await recordOperationResult({ operation, state: outcome === 'DECLINED' || outcome === 'NOT_APPROVED' ? 'failed' : 'unknown', error });
     const fresh = await PaymentAttempt.findById(attempt._id);
-    transition(fresh, outcome, 'capture_error');
+    // Not approved (yet): back to the customer, who may still complete it
+    const targetState = outcome === 'NOT_APPROVED' ? 'AWAITING_CUSTOMER' : outcome;
+    transition(fresh, targetState, 'capture_error');
     fresh.reconciliation = { ...fresh.reconciliation, nextRetryAt: now() };
     await fresh.save();
-    return { state: outcome, capture: { applied: false }, error: String(error?.message || error) };
+    return { state: targetState, outcome, capture: { applied: false }, error: String(error?.message || error) };
   }
   await recordOperationResult({ operation, state: 'succeeded', providerOperationId: attempt.paypalOrderId });
   const capture = extractCapture(order?.result || order);

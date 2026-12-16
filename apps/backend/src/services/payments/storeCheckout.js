@@ -13,6 +13,7 @@ import mongoose from 'mongoose';
 import Order from '../../models/Order.js';
 import Product from '../../models/Product.js';
 import Cart from '../../models/Cart.js';
+import ShippingMethod from '../../models/ShippingMethod.js';
 import { fromPence, toPence, sumPence, assertPositivePence } from '../../utils/money.js';
 import { logError } from '../../utils/logger.js';
 
@@ -67,6 +68,68 @@ export const buildQuoteFromCart = ({ cart, lines, shippingMethod, shippingCost, 
 };
 
 const pounds = (pence) => Number(fromPence(pence));
+
+// Exported so callers can tell a quotable-request problem (4xx) from an
+// unexpected infrastructure error (5xx).
+export class QuoteError extends Error {
+  constructor(message, status = 400, extra = {}) {
+    super(message);
+    this.status = status;
+    Object.assign(this, extra);
+  }
+}
+
+/**
+ * Compute the authoritative quote for a store checkout request: cart →
+ * catalogue variation prices → shipping method. Nothing comes from the
+ * client except the address and the shipping method id. Throws QuoteError
+ * (with an HTTP status) for anything that cannot be quoted.
+ */
+export const computeStoreQuote = async ({ req, shippingAddress, shippingMethodId, billingAddress }) => {
+  if (!shippingAddress || !shippingMethodId) throw new QuoteError('Shipping address and shipping method are required');
+  let cart;
+  if (req.user?._id) {
+    cart = await Cart.findByUserId(req.user._id);
+    if (!cart) cart = await Cart.create({ userId: req.user._id });
+  } else {
+    const sessionId = req.cookies?.cartSessionId;
+    if (!sessionId) throw new QuoteError('No cart session found');
+    cart = await Cart.findBySessionId(sessionId);
+    if (!cart) throw new QuoteError('Cart not found');
+  }
+  if (!cart || !cart.items || cart.items.length === 0) throw new QuoteError('Cart is empty');
+
+  const productIds = cart.items.map((item) => item.productId);
+  const products = await Product.find({ _id: { $in: productIds }, isActive: true });
+  if (products.length !== productIds.length) throw new QuoteError('Some products in cart are no longer available');
+  const productMap = new Map(products.map((p) => [p._id.toString(), p]));
+
+  const lines = [];
+  let cartTotal = 0;
+  for (const cartItem of cart.items) {
+    const product = productMap.get(String(cartItem.productId));
+    if (!product) throw new QuoteError(`Product ${cartItem.productId} not found`);
+    // Variation-based pricing: match by variationId, then condition/colour,
+    // then the first variation (mirrors the historical create-order logic).
+    const variation = cartItem.variationId
+      ? product.variations.find((v) => v._id.toString() === String(cartItem.variationId))
+      : (product.variations.find((v) => (!cartItem.condition || v.condition === cartItem.condition) && (!cartItem.color || v.color === cartItem.color)) || product.variations[0]);
+    if (!variation) throw new QuoteError('Selected variation no longer available');
+    if (variation.stockQuantity < cartItem.quantity) throw new QuoteError(`Insufficient stock for product ${product.name}`);
+    const unitPrice = variation.salePrice || variation.price;
+    const itemTotal = unitPrice * cartItem.quantity;
+    cartTotal += itemTotal;
+    lines.push({ productId: product._id, variationId: variation._id, sku: variation.sku, name: product.name, quantity: cartItem.quantity, unitPrice, totalPrice: itemTotal });
+  }
+
+  const shippingMethod = await ShippingMethod.findOne({ _id: shippingMethodId, isActive: true });
+  if (!shippingMethod) throw new QuoteError('Invalid shipping method');
+  const calculation = shippingMethod.calculateCost({ items: lines, totalValue: cartTotal }, shippingAddress);
+  if (calculation === null) throw new QuoteError('Shipping method not available for this cart and address');
+  const shippingCost = calculation.cost;
+  const quote = buildQuoteFromCart({ cart, lines, shippingMethod, shippingCost, shippingAddress, billingAddress });
+  return { cart, lines, shippingMethod, shippingCost, cartTotal, orderTotal: cartTotal + shippingCost, quote };
+};
 
 /** Pre-money stock check: every quoted line must still be available. */
 export const assertStockForQuote = async (quote) => {

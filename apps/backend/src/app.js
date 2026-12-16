@@ -215,6 +215,10 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/admin/flash-orders', adminFlashOrderRoutes);
 app.use('/api/admin/aegis-orders', adminAegisOrderRoutes);
 app.use('/api/payments', paymentRoutes);
+// Expanded Checkout (plan §8): 404s until PAYPAL_EXPANDED_CHECKOUT_ENABLED=true
+import expandedRoutes from './routes/payments-expanded.js';
+app.use('/api/checkout', expandedRoutes.checkout);
+app.use('/api/paypal', expandedRoutes.paypal);
 app.use('/api/flash-orders', flashOrderRoutes);
 app.use('/api/aegis-orders', aegisOrderRoutes);
 app.use('/api/shipping', shippingRoutes);
