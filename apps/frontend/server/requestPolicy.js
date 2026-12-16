@@ -9,7 +9,7 @@
 //   2. securityHeaders — CSP/HSTS/etc. Production sent no security headers
 //      at all (audit F-23).
 
-import { INDEXABLE_STATIC_ROUTES } from '../src/utils/routePolicy.js';
+import { INDEXABLE_STATIC_ROUTES, AEGIS_ENABLED, isAegisPath } from '../src/utils/routePolicy.js';
 
 // Routes that exist in the SPA but are not public content. They must serve
 // the shell with 200 so the app can boot and then redirect to login etc.
@@ -50,6 +50,12 @@ export const isClientOnlyRoute = (pathname) => {
 
 // Public content: a known static route, or a nested path under /products,
 // /blog, /aegis (the prerenderer emits one HTML file per such route).
+// Routes that exist but are not public yet (hidden features) are served as the
+// SPA shell so they can be worked on by URL; this header keeps every crawler,
+// including ones that never run JavaScript, from indexing that shell.
+export const robotsHeaderFor = (pathname) =>
+  !AEGIS_ENABLED && isAegisPath(normalisePathname(pathname)) ? { 'X-Robots-Tag': 'noindex, nofollow' } : {};
+
 export const isPublicContentRoute = (pathname) => {
   const p = normalisePathname(pathname);
   if (INDEXABLE_STATIC_ROUTES[p]) return true;

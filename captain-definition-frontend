@@ -18,6 +18,7 @@
     "ARG VITE_ENABLE_BITCOIN_PAYMENTS",
     "ARG VITE_ENABLE_MONERO_PAYMENTS",
     "ARG VITE_ENABLE_DEV_TOOLS",
+    "ARG VITE_ENABLE_AEGIS",
     "ENV VITE_API_BASE_URL=$VITE_API_BASE_URL",
     "ENV VITE_PAYPAL_CLIENT_ID=$VITE_PAYPAL_CLIENT_ID",
     "ENV VITE_APP_TITLE=$VITE_APP_TITLE",
@@ -27,6 +28,7 @@
     "ENV VITE_ENABLE_BITCOIN_PAYMENTS=$VITE_ENABLE_BITCOIN_PAYMENTS",
     "ENV VITE_ENABLE_MONERO_PAYMENTS=$VITE_ENABLE_MONERO_PAYMENTS",
     "ENV VITE_ENABLE_DEV_TOOLS=$VITE_ENABLE_DEV_TOOLS",
+    "ENV VITE_ENABLE_AEGIS=$VITE_ENABLE_AEGIS",
     "RUN npm run build",
     "RUN node scripts/prerender.mjs",
     "FROM node:22-alpine",
@@ -49,7 +51,7 @@
     },
     {
       "id": "VITE_PAYPAL_CLIENT_ID",
-      "description": "PayPal client ID for the JS SDK \u2014 MUST be the same PayPal app as the backend's PAYPAL_CLIENT_ID (baked at build time)",
+      "description": "PayPal client ID for the JS SDK — MUST be the same PayPal app as the backend's PAYPAL_CLIENT_ID (baked at build time)",
       "defaultValue": "",
       "advanced": false
     },

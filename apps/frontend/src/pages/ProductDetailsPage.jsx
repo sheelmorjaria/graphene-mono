@@ -20,6 +20,7 @@ import {
   generateBreadcrumbStructuredData
 } from '../utils/structuredData';
 import { parseVariantFromSearch, VARIANT_PARAM } from '../utils/variantUrl';
+import { AEGIS_ENABLED } from '../utils/routePolicy';
 
 const ProductDetailsPage = () => {
   const { slug } = useParams();
@@ -466,7 +467,7 @@ const ProductDetailsPage = () => {
 
             {/* Aegis Hardening Suite cross-sell — licence bought per device,
                 links to /aegis with this model preselected */}
-            {product.baseModel && (
+            {AEGIS_ENABLED && product.baseModel && (
               <div className="border-t border-border-subtle pt-6" data-testid="aegis-cross-sell">
                 <div className="bg-bg-card border border-cyan-400/30 rounded-lg p-5">
                   <h3 className="font-heading text-lg font-semibold text-text-primary mb-2 flex items-center gap-2">

@@ -62,3 +62,11 @@ describe('PRERENDER_SEED_ROUTES', () => {
     expect(PRERENDER_SEED_ROUTES).toContain('/blog');
   });
 });
+
+describe('hidden features', () => {
+  it('never prerenders /aegis while the Aegis flag is off (no static HTML, no sitemap entry)', () => {
+    expect(PRERENDER_SEED_ROUTES).not.toContain('/aegis');
+    expect(isPrerenderableRoute('/aegis')).toBe(false);
+    expect(isPrerenderableRoute('/aegis/installer')).toBe(false);
+  });
+});

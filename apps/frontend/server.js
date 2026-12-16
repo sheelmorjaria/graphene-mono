@@ -3,7 +3,7 @@ import { readFileSync, existsSync, statSync, readdirSync } from 'fs';
 import { extname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
-import { resolveResponse, securityHeaders } from './server/requestPolicy.js';
+import { resolveResponse, securityHeaders, robotsHeaderFor } from './server/requestPolicy.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -94,7 +94,8 @@ const sendFile = (res, absFile, reqUrl) => {
     'Content-Type': mimeType,
     'Cache-Control': cacheControlFor(reqUrl, mimeType),
     'Last-Modified': statSync(absFile).mtime.toUTCString(),
-    ...securityHeaders({ isHtml: mimeType === 'text/html' })
+    ...securityHeaders({ isHtml: mimeType === 'text/html' }),
+    ...robotsHeaderFor(reqUrl)
   });
   res.end(content);
 };

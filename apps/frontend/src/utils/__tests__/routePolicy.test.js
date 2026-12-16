@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   isIndexableRoute,
   isPrivateRoute,
@@ -16,8 +16,8 @@ import {
 describe('routePolicy', () => {
   it('public commercial/content routes are indexable', () => {
     for (const p of [
-      '/', '/products', '/products/grapheneos-pixel-10', '/flash-service', '/aegis',
-      '/aegis/installer', '/blog', '/blog/duress-pin-grapheneos', '/faq', '/shipping',
+      '/', '/products', '/products/grapheneos-pixel-10', '/flash-service',
+      '/blog', '/blog/duress-pin-grapheneos', '/faq', '/shipping',
       '/refunds', '/privacy', '/terms', '/contact-us', '/about', '/device-verification'
     ]) {
       expect(isIndexableRoute(p), p).toBe(true);
@@ -93,5 +93,36 @@ describe('routePolicy', () => {
     expect(routeTitle('/faq')).toBe(INDEXABLE_STATIC_ROUTES['/faq'].title);
     expect(routeTitle('/nope')).toBeTruthy();
     expect(routeDescription('/nope')).toBeTruthy();
+  });
+});
+
+describe('Aegis visibility flag', () => {
+  it('is hidden by default: /aegis and /aegis/installer are noindex and not indexable', async () => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+    const mod = await import('../routePolicy.js');
+    expect(mod.AEGIS_ENABLED).toBe(false);
+    for (const p of ['/aegis', '/aegis/', '/aegis/installer', '/Aegis/Installer']) {
+      expect(mod.isIndexableRoute(p), p).toBe(false);
+      expect(mod.shouldNoindex(p), p).toBe(true);
+    }
+    // Everything else is unaffected
+    expect(mod.isIndexableRoute('/products')).toBe(true);
+    expect(mod.isIndexableRoute('/blog')).toBe(true);
+  });
+
+  it('VITE_ENABLE_AEGIS=true makes the Aegis routes public again', async () => {
+    vi.stubEnv('VITE_ENABLE_AEGIS', 'true');
+    vi.resetModules();
+    try {
+      const mod = await import('../routePolicy.js');
+      expect(mod.AEGIS_ENABLED).toBe(true);
+      expect(mod.isIndexableRoute('/aegis')).toBe(true);
+      expect(mod.isIndexableRoute('/aegis/installer')).toBe(true);
+      expect(mod.shouldNoindex('/aegis')).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 });

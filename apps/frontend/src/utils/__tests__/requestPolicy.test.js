@@ -3,7 +3,8 @@ import {
   resolveResponse,
   hasFileExtension,
   securityHeaders,
-  normalisePathname
+  normalisePathname,
+  robotsHeaderFor
 } from '../../../server/requestPolicy.js';
 
 // server.js behaviour (CapRover frontend), exercised as pure functions.
@@ -171,5 +172,19 @@ describe('securityHeaders', () => {
   it('HTML responses allow large image previews in search results', () => {
     expect(securityHeaders({ isHtml: true })['X-Robots-Tag']).toContain('max-image-preview:large');
     expect(securityHeaders()['X-Robots-Tag']).toBeUndefined();
+  });
+});
+
+describe('hidden feature routes (Aegis while the flag is off)', () => {
+  const noFiles = () => false;
+  it('still boot the app for someone with the URL (200 shell), not a 404', () => {
+    expect(resolveResponse({ url: '/aegis', prerenderedFileExists: noFiles, staticFileExists: noFiles })).toMatchObject({ status: 200, kind: 'shell' });
+    expect(resolveResponse({ url: '/aegis/installer', prerenderedFileExists: noFiles, staticFileExists: noFiles })).toMatchObject({ status: 200, kind: 'shell' });
+  });
+  it('carry an X-Robots-Tag noindex header so the shell is never indexed', () => {
+    expect(robotsHeaderFor('/aegis')).toEqual({ 'X-Robots-Tag': 'noindex, nofollow' });
+    expect(robotsHeaderFor('/aegis/installer?x=1')).toEqual({ 'X-Robots-Tag': 'noindex, nofollow' });
+    expect(robotsHeaderFor('/products')).toEqual({});
+    expect(robotsHeaderFor('/blog/aegis')).toEqual({});
   });
 });

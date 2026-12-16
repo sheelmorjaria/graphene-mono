@@ -73,6 +73,21 @@ export const INDEXABLE_STATIC_ROUTES = {
   }
 };
 
+// Feature flag: the Aegis Hardening Suite is HIDDEN from visitors while it is
+// being debugged (owner request, 16 Dec 2026). Hidden means no nav, footer or
+// product-page links, not prerendered, noindex and absent from the sitemap.
+// The route itself still renders for anyone who has the URL, and the server
+// still serves it (it stays in INDEXABLE_STATIC_ROUTES for that reason), so it
+// can be worked on in place. To unhide: set VITE_ENABLE_AEGIS=true at build
+// time (CapRover app env; the Dockerfile forwards it) or change the default.
+// Read in the browser (import.meta.env, injected by Vite) and in Node for the
+// prerenderer and server (process.env) — hence the guards.
+const envFlag =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_ENABLE_AEGIS) ||
+  (typeof globalThis !== 'undefined' && globalThis.process?.env?.VITE_ENABLE_AEGIS);
+export const AEGIS_ENABLED = envFlag === 'true';
+export const isAegisPath = (p) => p === '/aegis' || p.startsWith('/aegis/');
+
 // Prefixes that are public content. Nested paths under them are indexable
 // (e.g. /products/<slug>, /blog/<slug>, /aegis/installer).
 const INDEXABLE_PREFIXES = ['/products', '/blog', '/aegis'];
@@ -125,6 +140,7 @@ export const isPrivateRoute = (path) => {
 export const isIndexableRoute = (path) => {
   const p = normalisePath(path);
   if (isPrivateRoute(p)) return false;
+  if (!AEGIS_ENABLED && isAegisPath(p)) return false;
   if (INDEXABLE_STATIC_ROUTES[p]) return true;
   return INDEXABLE_PREFIXES.some((prefix) => p.startsWith(`${prefix}/`));
 };
