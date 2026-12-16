@@ -367,8 +367,11 @@ export const blogPosts = [
       'GrapheneOS factory reset wipe'
     ],
     datePublished: '2026-10-01',
-    dateModified: '2026-10-01',
+    dateModified: '2026-12-16',
     readingTime: 5,
+    reviewedBy: 'Dennis Opaco',
+    factsCheckedAgainst: 'GrapheneOS features page (Duress PIN section) as published 16 December 2026. The setup steps were rewritten on that date to match the current menu path, the requirement for both a PIN and a password, and the eSIM wipe.',
+    sources: [{ href: 'https://grapheneos.org/features#duress-pin', label: 'GrapheneOS features: Duress PIN' }, { href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ' }],
     component: DuressPINPost
   },
   {
@@ -387,8 +390,11 @@ export const blogPosts = [
       'privacy app alternatives'
     ],
     datePublished: '2026-10-01',
-    dateModified: '2026-10-01',
+    dateModified: '2026-12-16',
     readingTime: 9,
+    reviewedBy: 'Dennis Opaco',
+    factsCheckedAgainst: 'GrapheneOS features, usage guide and FAQ as published 16 December 2026.',
+    sources: [{ href: 'https://grapheneos.org/features', label: 'GrapheneOS features' }, { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage guide' }, { href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ' }],
     component: WhyChooseGrapheneOSPost
   }
 ];

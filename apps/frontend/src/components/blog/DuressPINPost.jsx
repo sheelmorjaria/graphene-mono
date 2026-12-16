@@ -5,7 +5,9 @@ import {
   NumberedSteps,
   NumberedStep,
   WarningCallout,
-  BlogPostCTA
+  BlogPostCTA,
+  SourceLink,
+  FactFile
 } from './postTypography';
 
 const DuressPINPost = () => (
@@ -94,24 +96,27 @@ const DuressPINPost = () => (
       your failsafe:
     </Paragraph>
     <NumberedSteps>
-      <NumberedStep>Open the <strong className="text-text-primary">Settings</strong> app on your GrapheneOS device.</NumberedStep>
-      <NumberedStep>Scroll down and tap on <strong className="text-text-primary">Security</strong>.</NumberedStep>
-      <NumberedStep>Select <strong className="text-text-primary">Duress PIN</strong> (or Duress Password, depending on your screen lock method).</NumberedStep>
+      <NumberedStep>Open the <strong className="text-text-primary">Settings</strong> app on your GrapheneOS device. The feature is set up in the owner profile.</NumberedStep>
+      <NumberedStep>Tap <strong className="text-text-primary">Security &amp; privacy</strong>, then <strong className="text-text-primary">Device unlock</strong>.</NumberedStep>
+      <NumberedStep>Select <strong className="text-text-primary">Duress Password</strong>.</NumberedStep>
       <NumberedStep>
-        You will be prompted to enter your current primary PIN/Password to authenticate the change.
+        You will be prompted to enter your current primary PIN or password to authenticate the change.
       </NumberedStep>
       <NumberedStep>
-        Enter your desired Duress PIN. Ensure it is a sequence you can easily remember under
-        stress, but entirely different from your primary PIN.
+        Set <strong className="text-text-primary">both</strong> a Duress PIN and a Duress Password. GrapheneOS requires both, because
+        different profiles on the device may use different unlock methods. Each must be entirely
+        different from your real PIN or password: if a duress credential matches your actual unlock
+        method, the real one takes precedence and no wipe happens.
       </NumberedStep>
-      <NumberedStep>Confirm the Duress PIN by entering it again.</NumberedStep>
-      <NumberedStep>
-        (Optional but recommended): In the Security settings, you can also set a Duress Password
-        if you use an alphanumeric password to unlock your phone.
-      </NumberedStep>
+      <NumberedStep>Confirm each credential by entering it again.</NumberedStep>
     </NumberedSteps>
     <Paragraph>
-      Once configured, your duress PIN is live and ready to be used immediately.
+      Once configured, either credential wipes the phone the moment it is entered anywhere the
+      device asks for your credentials: on the lock screen or in any system prompt, including as
+      the two-factor PIN for fingerprint unlock (but not as the SIM PIN). The wipe does not
+      require a reboot and cannot be interrupted, and it removes any installed eSIMs along with
+      the device. It is live immediately
+      (<SourceLink href="https://grapheneos.org/features#duress-pin">GrapheneOS features: Duress PIN</SourceLink>).
     </Paragraph>
 
     {/* 04 — Safety warnings */}
@@ -179,6 +184,16 @@ const DuressPINPost = () => (
     <BlogPostCTA
       primaryLabel="Shop Pre-Installed GrapheneOS Phones"
       secondaryLabel="Learn About Our Mail-in Flash Service"
+    />
+
+    <FactFile
+      updated="2026-12-16"
+      reviewedBy="Dennis Opaco"
+      versions="GrapheneOS features page (Duress PIN section) as published 16 December 2026. The setup steps were rewritten on that date to match the current menu path, the requirement for both a PIN and a password, and the eSIM wipe."
+      sources={[
+        { href: 'https://grapheneos.org/features#duress-pin', label: 'GrapheneOS features: Duress PIN' },
+        { href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ' }
+      ]}
     />
   </article>
 );

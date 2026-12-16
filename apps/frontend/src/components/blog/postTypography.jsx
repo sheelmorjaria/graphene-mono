@@ -137,7 +137,7 @@ export const FactFile = ({ updated, reviewedBy, versions, sources }) => (
     </h3>
     <dl className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-x-6 gap-y-2">
       <dt className="font-mono text-xs uppercase tracking-wider text-text-muted">Author</dt>
-      <dd>Dennis Opaco</dd>
+      <dd>Graphene Security editorial</dd>
       <dt className="font-mono text-xs uppercase tracking-wider text-text-muted">Reviewed by</dt>
       <dd>{reviewedBy}</dd>
       <dt className="font-mono text-xs uppercase tracking-wider text-text-muted">Last meaningful update</dt>

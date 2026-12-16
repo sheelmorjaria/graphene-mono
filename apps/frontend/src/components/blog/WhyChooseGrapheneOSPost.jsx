@@ -1,4 +1,4 @@
-import { SectionHeading, Paragraph, Bullet, BlogPostCTA } from './postTypography';
+import { SectionHeading, Paragraph, Bullet, BlogPostCTA, FactFile } from './postTypography';
 
 // Big Tech app → privacy app swap table. Horizontally scrollable on phones
 // rather than collapsing — the four columns only make sense side by side.
@@ -286,6 +286,17 @@ const WhyChooseGrapheneOSPost = () => (
     </ul>
 
     <BlogPostCTA />
+
+    <FactFile
+      updated="2026-12-16"
+      reviewedBy="Dennis Opaco"
+      versions="GrapheneOS features, usage guide and FAQ as published 16 December 2026."
+      sources={[
+        { href: 'https://grapheneos.org/features', label: 'GrapheneOS features' },
+        { href: 'https://grapheneos.org/usage', label: 'GrapheneOS usage guide' },
+        { href: 'https://grapheneos.org/faq', label: 'GrapheneOS FAQ' }
+      ]}
+    />
   </article>
 );
 
