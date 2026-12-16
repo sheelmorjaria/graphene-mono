@@ -34,7 +34,7 @@ describe('BlogPostPage', () => {
     renderPost(SLUG);
 
     const sectionNames = [
-      /zero telemetry/i,
+      /no telemetry by default/i,
       /verified boot with a re-locked bootloader/i,
       /sandboxed google play/i,
       /per-app network firewall/i,

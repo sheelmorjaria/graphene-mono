@@ -126,7 +126,7 @@ export const RetailerDisclosure = () => (
 
 // Provenance record (brief rule 6): who wrote/checked it, when it last
 // changed meaningfully, and which versions the facts were read against.
-export const FactFile = ({ updated, reviewedBy, versions, sources }) => (
+export const FactFile = ({ author = 'Dennis Opaco', updated, reviewedBy, versions, sources }) => (
   <section
     data-testid="fact-file"
     aria-labelledby="fact-file-heading"
@@ -137,7 +137,7 @@ export const FactFile = ({ updated, reviewedBy, versions, sources }) => (
     </h3>
     <dl className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-x-6 gap-y-2">
       <dt className="font-mono text-xs uppercase tracking-wider text-text-muted">Author</dt>
-      <dd>Graphene Security editorial</dd>
+      <dd>{author}</dd>
       <dt className="font-mono text-xs uppercase tracking-wider text-text-muted">Reviewed by</dt>
       <dd>{reviewedBy}</dd>
       <dt className="font-mono text-xs uppercase tracking-wider text-text-muted">Last meaningful update</dt>

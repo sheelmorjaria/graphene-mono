@@ -78,6 +78,9 @@ describe('blogPosts registry — programme integrity', () => {
       expect(p.dateModified, p.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(p.dateModified >= p.datePublished, `${p.slug} modified before published`).toBe(true);
       expect(p.readingTime, p.slug).toBeGreaterThan(2);
+      // Named author and reviewer on every article (owner decision, 16 Dec 2026)
+      expect(p.author, `${p.slug} author`).toBe('Dennis Opaco');
+      expect(p.reviewer, `${p.slug} reviewer`).toBe('Dennis Opaco');
       expect(typeof p.component, p.slug).toBe('function');
       expect(Array.isArray(p.keywords) && p.keywords.length >= 2, p.slug).toBe(true);
       // the brief's stricter description rule for the 24 new articles

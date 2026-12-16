@@ -346,9 +346,11 @@ export const generateCollectionPageStructuredData = ({ name, description, path, 
 const organizationRef = () => ({ "@id": ORGANIZATION_ID, name: "Graphene Security", url: SITE_URL });
 
 // BlogPosting for articles from the static registry (src/data/blogPosts.js).
-// Published under the store's identity — the store writes the articles, so
-// author/publisher is the Organization, never the GrapheneOS project.
+// Author and reviewer are the named people in the registry (post.author /
+// post.reviewer); publisher is the store. Nothing here ever attributes an
+// article to the GrapheneOS project.
 export const generateBlogPostingStructuredData = (post) => {
+  const author = post.author ? { "@type": "Person", name: post.author } : organizationRef();
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -362,7 +364,8 @@ export const generateBlogPostingStructuredData = (post) => {
     datePublished: post.datePublished,
     dateModified: post.dateModified || post.datePublished,
     image: [`${SITE_URL}/og-image.jpg`],
-    author: organizationRef(),
+    author,
+    ...(post.reviewer ? { reviewedBy: { "@type": "Person", name: post.reviewer } } : {}),
     publisher: {
       ...organizationRef(),
       "logo": {
