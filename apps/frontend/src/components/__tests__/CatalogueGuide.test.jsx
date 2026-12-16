@@ -22,7 +22,10 @@ describe('CatalogueGuide', () => {
     renderGuide();
     const table = screen.getByRole('table', { name: /compare grapheneos phones/i });
     const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent.trim());
-    for (const h of ['Model', 'Price', 'Storage', 'Colours', 'Grades', 'Security updates until', 'GrapheneOS status', 'Availability']) {
+    for (const h of ['Model', 'Price', 'Storage', 'Colours', 'Grades', 'Security updates until', 'GrapheneOS status']) {
+    // No availability column (owner request, 16 Dec 2026): sold-out models
+    // say so in the price cell instead.
+    expect(headers).not.toContain('Availability');
       expect(headers, `column "${h}"`).toContain(h);
     }
     const rows = within(table).getAllByRole('row').slice(1);
@@ -33,7 +36,7 @@ describe('CatalogueGuide', () => {
     expect(rows[1]).toHaveTextContent('£410'); expect(rows[1]).toHaveTextContent('£480');
     // sold-out row (9 Pro Fold, third) is honest
     const soldOutRow = rows.find((r) => r.textContent.includes('9 Pro Fold'));
-    expect(soldOutRow).toHaveTextContent(/out of stock/i);
+    expect(soldOutRow).toHaveTextContent(/sold out/i);
     expect(soldOutRow).not.toHaveTextContent(/from £/);
   });
 

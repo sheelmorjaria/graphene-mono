@@ -19,14 +19,13 @@ import { SUPPORT_STATUS_EXPERIMENTAL, SUPPORT_SOURCE_URL, SUPPORT_LABEL } from '
 const gbp = (n) => `£${Number(n).toFixed(0)}`;
 
 const priceCell = (m) => {
-  if (m.soldOut) return '—';
+  // No availability column (removed 16 Dec 2026): a sold-out model says so here
+  // instead of showing a bare dash that could be mistaken for missing data.
+  if (m.soldOut) return 'Sold out';
   if (!m.buyablePrice) return '—';
   const { min, max } = m.buyablePrice;
   return min === max ? gbp(min) : `${gbp(min)}–${gbp(max)}`;
 };
-
-const availabilityLabel = (m) =>
-  m.soldOut ? 'Out of stock' : m.availability === 'low_stock' ? 'Low stock' : 'In stock';
 
 const H3 = ({ id, children }) => (
   <h3 id={id} className="font-heading mt-8 mb-3 text-xl font-semibold text-text-primary">{children}</h3>
@@ -48,9 +47,9 @@ const ComparisonTable = ({ products }) => {
   if (!rows.length) return null;
   return (
     <div className="overflow-x-auto rounded-lg border border-border-subtle">
-      <table className="w-full min-w-[760px] border-collapse text-left text-sm" aria-label="Compare GrapheneOS phones">
+      <table className="w-full min-w-[680px] border-collapse text-left text-sm" aria-label="Compare GrapheneOS phones">
         <caption className="sr-only">
-          GrapheneOS phone models compared by price, storage, colours, grades, security-update window, GrapheneOS support status and availability
+          GrapheneOS phone models compared by price, storage, colours, grades, security-update window and GrapheneOS support status
         </caption>
         <thead>
           <tr className="bg-bg-elevated font-mono text-xs uppercase tracking-wider text-text-secondary">
@@ -61,7 +60,6 @@ const ComparisonTable = ({ products }) => {
             <th scope="col" className="px-4 py-3">Grades</th>
             <th scope="col" className="px-4 py-3">Security updates until</th>
             <th scope="col" className="px-4 py-3">GrapheneOS status</th>
-            <th scope="col" className="px-4 py-3">Availability</th>
           </tr>
         </thead>
         <tbody>
@@ -85,9 +83,6 @@ const ComparisonTable = ({ products }) => {
                 ) : (
                   <span className="font-mono text-xs uppercase tracking-wider text-matrix-400">Stable</span>
                 )}
-              </td>
-              <td className={`px-4 py-3 font-mono text-xs uppercase tracking-wider ${m.soldOut ? 'text-red-400' : 'text-matrix-400'}`}>
-                {availabilityLabel(m)}
               </td>
             </tr>
           ))}

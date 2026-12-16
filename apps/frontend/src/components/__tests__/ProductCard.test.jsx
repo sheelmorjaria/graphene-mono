@@ -28,7 +28,7 @@ describe('ProductCard', () => {
     // this fixture has none, so the product's own description is used and the
     // card must NOT claim the in-stock product is sold out.
     expect(screen.getByTestId('product-description').textContent).toBe('Latest Google smartphone with advanced camera');
-    expect(screen.getByText('In Stock')).toBeInTheDocument();
+    expect(screen.getByText('Available')).toBeInTheDocument();
   });
 
   it('renders the price range', () => {

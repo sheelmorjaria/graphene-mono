@@ -116,8 +116,8 @@ describe('ProductCard with Variations', () => {
   it('should show in stock status when variations are available', () => {
     renderProductCard();
 
-    expect(screen.getByText('In Stock')).toBeInTheDocument();
-    expect(screen.getByText('In Stock')).toHaveClass('text-matrix-400');
+    expect(screen.getByText('Available')).toBeInTheDocument();
+    expect(screen.getByText('Available')).toHaveClass('text-matrix-400');
   });
 
   it('should show out of stock when no variations are available', () => {

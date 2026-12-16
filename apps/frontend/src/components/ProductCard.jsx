@@ -48,7 +48,7 @@ const ProductCard = ({ product }) => {
   // Get stock status display
   const getStockStatusDisplay = () => {
     if (isInStock) {
-      return { text: 'In Stock', className: 'text-matrix-400', icon: 'check' };
+      return { text: 'Available', className: 'text-matrix-400', icon: 'check' };
     }
     return { text: 'Out of Stock', className: 'text-red-400', icon: 'x' };
   };

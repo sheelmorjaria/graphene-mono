@@ -82,7 +82,7 @@ The system follows a Client-Server architecture with clear separation:
 
 **Inventory:**
 - Just-In-Time (JIT) ordering model
-- Display: "In Stock" / "Out of Stock" (no quantity counts)
+- Display: "Available" / "Out of Stock" (no quantity counts)
 - Manual order processing by admin
 
 **Products:**
