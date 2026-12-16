@@ -163,7 +163,7 @@ const DuressPINPost = () => (
     </Paragraph>
     <ul className="mb-10 max-w-2xl">
       <Bullet>
-        <span><strong className="text-text-primary">UK-Based:</strong> 3&ndash;5 working day lead time via our JIT inventory model.</span>
+        <span><strong className="text-text-primary">UK-Based:</strong> 3&ndash;5 working day lead time on every order.</span>
       </Bullet>
       <Bullet>
         <span><strong className="text-text-primary">Risk-Free:</strong> 28-day returns policy on hardware.</span>
