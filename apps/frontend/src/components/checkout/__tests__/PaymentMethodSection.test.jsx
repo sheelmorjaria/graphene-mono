@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, act } from '../../../test/test-utils';
+import { waitFor, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CheckoutContext } from '../../../contexts/CheckoutContext';
 
@@ -202,5 +203,23 @@ describe('PaymentMethodSection', () => {
 
     // Null payload -> [] -> built-in PayPal fallback renders
     expect(await screen.findByText('PayPal')).toBeInTheDocument();
+  });
+});
+
+// Expanded Checkout (BASE-08 / FIN-02): the server list decides what is
+// offered; any enabled method from it is a valid selection.
+describe('PaymentMethodSection — expanded checkout methods', () => {
+  it('renders every method the server offers and marks a card selection valid', async () => {
+    getPaymentMethods.mockResolvedValue({ paymentMethods: [
+      { ...paypalMethod, id: 'paypal', enabled: true },
+      { id: 'card', type: 'card', name: 'Debit or credit card', description: 'Pay by card without a PayPal account', enabled: true, expanded: true }
+    ] });
+    const onValidationChange = vi.fn();
+    renderStateful(<PaymentMethodSection isActive onValidationChange={onValidationChange} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(await screen.findByText('Debit or credit card')).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByText('Debit or credit card')); });
+    await waitFor(() => expect(onValidationChange).toHaveBeenCalledWith({ isValid: true, error: null }));
+    expect(screen.getByTestId('payment-method-card')).toBeInTheDocument();
   });
 });

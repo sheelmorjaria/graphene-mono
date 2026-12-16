@@ -461,5 +461,44 @@ describe('CheckoutPage', () => {
       expect(screen.getByTestId('paypal-checkout-section')).toBeInTheDocument();
       expect(screen.getByTestId('paypal-payment')).toBeInTheDocument();
     });
+
+    it('mounts the expanded component for a card payment and never the v5 PayPal button', () => {
+      renderCheckout({
+        ...reviewProps,
+        checkout: {
+          ...reviewProps.checkout,
+          paymentMethod: { id: 'card', type: 'card', name: 'Debit or credit card', enabled: true, expanded: true }
+        }
+      });
+      expect(screen.getByTestId('expanded-checkout-section')).toBeInTheDocument();
+      expect(screen.getByTestId('expanded-payment')).toHaveAttribute('data-method', 'card');
+      expect(screen.queryByTestId('paypal-checkout-section')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('paypal-payment')).not.toBeInTheDocument();
+    });
+
+    it('keeps the classic PayPal button for the plain PayPal method when the expanded checkout is off', () => {
+      renderCheckout({
+        ...reviewProps,
+        checkout: {
+          ...reviewProps.checkout,
+          paymentMethod: { id: 'paypal', type: 'paypal', name: 'PayPal', enabled: true }
+        }
+      });
+      expect(screen.getByTestId('paypal-checkout-section')).toBeInTheDocument();
+      expect(screen.queryByTestId('expanded-checkout-section')).not.toBeInTheDocument();
+    });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Expanded Checkout: the v6 component mounts for expanded methods and the
+// v5 button never mounts alongside it (ADR A3).
+// ---------------------------------------------------------------------------
+vi.mock('../../components/checkout/ExpandedCheckoutPayment', () => ({
+  default: (props) => (
+    <div data-testid="expanded-payment" data-method={props.method?.id}>
+      <button onClick={() => props.onSuccess && props.onSuccess({})}>Expanded Pay</button>
+    </div>
+  )
+}));
+

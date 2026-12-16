@@ -217,3 +217,49 @@ describe('CheckoutSuccessPage', () => {
     }, { timeout: 5000 });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Expanded Checkout recovery (plan §4, SAFE-02): a pending payment is
+// recovered through the session-protected status endpoint, on refresh too.
+// ---------------------------------------------------------------------------
+const mockGetCheckoutStatus = vi.fn();
+vi.mock('../../services/expandedCheckoutService', () => ({
+  getCheckoutStatus: (...args) => mockGetCheckoutStatus(...args)
+}));
+
+describe('CheckoutSuccessPage — pending payment recovery', () => {
+  beforeEach(() => { vi.useFakeTimers(); mockGetCheckoutStatus.mockReset(); });
+  afterEach(() => { vi.useRealTimers(); locationStateRef.current = null; searchParamsRef.current = new URLSearchParams('token=PAYPAL123&PayerID=PAYER123'); });
+
+  it('shows the checking message for a pending attempt and completes when the status turns paid', async () => {
+    locationStateRef.current = { pendingOrder: { attemptId: 'att-1', status: 'pending_confirmation', message: 'Being checked' } };
+    mockGetCheckoutStatus.mockResolvedValue({ ok: true, data: { state: 'UNKNOWN' } });
+    await act(async () => { renderWithRouter(<CheckoutSuccessPage />); });
+    expect(screen.getByText('Processing Payment')).toBeInTheDocument();
+    await act(async () => { await vi.advanceTimersByTimeAsync(5100); });
+    expect(mockGetCheckoutStatus).toHaveBeenCalledWith('att-1');
+    expect(screen.getByText('Processing Payment')).toBeInTheDocument();
+
+    mockGetCheckoutStatus.mockResolvedValue({ ok: true, data: { state: 'COMPLETED', paid: true, orderNumber: 'ORD-RECOVERED', amount: 105.98, orderId: 'o9' } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(5100); });
+    expect(screen.getByText('Payment Successful!')).toBeInTheDocument();
+    expect(screen.getByText('#ORD-RECOVERED')).toBeInTheDocument();
+    expect(mockCapturePayPalPayment).not.toHaveBeenCalled();
+  });
+
+  it('recovers from a refresh using ?attempt= in the URL (SAFE-02)', async () => {
+    searchParamsRef.current = new URLSearchParams('attempt=att-refresh');
+    mockGetCheckoutStatus.mockResolvedValue({ ok: true, data: { state: 'COMPLETED', paid: true, orderNumber: 'ORD-REFRESH', amount: 50, orderId: 'o10' } });
+    await act(async () => { renderWithRouter(<CheckoutSuccessPage />); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(5100); });
+    expect(screen.getByText('#ORD-REFRESH')).toBeInTheDocument();
+  });
+
+  it('tells the customer when the payment ultimately failed, with the basket kept', async () => {
+    locationStateRef.current = { pendingOrder: { attemptId: 'att-2' } };
+    mockGetCheckoutStatus.mockResolvedValue({ ok: true, data: { state: 'DECLINED' } });
+    await act(async () => { renderWithRouter(<CheckoutSuccessPage />); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(5100); });
+    expect(screen.getByText(/could not be completed/i)).toBeInTheDocument();
+  });
+});

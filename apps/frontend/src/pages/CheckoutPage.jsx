@@ -10,6 +10,8 @@ import BillingAddressSection from '../components/checkout/BillingAddressSection'
 import PaymentMethodSection from '../components/checkout/PaymentMethodSection';
 import GuestEmailSection from '../components/checkout/GuestEmailSection';
 import PayPalServerPayment from '../components/checkout/PayPalServerPayment';
+import ExpandedCheckoutPayment from '../components/checkout/ExpandedCheckoutPayment';
+import { isExpandedMethod } from '../services/expandedCheckoutService';
 
 const CheckoutSteps = ({ currentStep }) => {
   const steps = [
@@ -391,8 +393,22 @@ const ReviewSection = () => {
       </div>
 
       <div className="flex flex-col gap-4 mt-6">
-        {/* PayPal commit — server-side create/capture (checkout is PayPal-only) */}
-        {paymentMethod?.type === 'paypal' && orderSummary && (
+        {/* Payment commit — server-side create/capture. Expanded methods
+            (cards, wallets, Pay Later) use the v6 SDK component; the classic
+            PayPal button stays on v5. The two are never mounted together. */}
+        {isExpandedMethod(paymentMethod) && orderSummary && (
+          <div data-testid="expanded-checkout-section">
+            <ExpandedCheckoutPayment
+              method={paymentMethod}
+              orderSummary={orderSummary}
+              onSuccess={handlePaymentSuccess}
+              onError={handlePaymentError}
+              onCancel={handlePaymentCancel}
+              onPending={(data) => navigate('/checkout/success', { state: { pendingOrder: data } })}
+            />
+          </div>
+        )}
+        {!isExpandedMethod(paymentMethod) && paymentMethod?.type === 'paypal' && orderSummary && (
           <div data-testid="paypal-checkout-section">
             <PayPalServerPayment
               orderSummary={orderSummary}

@@ -113,6 +113,11 @@ export const getPaymentMethods = async (req, res) => {
       for (const m of offered) {
         if (!byId.has(m.id)) byId.set(m.id, { id: m.id, type: m.id, name: METHOD_COPY[m.id]?.name || m.label, description: METHOD_COPY[m.id]?.description || '', icon: m.id, enabled: true });
       }
+      // One SDK generation per page (ADR A3): once the expanded checkout is
+      // on, PayPal itself goes through the v6 component, so mark it expanded.
+      if (readPaymentFeatures().features.paypalExpandedCheckoutEnabled && byId.has('paypal')) {
+        byId.set('paypal', { ...byId.get('paypal'), expanded: true });
+      }
     }
 
     res.json({

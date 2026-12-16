@@ -15,6 +15,8 @@ const AegisPayPalPayment = ({ orderId, amount, onSuccess }) => {
 
   const paypalOptions = {
     'client-id': import.meta.env.VITE_PAYPAL_CLIENT_ID || 'test',
+  // Sandbox only when explicitly configured; never derived from the client id.
+  ...(import.meta.env.VITE_PAYPAL_SDK_ENV === 'sandbox' ? { environment: 'sandbox' } : {}),
     currency: 'GBP',
     intent: 'capture',
     components: 'buttons',

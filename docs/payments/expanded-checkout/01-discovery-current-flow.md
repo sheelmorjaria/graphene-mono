@@ -69,3 +69,15 @@ evidence of live capability.
 | Apple Pay | **Blocked for live** — Apple Developer Program membership + domain association file for every host |
 | Google Pay | Unknown — enablement in PayPal account required |
 | Guest card processing | Unknown — live card capability on the merchant account |
+
+## What changed after discovery (same day)
+
+Findings F1–F11 were addressed where the plan's packages 1–2 cover them:
+F1 amount/currency/order validation (`validateCapture`); F2 fraud, cart and
+stock checks moved before money; F3 request keys + unique ledger gate; F4
+email via outbox after commit and a stock floor; F5 verified inbox with
+event/capture dedupe and amount checks on all three webhook endpoints; F6
+partly (refund keys and refund webhooks remain open); F7 legacy place-order
+route left as found — unreachable from the UI, recorded for removal; F8
+boot-time configuration validation + reconciliation job; F9 new records in
+pence (existing `Order` fields unchanged); F10/F11 untouched.

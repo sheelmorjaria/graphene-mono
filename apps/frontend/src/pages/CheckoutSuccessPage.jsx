@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { capturePayPalPayment, formatCurrency } from '../services/paymentService';
+import { getCheckoutStatus } from '../services/expandedCheckoutService';
 import { useAuth } from '../contexts/AuthContext';
 
 const CheckoutSuccessPage = () => {
@@ -23,6 +24,32 @@ const CheckoutSuccessPage = () => {
       setStatus('success');
       document.title = 'Payment Successful - Graphene Security';
       return;
+    }
+
+    // Expanded Checkout: the result is still being confirmed (lost response,
+    // pending). Recover through the status endpoint — survives refresh and
+    // return navigation because the attempt id travels in the URL (SAFE-02).
+    const attemptId = location.state?.pendingOrder?.attemptId || searchParams.get('attempt');
+    if (attemptId) {
+      let tries = 0;
+      const poll = setInterval(async () => {
+        tries += 1;
+        try {
+          const r = await getCheckoutStatus(attemptId);
+          if (r.ok && r.data?.state === 'COMPLETED' && r.data.paid) {
+            clearInterval(poll);
+            setOrderData({ orderId: r.data.orderId, orderNumber: r.data.orderNumber, amount: r.data.amount, paymentMethod: 'paypal', status: 'captured' });
+            setStatus('success');
+            document.title = 'Payment Successful - Graphene Security';
+          } else if (r.ok && ['DECLINED', 'CANCELLED', 'EXPIRED'].includes(r.data?.state)) {
+            clearInterval(poll);
+            setError('Your payment could not be completed. Your basket is kept so you can try again.');
+            setStatus('error');
+          }
+        } catch { /* keep polling */ }
+        if (tries >= 24) { clearInterval(poll); setError('We are still confirming your payment. Nothing else needs to be done; we will email you once it has checked out.'); setStatus('error'); }
+      }, 5000);
+      return () => clearInterval(poll);
     }
 
     // Fallback: PayPal redirected back with ?token&PayerID (popup blocked

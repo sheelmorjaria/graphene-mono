@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && cp _redirects dist/_redirects 2>/dev/null || true",
+    "build": "node scripts/validate-payment-config.mjs --print && vite build && cp _redirects dist/_redirects 2>/dev/null || true",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "preview": "vite preview",

@@ -242,5 +242,18 @@ describe('GET /api/payments/methods reflects the flags (BASE-08)', () => {
     const r = await request(app).get('/api/payments/methods').set(auth());
     expect(r.status).toBe(200);
     expect(r.body.data.paymentMethods.map((m) => m.id)).toEqual(['paypal']);
+    expect(r.body.data.paymentMethods[0].expanded).toBeUndefined();
+  });
+
+  it('with the flag on, offers the enabled methods and marks PayPal as expanded (one SDK generation per page)', async () => {
+    process.env.PAYPAL_EXPANDED_CHECKOUT_ENABLED = 'true';
+    process.env.PAYPAL_GUEST_CARDS_ENABLED = 'true';
+    process.env.PAYPAL_PAY_LATER_ENABLED = 'true';
+    const r = await request(app).get('/api/payments/methods').set(auth());
+    const ids = r.body.data.paymentMethods.map((m) => m.id);
+    expect(ids).toEqual(expect.arrayContaining(['paypal', 'card', 'paylater']));
+    expect(ids).not.toContain('credit');
+    expect(r.body.data.paymentMethods.find((m) => m.id === 'paypal')).toMatchObject({ expanded: true });
+    expect(r.body.data.paymentMethods.find((m) => m.id === 'card')).toMatchObject({ name: 'Debit or credit card' });
   });
 });

@@ -4,7 +4,8 @@ import {
   hasFileExtension,
   securityHeaders,
   normalisePathname,
-  robotsHeaderFor
+  robotsHeaderFor,
+  isCheckoutPath
 } from '../../../server/requestPolicy.js';
 
 // server.js behaviour (CapRover frontend), exercised as pure functions.
@@ -186,5 +187,29 @@ describe('hidden feature routes (Aegis while the flag is off)', () => {
     expect(robotsHeaderFor('/aegis/installer?x=1')).toEqual({ 'X-Robots-Tag': 'noindex, nofollow' });
     expect(robotsHeaderFor('/products')).toEqual({});
     expect(robotsHeaderFor('/blog/aegis')).toEqual({});
+  });
+});
+
+describe('checkout-only CSP for the Expanded Checkout (plan §10.F, ADR A13)', () => {
+  it('leaves the sitewide policy untouched and adds only the documented hosts on checkout responses', () => {
+    const plain = securityHeaders({ isHtml: true });
+    const checkout = securityHeaders({ isHtml: true, expandedCheckout: true });
+    expect(plain['Content-Security-Policy']).not.toMatch(/paypalobjects|pay\.google\.com|applepay\.cdn-apple\.com/);
+    expect(plain['Permissions-Policy']).toMatch(/payment=\(\)/);
+    for (const host of ['https://www.paypalobjects.com', 'https://pay.google.com', 'https://applepay.cdn-apple.com']) {
+      expect(checkout['Content-Security-Policy']).toContain(host);
+    }
+    // Payment Request API is needed by wallet code on the checkout page only
+    expect(checkout['Permissions-Policy']).toMatch(/payment=\(self\)/);
+    // No wildcard was introduced
+    expect(checkout['Content-Security-Policy']).not.toMatch(/\*\.paypal\.com|pay\.google\.com\/\*/);
+  });
+
+  it('recognises checkout paths only', () => {
+    expect(isCheckoutPath('/checkout')).toBe(true);
+    expect(isCheckoutPath('/checkout/success')).toBe(true);
+    expect(isCheckoutPath('/Checkout/')).toBe(true);
+    expect(isCheckoutPath('/products')).toBe(false);
+    expect(isCheckoutPath('/blog/checkout-tips')).toBe(false);
   });
 });

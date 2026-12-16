@@ -67,9 +67,10 @@ const PaymentMethodSection = ({ isActive, isCompleted, onValidationChange }) => 
 
   // Update validation state based on payment method
   useEffect(() => {
-    if (paymentMethod?.type === 'paypal') {
-      // PayPal is always ready once selected; the actual PayPal commit
-      // happens in the review step, so no validation errors occur here.
+    if (paymentMethod && paymentMethod.enabled !== false) {
+      // The server list is the trusted set of offered methods (flags +
+      // context, BASE-08); the actual commit happens in the review step,
+      // so no validation errors occur here.
       if (onValidationChange) {
         onValidationChange({
           isValid: true,

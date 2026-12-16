@@ -142,15 +142,37 @@ const CSP = [
   "object-src 'none'"
 ].join('; ');
 
-export const securityHeaders = ({ isHtml = false } = {}) => {
+// Hosts the Expanded Checkout needs beyond the v5 button (plan §10.F, ADR
+// A13): the v6 web SDK's asset host, Google Pay's SDK and Apple's Apple Pay
+// SDK. Added ONLY on checkout responses, never sitewide.
+export const EXPANDED_CHECKOUT_HOSTS = Object.freeze({
+  style: ['https://www.paypalobjects.com'],
+  script: ['https://www.paypalobjects.com', 'https://pay.google.com', 'https://applepay.cdn-apple.com'],
+  frame: ['https://www.paypalobjects.com', 'https://pay.google.com'],
+  connect: ['https://www.paypalobjects.com', 'https://pay.google.com'],
+  img: ['https://www.paypalobjects.com']
+});
+
+export const isCheckoutPath = (pathname) => {
+  const p = normalisePathname(pathname);
+  return p === '/checkout' || p.startsWith('/checkout/');
+};
+
+// Checkout-only CSP: the same policy plus the documented hosts, with the
+// Payment Request API enabled for same-origin wallet code (blocked elsewhere).
+const withHosts = (csp, directive, hosts) => csp.replace(`${directive} `, `${directive} ${hosts.join(' ')} `);
+export const CSP_EXPANDED_CHECKOUT = ['script', 'style', 'img', 'connect', 'frame']
+  .reduce((csp, kind) => withHosts(csp, `${kind}-src`, EXPANDED_CHECKOUT_HOSTS[kind]), CSP);
+
+export const securityHeaders = ({ isHtml = false, expandedCheckout = false } = {}) => {
   const headers = {
-    'Content-Security-Policy': CSP,
+    'Content-Security-Policy': expandedCheckout ? CSP_EXPANDED_CHECKOUT : CSP,
     // 2 years; keep for subdomains once confident none are served over HTTP
     'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+    'Permissions-Policy': expandedCheckout ? 'camera=(), microphone=(), geolocation=(), payment=(self)' : 'camera=(), microphone=(), geolocation=(), payment=()',
     'Cross-Origin-Opener-Policy': 'same-origin'
   };
   if (isHtml) {
