@@ -1,6 +1,6 @@
 # Blog programme — delivery report (15 December 2026)
 
-Branch `feature/blog-programme`, twelve commits ahead of `main` (`3228abfa`).
+Branch `feature/blog-programme`, fourteen commits ahead of `main` (`3228abfa`).
 Not merged, not deployed. Source of truth: `Graphene_Security_24_Blog_Research_Briefs.md`.
 
 ## What was delivered
@@ -158,6 +158,7 @@ Applied in `fcc28d02` and `5f1411e9`.
 | `/faq`: warranty wording | "12-month **seller** warranty" | Changed on `/faq` as instructed, and the identical phrase on `/refunds` changed too so the two pages agree. |
 | Battery warranty clause | **Remove** | The "battery defects (capacity below 80% within 12 months)" bullet is gone from `/refunds`; nothing on the site promises a capacity threshold. Articles 20 and 24 say the warranty covers hardware defects rather than capacity. |
 | Warranty coverage lists | **Align `/faq` and `/refunds`** | Both pages now list the same coverage (hardware malfunctions under normal use; component failures not caused by damage) and the same four exclusions as the Terms page: physical damage, drops or water exposure; software modifications after purchase; normal wear and tear; third-party accessories or unauthorized repairs. `/terms` wording untouched. |
+| Original evidence (Articles 05, 20, 21, 23) | **Excluded — will not be produced** | The articles no longer reference pending evidence: no "benchmark not conducted" note (21), no "no apps were tested by us" (05), no implied per-handset battery reporting method (20), no "support-enquiry data pending" (23). Nothing in any article claims we tested anything; the body text in 05 still says the table is community reports and 21 still quotes no measurements of ours. |
 | Pixel 7 series positioning | Keep as **budget-friendly** options | Articles 02, 07, 19, 20, 23 and 24 now present the 7, 7 Pro and 7a as the budget-friendly range: same GrapheneOS installation as every other model at the lowest prices, with the Oct 2027 / May 2028 windows stated plainly. The "not a bargain" framing is gone; the series is now in the under-£400 table it was previously excluded from. GrapheneOS's advice against buying near-end-of-life devices is still quoted, as the brief requires. |
 
 A related precision fix: Articles 20 and 24 state that no per-handset
@@ -170,14 +171,18 @@ rather than capacity, which is now true of every page.
    12-week schedule is to be used, set `datePublished` per week and let the
    sitemap `lastmod` follow `dateModified`. Decide before merging, because
    search engines will see all 24 at once otherwise.
-2. **Original evidence still to produce** (per brief): condition-grade photo
-   set (Article 20), in-house battery benchmark with raw observations
-   (Article 21), banking-app test log (Article 05), setup/migration
-   screenshots (Articles 13–16), anonymised pre-sale questions (Article 23),
-   scored decision worksheet (Article 24).
+2. **Original evidence — excluded by owner decision (15 Dec).** The brief's
+   original-evidence items for Articles 05, 20, 21 and 23 will not be
+   produced, and the articles no longer reference them. Two items outside
+   those four still carry "not done" notes in their fact files: "No
+   screenshots were captured" (Article 15) and "No pilot was conducted by
+   us" (Article 17); Article 12 says "Not tested by us" in its fact file and
+   "we have not tested their current versions" in the body about the
+   alternative navigation apps. These were left because they stop the reader
+   mistaking those sections for verified results; remove on request.
 3. **Per-handset battery capacity at sale.** No measured figure is published
-   for each handset. Decide whether to adopt a measured standard before
-   promoting Articles 20 and 24.
+   for each handset; Article 20 states that capacity is not part of the
+   grade and the warranty covers defects rather than capacity.
 4. **Legal review of retailer wording** is still advisable for the
    consumer-rights passages in Articles 17, 18, 20 and 24 (they state only
    what GOV.UK states, but have not been reviewed by a lawyer).
