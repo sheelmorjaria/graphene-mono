@@ -1,0 +1,10 @@
+[Unit]
+Description=Graphene Security daily CeX price sync (sync-prices-cron.sh)
+# The wrapper appends its own log (logs/price-sync.log); stdout also lands in
+# the user journal: journalctl --user -u price-sync.service
+
+[Service]
+Type=oneshot
+ExecStart=/home/sheel/~/graphene-mono/graphene-mono/sync-prices-cron.sh
+# 22 CeX queries, each with up to ~30s of retry backoff, plus DB writes
+TimeoutStartSec=30min

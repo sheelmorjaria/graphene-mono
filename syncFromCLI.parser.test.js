@@ -199,7 +199,7 @@ test('fetchSupplierQuotes: a failed query is retried before being skipped', asyn
   // family unreconciled.
   let attempts = 0;
   const flaky = async () => { attempts++; if (attempts < 3) throw new Error('json reading error'); return '✱ 500 Google Pixel 11 256GB Frost, Unlocked A [Android Phones]'; };
-  const r = await fetchSupplierQuotes(['PIXEL 11'], flaky, { retries: 3, retryDelayMs: 0 });
+  const r = await fetchSupplierQuotes(['PIXEL 11'], flaky, { retries: 3, retryDelayMs: 0, paceMs: 0, coolDownMs: 0 });
   assert.equal(r.products.length, 1);
   assert.deepEqual(r.failed, []);
   assert.equal(attempts, 3, 'two failures then success on the third attempt');
@@ -211,18 +211,18 @@ test('fetchSupplierQuotes: a failed query is skipped; the run only fails when ev
   const flaky = async (q) => { if (q === 'PIXEL 9A') throw new Error('exit 1'); return ok(q); };
 
   // One failure among many: the others still come through
-  const partial = await fetchSupplierQuotes(['PIXEL 11 PRO', 'PIXEL 9A', 'PIXEL 10'], flaky, { retries: 1, retryDelayMs: 0 });
+  const partial = await fetchSupplierQuotes(['PIXEL 11 PRO', 'PIXEL 9A', 'PIXEL 10'], flaky, { retries: 1, retryDelayMs: 0, paceMs: 0, coolDownMs: 0 });
   assert.equal(partial.products.length, 1);
   assert.deepEqual(partial.failed, ['PIXEL 9A']);
 
   // All queries fail → hard error (don't report a clean "no changes" run)
   await assert.rejects(
-    () => fetchSupplierQuotes(['PIXEL 9A', 'PIXEL 10'], async () => { throw new Error('exit 1'); }, { retries: 1, retryDelayMs: 0 }),
+    () => fetchSupplierQuotes(['PIXEL 9A', 'PIXEL 10'], async () => { throw new Error('exit 1'); }, { retries: 1, retryDelayMs: 0, paceMs: 0, coolDownMs: 0 }),
     /All 2 price queries failed/
   );
 
   // Dedupe by listing name across overlapping queries
-  const both = await fetchSupplierQuotes(['PIXEL 11', 'PIXEL 11 PRO'], ok, { retries: 0 });
+  const both = await fetchSupplierQuotes(['PIXEL 11', 'PIXEL 11 PRO'], ok, { retries: 0, paceMs: 0, coolDownMs: 0 });
   assert.equal(both.products.length, 1);
 });
 
@@ -328,4 +328,35 @@ test('regression: non-fold models are unchanged', () => {
     extractModelInfo('Google Pixel 8 128GB Rose, Unlocked A [Android Phones]'),
     { modelName: 'Pixel 8', storage: '128GB', color: 'Rose' }
   );
+});
+
+test('fetchSupplierQuotes: default retry budget absorbs a CeX outage lasting several attempts', async () => {
+  // 16 Dec 2026: PIXEL 11 PRO XL and PIXEL 11 PRO FOLD failed all three
+  // 1.5s/3s retries in one run. Defaults are now four retries (2s, 4s, 8s,
+  // 16s); only the delay is overridden here to keep the test instant.
+  let attempts = 0;
+  const flaky = async () => { attempts++; if (attempts < 5) throw new Error('json reading error'); return '✱ 500 Google Pixel 11 256GB Frost, Unlocked A [Android Phones]'; };
+  const r = await fetchSupplierQuotes(['PIXEL 11'], flaky, { retryDelayMs: 0, paceMs: 0, coolDownMs: 0 });
+  assert.equal(attempts, 5, 'four failures then success on the fifth attempt');
+  assert.equal(r.products.length, 1);
+  assert.deepEqual(r.failed, []);
+
+  let exhaustAttempts = 0;
+  const dead = async () => { exhaustAttempts++; throw new Error('json reading error'); };
+  // A dead query among live ones is skipped (not fatal) after the full budget.
+  const d = await fetchSupplierQuotes(['PIXEL 11', 'PIXEL 9A'], async (q) => { if (q === 'PIXEL 11') { exhaustAttempts++; throw new Error('json reading error'); } return '✱ 300 Google Pixel 9a 128GB Iris, Unlocked B [Android Phones]'; }, { retryDelayMs: 0, paceMs: 0, coolDownMs: 0 });
+  assert.equal(exhaustAttempts, 6, 'initial attempt, four retries, one cool-down pass');
+  assert.deepEqual(d.failed, ['PIXEL 11']);
+  assert.equal(d.products.length, 1, 'the live query still contributes');
+});
+
+test('fetchSupplierQuotes: a query throttled for the whole retry budget is recovered by the cool-down pass', async () => {
+  // 16 Dec 2026: PIXEL 11 PRO XL failed five straight attempts inside a
+  // 22-query burst, then succeeded immediately when run on its own.
+  let attempts = 0;
+  const throttled = async () => { attempts++; if (attempts < 3) throw new Error('json reading error'); return '✱ 670 Google Pixel 11 Pro XL 256GB Obsidian, Unlocked C [Android Phones]'; };
+  const r = await fetchSupplierQuotes(['PIXEL 11 PRO XL'], throttled, { retries: 1, retryDelayMs: 0, paceMs: 0, coolDownMs: 0 });
+  assert.equal(attempts, 3, 'initial attempt, one retry, then the cool-down pass');
+  assert.deepEqual(r.failed, []);
+  assert.equal(r.products.length, 1);
 });

@@ -1090,10 +1090,11 @@ export const DEFAULT_PRICE_QUERIES = [
 // Run every query and merge the results (deduped by listing name).
 //
 // Fault-tolerant: a single query failing must not abort the run. The CeX CLI
-// intermittently returns a non-JSON response and exits 1 for a second or two
-// at a time ("json reading error invalid character 'e'" — an error page
-// instead of the API payload). Each query is retried a couple of times with a
-// short backoff; if it still fails it is logged and skipped. The per-product
+// intermittently returns a non-JSON response and exits 1, sometimes for a
+// second or two, sometimes for longer ("json reading error invalid character
+// 'e'" — an error page instead of the API payload). Each query is retried up
+// to four times with exponential backoff; if it still fails it is logged and
+// skipped. The per-product
 // guard in syncPricesOnly (a product with no quoted variation is left
 // untouched) means a missing query cannot wipe a product's stock. The run
 // only fails when NO query succeeds at all.
@@ -1104,28 +1105,11 @@ export const DEFAULT_PRICE_QUERIES = [
 // `fetch` and retry options are injectable for the regression tests.
 const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export const fetchSupplierQuotes = async (queries, fetch = syncFromCLI, { retries = 2, retryDelayMs = 1500 } = {}) => {
+export const fetchSupplierQuotes = async (queries, fetch = syncFromCLI, { retries = 4, retryDelayMs = 2000, paceMs = 2500, coolDownMs = 60000 } = {}) => {
   const products = [];
   const seenNames = new Set();
   const failed = [];
-  for (const q of queries) {
-    let cliOutput = null;
-    let lastError = null;
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      if (attempt > 0) await sleepMs(retryDelayMs * attempt);
-      try {
-        cliOutput = await fetch(q);
-        break;
-      } catch (error) {
-        lastError = error;
-        if (attempt < retries) console.log(`↻  Query "${q}" failed (attempt ${attempt + 1}/${retries + 1}) — retrying: ${error?.message || error}`);
-      }
-    }
-    if (cliOutput === null) {
-      failed.push(q);
-      console.error(`⚠️  Query "${q}" failed after ${retries + 1} attempt(s) — skipping (${lastError?.message || lastError})`);
-      continue;
-    }
+  const absorb = (cliOutput) => {
     let parsed = [];
     try {
       parsed = JSON.parse(cliOutput);
@@ -1138,6 +1122,62 @@ export const fetchSupplierQuotes = async (queries, fetch = syncFromCLI, { retrie
         products.push(item);
       }
     }
+  };
+  const oneAttempt = async (q) => {
+    try {
+      const out = await fetch(q);
+      if (typeof out === 'string' && out.trim()) return out;
+      return null;
+    } catch (error) {
+      return { error };
+    }
+  };
+  for (let i = 0; i < queries.length; i++) {
+    const q = queries[i];
+    // Pace the burst: on 16 Dec 2026 the last queries of a 22-query run
+    // failed for 30+ seconds straight, yet succeeded instantly on their own —
+    // supplier-side throttling under load rather than a one-second blip.
+    if (i > 0 && paceMs) await sleepMs(paceMs);
+    let cliOutput = null;
+    let lastError = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      // Exponential backoff: 2s, 4s, 8s, 16s by default.
+      if (attempt > 0) await sleepMs(retryDelayMs * 2 ** (attempt - 1));
+      const res = await oneAttempt(q);
+      if (typeof res === 'string') {
+        cliOutput = res;
+        break;
+      }
+      lastError = res ? res.error : new Error('empty response');
+      if (attempt < retries) console.log(`↻  Query "${q}" failed (attempt ${attempt + 1}/${retries + 1}) — retrying: ${lastError?.message || lastError}`);
+    }
+    if (cliOutput === null) {
+      failed.push(q);
+      console.error(`⚠️  Query "${q}" failed after ${retries + 1} attempt(s) — skipping for now (${lastError?.message || lastError})`);
+      continue;
+    }
+    absorb(cliOutput);
+  }
+  // Second chance: whatever is still failing gets one more attempt after a
+  // cool-down, so a throttled tail of the run does not leave a family
+  // unreconciled all day.
+  if (failed.length > 0) {
+    const stillFailed = [];
+    if (coolDownMs) {
+      console.log(`⏳  ${failed.length} quer${failed.length === 1 ? 'y' : 'ies'} still failing — cooling down ${Math.round(coolDownMs / 1000)}s before one final pass`);
+      await sleepMs(coolDownMs);
+    }
+    for (const q of failed) {
+      const res = await oneAttempt(q);
+      if (typeof res === 'string') {
+        console.log(`✅  Query "${q}" succeeded on the final pass`);
+        absorb(res);
+      } else {
+        stillFailed.push(q);
+      }
+    }
+    failed.length = 0;
+    failed.push(...stillFailed);
   }
   if (failed.length > 0) {
     console.log(`⚠️  ${failed.length}/${queries.length} quer${failed.length === 1 ? 'y' : 'ies'} failed: ${failed.join(', ')}`);

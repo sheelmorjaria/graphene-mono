@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
-# Daily supplier (CeX) price sync, run by sheel's crontab.
+# Daily supplier (CeX) price sync, run by a systemd USER timer (16 Dec 2026):
 #
-#   17 5 * * * /home/sheel/~/graphene-mono/graphene-mono/sync-prices-cron.sh
+#   ~/.config/systemd/user/price-sync.timer  (OnCalendar 05:17, Persistent=true)
+#   systemctl --user list-timers price-sync.timer
+#   journalctl --user -u price-sync.service
+#
+# Source copies: deploy/systemd-user/. Persistent=true means a run missed while
+# the machine is suspended or off fires on wake/boot — the old crontab (removed
+# 16 Dec 2026, backup in ~/crontab-backup-2026-12-16.txt) simply skipped it.
 #
 # Applies price + stock changes to the production DB (the MONGODB_URI in
 # apps/backend/.env). Output is appended to logs/price-sync.log, which is

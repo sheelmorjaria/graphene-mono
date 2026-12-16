@@ -1,0 +1,14 @@
+[Unit]
+Description=Run the CeX price sync every day at 05:17
+
+[Timer]
+OnCalendar=*-*-* 05:17:00
+# Run a missed elapse as soon as the machine wakes or boots (cron cannot do
+# this: on 7-14 Dec 2026 the desktop was suspended and no sync ran at all).
+Persistent=true
+AccuracySec=1min
+RandomizedDelaySec=120
+Unit=price-sync.service
+
+[Install]
+WantedBy=timers.target
