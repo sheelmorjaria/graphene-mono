@@ -454,6 +454,7 @@ describe('PayPal Payment Flow E2E Tests', () => {
 
       // Step 1: Send payment capture completed webhook
       const captureWebhook = {
+        id: 'WH-FIXTURE-10',
         event_type: 'PAYMENT.CAPTURE.COMPLETED',
         resource: {
           id: 'E2E_CAPTURE_123456789',
@@ -492,6 +493,7 @@ describe('PayPal Payment Flow E2E Tests', () => {
 
       // Step 2: Send order approved webhook
       const approvalWebhook = {
+        id: 'WH-FIXTURE-11',
         event_type: 'CHECKOUT.ORDER.APPROVED',
         resource: {
           id: 'E2E_ORDER_123456789',
@@ -564,6 +566,7 @@ describe('PayPal Payment Flow E2E Tests', () => {
       });
 
       const deniedWebhook = {
+        id: 'WH-FIXTURE-12',
         event_type: 'PAYMENT.CAPTURE.DENIED',
         resource: {
           id: 'E2E_DENIED_CAPTURE_123',
@@ -883,6 +886,7 @@ describe('PayPal Payment Flow E2E Tests', () => {
 
       // Simulate payment completion webhook
       const completionWebhook = {
+        id: 'WH-FIXTURE-13',
         event_type: 'PAYMENT.CAPTURE.COMPLETED',
         resource: {
           id: 'E2E_LIFECYCLE_CAPTURE_123',

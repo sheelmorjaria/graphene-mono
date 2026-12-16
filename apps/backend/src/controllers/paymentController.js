@@ -1,13 +1,18 @@
-import mongoose from 'mongoose';
 import { Client, Environment, OrdersController, PaymentsController } from '@paypal/paypal-server-sdk';
 import Cart from '../models/Cart.js';
 import Product from '../models/Product.js';
 import Order from '../models/Order.js';
 import PaymentGateway from '../models/PaymentGateway.js';
-import logger, { logError, logPaymentEvent } from '../utils/logger.js';
+import { logError, logPaymentEvent } from '../utils/logger.js';
 import { validateFraudDetectionCookie, assessOrderFraudRisk } from '../services/fraudDetectionService.js';
 import emailService from '../services/emailService.js';
 import { verifyPayPalWebhookSignature } from '../services/paypalWebhookVerificationService.js';
+import PaymentAttempt from '../models/PaymentAttempt.js';
+import { toPence, sumPence } from '../utils/money.js';
+import { transition, transitionVia } from '../services/payments/stateMachine.js';
+import { createAttempt, runCapture, processOutbox } from '../services/payments/paymentProcessor.js';
+import { recordVerifiedEvent, processInboxEvent } from '../services/payments/webhookInbox.js';
+import { ownerKeyFor, assertAttemptOwnership, buildQuoteFromCart, assertStockForQuote, storePaidTransition, createStoreOutboxHandlers } from '../services/payments/storeCheckout.js';
 
 // Helper function to get PayPal client dynamically (for better testability)
 export const getPayPalClient = () => {
@@ -45,7 +50,7 @@ export const getPayPalClient = () => {
 // Helper function to find or create cart
 const findOrCreateCart = async (req) => {
   const userId = req.user?._id;
-  
+
   if (userId) {
     // Authenticated user
     let cart = await Cart.findByUserId(userId);
@@ -54,23 +59,19 @@ const findOrCreateCart = async (req) => {
       await cart.save();
     }
     return cart;
-  } else {
-    // Guest user
-    const sessionId = req.cookies?.cartSessionId;
-    if (!sessionId) {
-      throw new Error('No cart session found');
-    }
-    
-    const cart = await Cart.findBySessionId(sessionId);
-    if (!cart) {
-      throw new Error('Cart not found');
-    }
-    return cart;
   }
+
+  // Guest
+  const sessionId = req.cookies?.cartSessionId;
+  if (!sessionId) {
+    throw new Error('No cart session found');
+  }
+  const cart = await Cart.findBySessionId(sessionId);
+  if (!cart) {
+    throw new Error('Cart not found');
+  }
+  return cart;
 };
-
-
-
 
 // Get available payment methods
 export const getPaymentMethods = async (req, res) => {
@@ -107,10 +108,125 @@ export const getPaymentMethods = async (req, res) => {
   }
 };
 
+// ---------------------------------------------------------------------------
+// Expanded Checkout plan §5–§9: the store flow runs through the shared
+// payment core. An attempt with an immutable quote is persisted when the
+// PayPal order is created; capture validates the authoritative capture
+// against that quote and gates the paid transition on a unique ledger row.
+// Fraud, cart-mismatch and stock are checked BEFORE money moves.
+// ---------------------------------------------------------------------------
+
+/** Provider adapter over the SDK controller, with the PayPal-Request-Id. */
+const paypalProvider = (ordersController, ctx = {}) => ({
+  captureOrder: async (paypalOrderId, { requestKey } = {}) => {
+    const response = await ordersController.captureOrder({ id: paypalOrderId, ...(requestKey ? { paypalRequestId: requestKey } : {}) });
+    if (response?.result?.payer) ctx.payer = response.result.payer;
+    return response;
+  },
+  getOrder: async (paypalOrderId) => ordersController.getOrder({ id: paypalOrderId })
+});
+
+const paypalEnvironment = () => (process.env.PAYPAL_ENVIRONMENT === 'live' ? 'live' : 'sandbox');
+
+const pendingResponse = (res, attempt, message) =>
+  res.status(202).json({
+    success: true,
+    data: {
+      status: 'pending_confirmation',
+      attemptId: attempt.attemptId,
+      paypalOrderId: attempt.paypalOrderId,
+      message: message || 'Your payment is being confirmed. Nothing else needs to be done; we will email you once it has checked out.'
+    }
+  });
+
+/**
+ * Legacy PayPal orders (created before attempts existed) have no quote
+ * snapshot. Read the order from PayPal before capturing, and build the
+ * attempt from it: the amount is the one OUR create-order endpoint put on
+ * the PayPal order, cross-checked against today's catalogue subtotal.
+ */
+const buildLegacyAttempt = async ({ req, cart, paypalOrder, guestEmail }) => {
+  const unit = paypalOrder.purchaseUnits?.[0];
+  const amount = unit?.amount;
+  if (!amount || amount.currencyCode !== 'GBP') {
+    const error = new Error('PayPal order currency is not GBP');
+    error.status = 409;
+    throw error;
+  }
+  let checkoutRef = null;
+  try { checkoutRef = JSON.parse(unit?.customId || ''); } catch { checkoutRef = null; }
+  if (checkoutRef?.c && checkoutRef.c !== cart._id.toString()) {
+    const error = new Error('Your cart changed after payment was approved. Please contact support with your PayPal order ID.');
+    error.status = 409;
+    error.paypalOrderId = paypalOrder.id;
+    throw error;
+  }
+  const lines = [];
+  for (const cartItem of cart.items) {
+    const product = await Product.findById(cartItem.productId).select('name slug images variations');
+    const variation = product && (cartItem.variationId
+      ? product.variations.find((v) => v._id.toString() === String(cartItem.variationId))
+      : product.variations.find((v) => (!cartItem.condition || v.condition === cartItem.condition) && (!cartItem.color || v.color === cartItem.color)) || product.variations[0]);
+    if (!variation) {
+      const error = new Error('An item in your cart is no longer available');
+      error.status = 409;
+      throw error;
+    }
+    lines.push({ productId: product._id, variationId: variation._id, name: product.name, sku: variation.sku, quantity: cartItem.quantity, unitPrice: variation.salePrice || variation.price });
+  }
+  const itemTotalPence = sumPence(lines.map((l) => toPence(l.unitPrice) * l.quantity));
+  const amountPence = toPence(amount.value);
+  if (amountPence < itemTotalPence) {
+    // Never capture less than today's catalogue price for the cart
+    const error = new Error('The PayPal order amount does not cover the items in your cart. Please return to the checkout and try again.');
+    error.status = 409;
+    error.paypalOrderId = paypalOrder.id;
+    throw error;
+  }
+  const shippingAddress = unit?.shipping?.address ? {
+    fullName: unit.shipping.name?.fullName,
+    addressLine1: unit.shipping.address.addressLine1,
+    addressLine2: unit.shipping.address.addressLine2,
+    city: unit.shipping.address.adminArea2,
+    stateProvince: unit.shipping.address.adminArea1,
+    postalCode: unit.shipping.address.postalCode,
+    country: unit.shipping.address.countryCode
+  } : undefined;
+  const attempt = await createAttempt({
+    orderKind: 'store',
+    ownerKey: ownerKeyFor(req),
+    ownerType: req.user ? 'user' : 'guest',
+    userId: req.user?._id || undefined,
+    customerEmail: req.user?.email || guestEmail || undefined,
+    method: 'paypal',
+    environment: paypalEnvironment(),
+    paypalOrderId: paypalOrder.id,
+    quote: {
+      quoteId: `q_legacy_${paypalOrder.id}`,
+      revision: 1,
+      currency: 'GBP',
+      amountPence,
+      breakdownPence: { itemTotal: itemTotalPence, shipping: amountPence - itemTotalPence, tax: 0, discount: 0 },
+      cartId: cart._id,
+      shippingMethodId: checkoutRef?.s || undefined,
+      shippingAddress,
+      items: lines.map((l) => ({ productId: l.productId, variationId: l.variationId, name: l.name, sku: l.sku, quantity: l.quantity, unitPricePence: toPence(l.unitPrice) })),
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000)
+    }
+  });
+  if (paypalOrder.status === 'APPROVED' || paypalOrder.status === 'COMPLETED') {
+    // The PayPal order was created by the pre-attempt endpoint: record the
+    // path it already travelled, then mark it approved.
+    transitionVia(attempt, ['CREATING', 'AWAITING_CUSTOMER', 'APPROVED'], 'legacy_capture');
+    await attempt.save();
+  }
+  return attempt;
+};
+
 // Create PayPal order
 export const createPayPalOrder = async (req, res) => {
   try {
-    const { shippingAddress, shippingMethodId } = req.body;
+    const { shippingAddress, shippingMethodId, customerEmail } = req.body;
 
     // Get PayPal client
     const paypalClient = getPayPalClient();
@@ -188,9 +304,9 @@ export const createPayPalOrder = async (req, res) => {
       const variation = cartItem.variationId
         ? product.variations.find(v => v._id.toString() === cartItem.variationId)
         : (product.variations.find(v =>
-            (!cartItem.condition || v.condition === cartItem.condition) &&
+          (!cartItem.condition || v.condition === cartItem.condition) &&
             (!cartItem.color || v.color === cartItem.color)
-          ) || product.variations[0]);
+        ) || product.variations[0]);
 
       if (!variation) {
         return res.status(400).json({
@@ -212,6 +328,8 @@ export const createPayPalOrder = async (req, res) => {
 
       cartItems.push({
         productId: product._id,
+        variationId: variation._id,
+        sku: variation.sku,
         name: product.name,
         quantity: cartItem.quantity,
         unitPrice,
@@ -243,6 +361,21 @@ export const createPayPalOrder = async (req, res) => {
 
     const shippingCost = calculation.cost;
     const orderTotal = cartTotal + shippingCost;
+
+    // Fraud assessment BEFORE money moves: a high-risk checkout never gets a
+    // PayPal order to approve.
+    const fraudData = validateFraudDetectionCookie(req);
+    const fraudAssessment = assessOrderFraudRisk(fraudData, {
+      totalPrice: orderTotal,
+      shippingAddress: { addressLine1: shippingAddress.addressLine1, city: shippingAddress.city, postalCode: shippingAddress.postalCode }
+    });
+    if (fraudAssessment.riskLevel === 'high') {
+      logPaymentEvent('fraud_detection_blocked', { stage: 'create_order', riskLevel: fraudAssessment.riskLevel, indicators: fraudAssessment.indicators, ip: fraudData.ip });
+      return res.status(403).json({
+        success: false,
+        error: fraudAssessment.recommendation.message || 'Order could not be processed due to security concerns'
+      });
+    }
 
     // Create PayPal order request. SDK v1.x validates camelCase JS objects
     // (the SDK serializes to snake_case on the wire) — snake_case keys here
@@ -298,12 +431,14 @@ export const createPayPalOrder = async (req, res) => {
       }
     };
 
-    // Create PayPal order
+    // Create PayPal order (idempotency key derived from the cart + quote)
+    const quote = buildQuoteFromCart({ cart, lines: cartItems, shippingMethod, shippingCost, shippingAddress, billingAddress: req.body.billingAddress });
     let paypalOrder;
     try {
       const ordersController = paypalClient.ordersController;
       paypalOrder = await ordersController.createOrder({
-        body: orderRequest
+        body: orderRequest,
+        paypalRequestId: `create:${cart._id}:${quote.quoteId}`
       });
     } catch (paypalError) {
       // Handle PayPal API specific errors
@@ -314,10 +449,40 @@ export const createPayPalOrder = async (req, res) => {
       });
     }
 
+    // Persist the attempt (quote snapshot) so capture, webhooks and
+    // reconciliation all validate against the same server-side truth.
+    let attempt = null;
+    try {
+      attempt = await createAttempt({
+        orderKind: 'store',
+        ownerKey: ownerKeyFor(req),
+        ownerType: req.user ? 'user' : 'guest',
+        userId: req.user?._id || undefined,
+        customerEmail: req.user?.email || (customerEmail || '').trim().toLowerCase() || undefined,
+        method: 'paypal',
+        environment: paypalEnvironment(),
+        paypalOrderId: paypalOrder.result.id,
+        quote
+      });
+      transitionVia(attempt, ['CREATING', 'AWAITING_CUSTOMER'], 'create_order');
+      attempt.fraud = {
+        riskLevel: fraudAssessment.riskLevel,
+        indicators: fraudAssessment.indicators || [],
+        deviceFingerprint: fraudData.deviceFingerprint?.substring(0, 16),
+        ipAddress: fraudData.ip
+      };
+      await attempt.save();
+    } catch (attemptError) {
+      // Never block checkout on bookkeeping; capture falls back to the
+      // legacy path (which builds the attempt from the PayPal order).
+      logError(attemptError, { context: 'payment_attempt_create', paypalOrderId: paypalOrder.result.id });
+    }
+
     res.json({
       success: true,
       data: {
         paypalOrderId: paypalOrder.result.id,
+        ...(attempt ? { attemptId: attempt.attemptId } : {}),
         orderSummary: {
           cartTotal: cartTotal,
           shippingCost: shippingCost,
@@ -346,8 +511,6 @@ export const createPayPalOrder = async (req, res) => {
 
 // Capture PayPal payment
 export const capturePayPalPayment = async (req, res) => {
-  const session = await mongoose.startSession();
-
   try {
     const { paypalOrderId, payerId } = req.body;
 
@@ -360,17 +523,20 @@ export const capturePayPalPayment = async (req, res) => {
 
     // Idempotency: a retry (double-click, success-page refresh) must neither
     // re-capture the payment nor duplicate the order.
-    const alreadyCaptured = await Order.exists({ 'paymentDetails.paypalOrderId': paypalOrderId });
-    if (alreadyCaptured) {
-      const existing = await Order.findOne({ 'paymentDetails.paypalOrderId': paypalOrderId }).lean();
+    const existingOrder = await Order.exists({ 'paymentDetails.paypalOrderId': paypalOrderId })
+      ? await Order.findOne({ 'paymentDetails.paypalOrderId': paypalOrderId }).lean()
+      : null;
+    let attempt = await PaymentAttempt.findOne({ paypalOrderId });
+
+    if (existingOrder) {
       return res.json({
         success: true,
         data: {
-          orderId: existing?._id,
-          orderNumber: existing?.orderNumber,
-          amount: existing?.totalAmount,
-          customerEmail: existing?.customerEmail,
-          isGuest: existing?.isGuest ?? false,
+          orderId: existingOrder._id,
+          orderNumber: existingOrder.orderNumber,
+          amount: existingOrder.totalAmount,
+          customerEmail: existingOrder.customerEmail,
+          isGuest: existingOrder.isGuest ?? false,
           paymentMethod: 'paypal',
           status: 'already_captured'
         }
@@ -387,8 +553,41 @@ export const capturePayPalPayment = async (req, res) => {
       });
     }
 
-    // Cart resolution and emptiness — BEFORE money moves. Failing on these
-    // after capture leaves a paid-but-no-order situation.
+    // Ownership: the attempt belongs to this session (SAFE-01)
+    try {
+      assertAttemptOwnership(attempt, req);
+    } catch (ownershipError) {
+      logPaymentEvent('capture_ownership_denied', { paypalOrderId, attemptId: attempt?.attemptId });
+      return res.status(ownershipError.status || 403).json({ success: false, error: ownershipError.message });
+    }
+
+    if (attempt) {
+      if (attempt.state === 'COMPLETED') {
+        const order = attempt.orderRef?.orderId ? await Order.findById(attempt.orderRef.orderId).lean() : null;
+        return res.json({
+          success: true,
+          data: {
+            orderId: order?._id, orderNumber: order?.orderNumber, amount: order?.totalAmount,
+            customerEmail: order?.customerEmail, isGuest: order?.isGuest ?? false,
+            paymentMethod: 'paypal', status: 'already_captured'
+          }
+        });
+      }
+      if (['PENDING', 'UNKNOWN', 'CAPTURING'].includes(attempt.state)) {
+        return pendingResponse(res, attempt);
+      }
+      if (['DECLINED', 'EXPIRED', 'CANCELLED', 'EXCEPTION_HOLD'].includes(attempt.state)) {
+        return res.status(409).json({
+          success: false,
+          error: attempt.state === 'EXCEPTION_HOLD'
+            ? 'Your payment is being reviewed. Please contact support with your PayPal order ID.'
+            : 'This payment can no longer be completed. Please return to the checkout and try again.',
+          data: { status: attempt.state.toLowerCase(), attemptId: attempt.attemptId, paypalOrderId }
+        });
+      }
+    }
+
+    // Cart resolution and emptiness — BEFORE money moves.
     let cart;
     try {
       cart = await findOrCreateCart(req);
@@ -413,350 +612,136 @@ export const capturePayPalPayment = async (req, res) => {
         error: 'PayPal payment processing is not available'
       });
     }
-
-    // Capture the PayPal payment. This call moves the money — a throw here is
-    // pre-money (auth/network failure), so surface a graceful 503 instead of
-    // leaking raw SDK errors to the client.
     const ordersController = paypalClient.ordersController;
-    let captureResponse;
-    try {
-      captureResponse = await ordersController.captureOrder({
-        id: paypalOrderId
-      });
-    } catch (paypalError) {
-      logError(paypalError, { context: 'paypal_api_error', paypalOrderId });
-      return res.status(503).json({
-        success: false,
-        error: 'PayPal service is temporarily unavailable. Please try again later or use an alternative payment method.'
-      });
-    }
 
-    if (captureResponse.result.status !== 'COMPLETED') {
-      return res.status(400).json({
-        success: false,
-        error: 'PayPal payment capture failed'
-      });
-    }
-
-    // Extract payment details (SDK v1.x deserializes responses to camelCase)
-    const paymentDetails = captureResponse.result;
-    const purchaseUnit = paymentDetails.purchaseUnits?.[0];
-    const capture = purchaseUnit?.payments?.captures?.[0];
-
-    if (!capture) {
-      return res.status(400).json({
-        success: false,
-        error: 'PayPal payment capture information not found'
-      });
-    }
-
-    // Resolve the captured amount. PayPal omits purchase_units[].amount on some
-    // capture responses (seen in sandbox 2026-09-08 — crashed with 500 AFTER
-    // the money moved); the capture resource itself always carries it.
-    const unitAmount = purchaseUnit?.amount;
-    const orderAmount = parseFloat(unitAmount?.value ?? capture.amount?.value ?? 0);
-
-    // Fraud detection check
-    const fraudData = validateFraudDetectionCookie(req);
-    const shippingAddress = {
-      addressLine1: purchaseUnit?.shipping?.address?.addressLine1,
-      city: purchaseUnit?.shipping?.address?.adminArea2,
-      postalCode: purchaseUnit?.shipping?.address?.postalCode
-    };
-
-    const fraudAssessment = assessOrderFraudRisk(fraudData, {
-      totalPrice: orderAmount,
-      shippingAddress
-    });
-
-    // Block high-risk orders
-    if (fraudAssessment.riskLevel === 'high') {
-      logPaymentEvent('fraud_detection_blocked', {
-        paypalOrderId,
-        riskLevel: fraudAssessment.riskLevel,
-        indicators: fraudAssessment.indicators,
-        ip: fraudData.ip
-      });
-      return res.status(403).json({
-        success: false,
-        error: fraudAssessment.recommendation.message || 'Order could not be processed due to security concerns'
-      });
-    }
-
-    // Decode the checkout reference threaded through custom_id at create time
-    // ({ c: cartId, s: shippingMethodId }). Tolerant of pre-deploy orders.
-    let checkoutRef = null;
-    try {
-      checkoutRef = JSON.parse(purchaseUnit?.customId || '');
-    } catch {
-      checkoutRef = null;
-    }
-
-    if (checkoutRef?.c && checkoutRef.c !== cart._id.toString()) {
-      // The cart changed between PayPal approval and capture (e.g. edited in
-      // another tab). Money has moved — log loudly for support reconciliation.
-      logPaymentEvent('capture_cart_mismatch', {
-        paypalOrderId,
-        expectedCartId: checkoutRef.c,
-        actualCartId: cart._id?.toString(),
-        payerEmail: paymentDetails.payer?.emailAddress,
-        amount: orderAmount
-      });
+    if (!attempt) {
+      // Legacy PayPal order (created before attempts existed): read it first,
+      // build the quote from it, and only then capture.
+      let paypalOrder;
+      try {
+        paypalOrder = (await ordersController.getOrder({ id: paypalOrderId })).result;
+      } catch (paypalError) {
+        logError(paypalError, { context: 'paypal_get_order_pre_capture', paypalOrderId });
+        return res.status(503).json({
+          success: false,
+          error: 'PayPal service is temporarily unavailable. Please try again later or use an alternative payment method.'
+        });
+      }
+      try {
+        attempt = await buildLegacyAttempt({ req, cart, paypalOrder, guestEmail });
+      } catch (legacyError) {
+        logPaymentEvent('capture_precheck_rejected', { paypalOrderId, reason: legacyError.message });
+        return res.status(legacyError.status || 409).json({
+          success: false,
+          error: legacyError.message,
+          ...(legacyError.paypalOrderId ? { data: { paypalOrderId: legacyError.paypalOrderId } } : {})
+        });
+      }
+    } else if (attempt.quote?.cartId && cart._id.toString() !== String(attempt.quote.cartId)) {
+      // The cart changed between PayPal approval and capture — caught BEFORE
+      // money moves now, with the basket intact.
+      logPaymentEvent('capture_cart_mismatch', { stage: 'pre_capture', paypalOrderId, expectedCartId: String(attempt.quote.cartId), actualCartId: cart._id?.toString() });
       return res.status(409).json({
         success: false,
-        error: 'Your cart changed after payment was approved. Please contact support with your PayPal order ID.',
+        error: 'Your cart changed after payment was approved. Please return to the checkout and try again.',
         data: { paypalOrderId }
       });
     }
 
-    // PayPal's capture response can omit purchaseUnits[].amount AND .shipping
-    // (seen live 2026-09-12: totals saved as NaN/0, addresses as placeholders).
-    // The PayPal ORDER — what we sent at create — is authoritative: fetch it
-    // once for the breakdown + shipping address; fall back to cart math.
-    let breakdownUnit = unitAmount?.breakdown || null;
-    let shippingInfo = purchaseUnit?.shipping && purchaseUnit.shipping.address
-      ? purchaseUnit.shipping
-      : {};
-    if (!breakdownUnit || !shippingInfo.address) {
-      try {
-        const orderDetails = await ordersController.getOrder({ id: paypalOrderId });
-        const detailUnit = orderDetails?.result?.purchaseUnits?.[0];
-        breakdownUnit = breakdownUnit || detailUnit?.amount?.breakdown || null;
-        if (!shippingInfo.address && detailUnit?.shipping) {
-          shippingInfo = detailUnit.shipping;
-        }
-      } catch (orderFetchError) {
-        logError(orderFetchError, { context: 'paypal_get_order_after_capture', paypalOrderId });
-      }
+    // Fraud assessment BEFORE money moves (re-checked here: the capture
+    // request may come from a different session than the create).
+    const fraudData = validateFraudDetectionCookie(req) || {};
+    const fraudAssessment = assessOrderFraudRisk(fraudData, {
+      totalPrice: attempt.quote.amountPence / 100,
+      shippingAddress: attempt.quote.shippingAddress || {}
+    }) || {};
+    if (fraudAssessment.riskLevel === 'high') {
+      logPaymentEvent('fraud_detection_blocked', { stage: 'capture_pre', paypalOrderId, riskLevel: 'high', indicators: fraudAssessment.indicators, ip: fraudData.ip });
+      return res.status(403).json({
+        success: false,
+        error: fraudAssessment.recommendation?.message || 'Order could not be processed due to security concerns'
+      });
     }
-
-    // Cart math backstop: subtotal is pure server truth; shipping is the rest.
-    const cartSubtotal = cart.items.reduce(
-      (sum, item) => sum + (item.unitPrice || item.price) * item.quantity, 0
-    );
-    const resolvedSubtotal = breakdownUnit?.itemTotal?.value
-      ? parseFloat(breakdownUnit.itemTotal.value)
-      : cartSubtotal;
-    const resolvedShipping = breakdownUnit?.shipping?.value
-      ? parseFloat(breakdownUnit.shipping.value)
-      : Math.max(0, orderAmount - resolvedSubtotal);
-
-    // Resolve the real shipping method chosen at create time; fall back to a
-    // default when custom_id is absent/unparseable (legacy PayPal orders).
-    let shippingMethodData = {
-      id: new mongoose.Types.ObjectId(),
-      name: 'Standard Shipping',
-      cost: resolvedShipping
+    attempt.fraud = attempt.fraud && attempt.fraud.riskLevel ? attempt.fraud : {
+      riskLevel: fraudAssessment.riskLevel || 'unknown',
+      indicators: fraudAssessment.indicators || [],
+      deviceFingerprint: fraudData.deviceFingerprint?.substring(0, 16),
+      ipAddress: fraudData.ip
     };
-    if (checkoutRef?.s) {
-      try {
-        const ShippingMethodModel = (await import('../models/ShippingMethod.js')).default;
-        const method = await ShippingMethodModel.findOne({ _id: checkoutRef.s });
-        if (method) {
-          shippingMethodData = {
-            id: method._id,
-            name: method.name,
-            cost: resolvedShipping,
-            ...(method.estimatedDeliveryDays ? {
-              estimatedDelivery: `${method.estimatedDeliveryDays.min}-${method.estimatedDeliveryDays.max} business days`
-            } : {})
-          };
-        }
-      } catch (methodError) {
-        logError(methodError, { context: 'capture_shipping_method_lookup', shippingMethodId: checkoutRef.s });
-      }
+
+    // Stock availability BEFORE money moves
+    try {
+      await assertStockForQuote(attempt.quote);
+    } catch (stockError) {
+      transition(attempt, 'CANCELLED', 'stock_unavailable');
+      await attempt.save();
+      logPaymentEvent('capture_precheck_rejected', { stage: 'pre_capture', paypalOrderId, reason: 'stock_unavailable', productId: stockError.productId });
+      return res.status(409).json({
+        success: false,
+        error: stockError.message,
+        data: { status: 'stock_unavailable', attemptId: attempt.attemptId }
+      });
     }
 
-    await session.withTransaction(async () => {
-      // Decrement stock per cart item (mirrors userOrderController.placeOrder).
-      // Aborting after capture is a paid-but-no-order situation, so the thrown
-      // error carries paypalOrderId for the 502 response and support lookup.
-      for (const item of cart.items) {
-        const filter = item.variationId
-          ? { _id: item.productId, 'variations._id': item.variationId }
-          : { _id: item.productId, 'variations.condition': item.condition, 'variations.color': item.color };
-        const result = await Product.updateOne(
-          filter,
-          { $inc: { 'variations.$.stockQuantity': -item.quantity } },
-          { session }
-        );
-        if (result.modifiedCount === 0) {
-          const stockError = new Error('Insufficient stock after payment — order not created. Please contact support.');
-          stockError.status = 502;
-          stockError.paypalOrderId = paypalOrderId;
-          logPaymentEvent('capture_failed_after_payment', {
-            paypalOrderId,
-            reason: 'insufficient_stock',
-            productId: item.productId?.toString?.(),
-            quantity: item.quantity
-          });
-          throw stockError;
-        }
-      }
+    if (attempt.state === 'AWAITING_CUSTOMER' || attempt.state === 'ACTION_REQUIRED') {
+      transition(attempt, 'APPROVED', 'capture');
+      await attempt.save();
+    }
 
-      // shippingInfo (and the resolved totals) come from the getOrder-aware
-      // resolution above — the capture response alone can omit them.
+    const ctx = { userId: req.user?._id, payerId, fraudDetection: attempt.fraud || {} };
+    const result = await runCapture({
+      attempt,
+      provider: paypalProvider(ordersController, ctx),
+      paidTransition: storePaidTransition(ctx)
+    });
 
-      // Create order in database. Email precedence: account email (always
-      // right for logged-in users) > guest-entered email (the address the
-      // customer designated for this order) > PayPal payer email.
-      const orderData = {
-        userId: req.user?._id || null,
-        isGuest: !req.user,
-        customerEmail: req.user?.email || guestEmail || paymentDetails.payer?.emailAddress,
-        // Enrich items from the product catalog (authoritative variation
-        // data) so orders carry sku/condition/color/storage/image like the
-        // placeOrder path does — cart items alone don't reliably have them,
-        // and the admin Items Ordered table + refunds depend on these fields.
-        items: await Promise.all(cart.items.map(async (item) => {
-          const base = {
-            productId: item.productId,
-            productName: item.productName || 'Product',
-            productSlug: item.productSlug || 'product',
-            productImage: item.productImage || null,
-            variationId: item.variationId ? String(item.variationId) : undefined,
-            sku: item.sku || undefined,
-            condition: item.condition || undefined,
-            color: item.color || undefined,
-            storage: item.storage || undefined,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice || item.price,
-            totalPrice: (item.unitPrice || item.price) * item.quantity
-          };
-          try {
-            const product = await Product.findById(item.productId).select('name slug images variations');
-            const variation = product && (item.variationId
-              ? product.variations.find(v => v._id.toString() === String(item.variationId))
-              : product.variations.find(v =>
-                  (!base.condition || v.condition === base.condition) &&
-                  (!base.color || v.color === base.color)
-                ) || product.variations[0]);
-            if (variation) {
-              base.variationId = String(variation._id);
-              base.sku = variation.sku;
-              base.condition = variation.condition;
-              base.color = variation.color;
-              base.storage = variation.storage;
-              if (!base.productImage) {
-                base.productImage = variation.images?.[0] || product.images?.[0] || null;
-              }
-              // Price from the SAME source create-order charged PayPal from
-              // (catalog variation) — the cart's stored unitPrice can be
-              // stale if a price sync landed between add-to-cart and payment
-              // (prod incident: item showed £265 while £270 was charged).
-              const catalogPrice = variation.salePrice || variation.price;
-              if (typeof catalogPrice === 'number' && catalogPrice > 0) {
-                base.unitPrice = catalogPrice;
-                base.totalPrice = Math.round(catalogPrice * item.quantity * 100) / 100;
-              }
-            }
-          } catch {
-            // Catalog lookup is best-effort enrichment; the cart-supplied
-            // fields above remain if it fails.
-          }
-          return base;
-        })),
-        subtotal: resolvedSubtotal,
-        shipping: resolvedShipping,
-        tax: parseFloat(breakdownUnit?.taxTotal?.value || 0),
-        totalAmount: orderAmount,
-        paymentMethod: {
-          type: 'paypal',
-          name: 'PayPal'
-        },
-        paymentDetails: {
-          paypalOrderId: paypalOrderId,
-          paypalPaymentId: capture.id,
-          paypalPayerId: payerId,
-          paypalTransactionId: capture.id,
-          paypalPayerEmail: paymentDetails.payer?.emailAddress,
-          transactionId: capture.id
-        },
-        paymentStatus: 'completed',
-        status: 'processing',
-        shippingAddress: {
-          fullName: shippingInfo.name?.fullName || `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || 'Customer',
-          addressLine1: shippingInfo.address?.addressLine1 || 'Address Line 1',
-          addressLine2: shippingInfo.address?.addressLine2 || '',
-          city: shippingInfo.address?.adminArea2 || 'City',
-          stateProvince: shippingInfo.address?.adminArea1 || 'State',
-          postalCode: shippingInfo.address?.postalCode || '00000',
-          country: shippingInfo.address?.countryCode || 'GB',
-          phoneNumber: req.user?.phone || ''
-        },
-        billingAddress: {
-          fullName: shippingInfo.name?.fullName || `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || 'Customer',
-          addressLine1: shippingInfo.address?.addressLine1 || 'Address Line 1',
-          addressLine2: shippingInfo.address?.addressLine2 || '',
-          city: shippingInfo.address?.adminArea2 || 'City',
-          stateProvince: shippingInfo.address?.adminArea1 || 'State',
-          postalCode: shippingInfo.address?.postalCode || '00000',
-          country: shippingInfo.address?.countryCode || 'GB',
-          phoneNumber: req.user?.phone || ''
-        },
-        shippingMethod: shippingMethodData,
-        // Fraud detection metadata
-        fraudDetection: {
-          riskLevel: fraudAssessment.riskLevel,
-          indicators: fraudAssessment.indicators || [],
-          deviceFingerprint: fraudData.deviceFingerprint?.substring(0, 16),
-          ipAddress: fraudData.ip
-        }
-      };
-
-      const order = new Order(orderData);
-
-      // Generate order number
-      const orderCount = await Order.countDocuments({});
-      order.orderNumber = `ORD${Date.now()}${(orderCount + 1).toString().padStart(4, '0')}`;
-
-      await order.save({ session });
-
-      // Send order confirmation email
+    if (result.state === 'COMPLETED' && result.capture?.applied) {
+      // Send the confirmation email now; a failure stays on the outbox for retry
       try {
-        await emailService.sendOrderConfirmationEmail(order);
-        logPaymentEvent('order_confirmation_email_sent', { orderId: order._id, orderNumber: order.orderNumber });
-      } catch (emailError) {
-        // Log email error but don't fail the order
-        logError(emailError, { context: 'order_confirmation_email', orderId: order._id });
+        await processOutbox({ handlers: createStoreOutboxHandlers({ emailService }), limit: 10 });
+      } catch (outboxError) {
+        logError(outboxError, { context: 'outbox_after_capture', attemptId: attempt.attemptId });
       }
-
-      // Clear the cart — persisted via save() so the empty cart survives
-      // (Cart#clearCart only mutates in memory and is never saved).
-      cart.items = [];
-      cart.totalItems = 0;
-      cart.totalAmount = 0;
-      await cart.save({ session });
-
-      return order;
-    });
-
-    // Fetch the created order for response
-    const newOrder = await Order.findOne({
-      'paymentDetails.paypalOrderId': paypalOrderId
-    }).lean();
-
-    res.json({
-      success: true,
-      data: {
-        orderId: newOrder?._id,
-        orderNumber: newOrder?.orderNumber,
-        amount: orderAmount,
-        customerEmail: newOrder?.customerEmail,
-        paymentMethod: 'paypal',
-        status: 'captured'
-      }
-    });
+      const newOrder = await Order.findById(result.capture.orderId).lean();
+      logPaymentEvent('capture_completed', { paypalOrderId, attemptId: attempt.attemptId, orderId: newOrder?._id, amount: attempt.quote.amountPence / 100 });
+      return res.json({
+        success: true,
+        data: {
+          orderId: newOrder?._id,
+          orderNumber: newOrder?.orderNumber,
+          amount: newOrder?.totalAmount,
+          customerEmail: newOrder?.customerEmail,
+          paymentMethod: 'paypal',
+          status: 'captured'
+        }
+      });
+    }
+    if (result.state === 'DECLINED') {
+      return res.status(402).json({
+        success: false,
+        error: 'Your payment was declined by PayPal. No money has been taken; your basket is kept so you can try another way to pay.',
+        data: { status: 'declined', attemptId: attempt.attemptId, paypalOrderId }
+      });
+    }
+    if (result.state === 'EXCEPTION_HOLD') {
+      logPaymentEvent('capture_held', { paypalOrderId, attemptId: attempt.attemptId, reasons: result.capture?.reasons });
+      return res.status(409).json({
+        success: false,
+        error: 'Your payment is being reviewed. Please contact support with your PayPal order ID.',
+        data: { status: 'on_hold', attemptId: attempt.attemptId, paypalOrderId, ...(result.capture?.reasons ? { reasons: result.capture.reasons } : {}) }
+      });
+    }
+    // UNKNOWN (timeout), PENDING, or a concurrent request already capturing
+    logPaymentEvent('capture_unresolved', { paypalOrderId, attemptId: attempt.attemptId, state: result.state, error: result.error });
+    return pendingResponse(res, attempt);
 
   } catch (error) {
-    logError(error, { context: 'paypal_payment_capture', orderId: req.params.orderId });
+    logError(error, { context: 'paypal_payment_capture', paypalOrderId: req.body?.paypalOrderId });
     res.status(error.status || 500).json({
       success: false,
       error: error.message || 'Server error occurred while capturing PayPal payment',
       ...(error.paypalOrderId ? { data: { paypalOrderId: error.paypalOrderId } } : {})
     });
-  } finally {
-    await session.endSession();
   }
 };
 
@@ -772,77 +757,52 @@ export const handlePayPalWebhook = async (req, res) => {
     }
 
     const webhookEvent = req.body;
+    // A real PayPal event always carries these; anything else is malformed and
+    // is rejected without a retryable 5xx.
+    if (!webhookEvent || typeof webhookEvent.id !== 'string' || !webhookEvent.id || typeof webhookEvent.event_type !== 'string' || !webhookEvent.event_type || !webhookEvent.resource || typeof webhookEvent.resource !== 'object') {
+      logPaymentEvent('paypal_webhook_malformed', { id: webhookEvent?.id, eventType: webhookEvent?.event_type });
+      return res.status(400).json({ error: 'Malformed webhook event' });
+    }
     const eventType = webhookEvent.event_type;
+    logPaymentEvent('paypal_webhook_received', { eventType, eventId: webhookEvent.id });
 
-    logPaymentEvent('paypal_webhook_received', { eventType });
+    // Durably accept the event before acknowledging it (HOOK-05: a storage
+    // failure returns a retryable 500 so PayPal redelivers).
+    let recorded;
+    try {
+      recorded = await recordVerifiedEvent({ environment: paypalEnvironment(), webhookId: process.env.PAYPAL_WEBHOOK_ID, event: webhookEvent });
+    } catch (storageError) {
+      logError(storageError, { context: 'paypal_webhook_inbox_store', eventType });
+      return res.status(500).json({ error: 'Webhook could not be stored' });
+    }
+    if (recorded.duplicate) {
+      logPaymentEvent('paypal_webhook_duplicate_ignored', { eventType, eventId: webhookEvent.id });
+      return res.status(200).json({ received: true });
+    }
 
-    switch (eventType) {
-    case 'PAYMENT.CAPTURE.COMPLETED':
-      await handlePaymentCaptureCompleted(webhookEvent);
-      break;
-      
-    case 'PAYMENT.CAPTURE.DENIED':
-      await handlePaymentCaptureDenied(webhookEvent);
-      break;
-      
-    case 'CHECKOUT.ORDER.APPROVED':
-      await handleOrderApproved(webhookEvent);
-      break;
-      
-    default:
-      logger.warn(`Unhandled PayPal webhook event: ${eventType}`);
+    const paypalClient = getPayPalClient();
+    const getOrder = async (id) => {
+      if (!paypalClient) throw new Error('PayPal client unavailable');
+      return paypalClient.ordersController.getOrder({ id });
+    };
+    let outcome;
+    try {
+      outcome = await processInboxEvent(recorded.doc, { getOrder, paidTransition: storePaidTransition({}) });
+    } catch (processingError) {
+      logError(processingError, { context: 'paypal_webhook_processing', eventType, eventId: webhookEvent.id });
+      // Stored and acknowledged; reconciliation retries failed events
+      return res.status(200).json({ received: true });
+    }
+    if (outcome?.applied?.applied) {
+      try { await processOutbox({ handlers: createStoreOutboxHandlers({ emailService }), limit: 10 }); } catch (outboxError) { logError(outboxError, { context: 'outbox_after_webhook' }); }
+    }
+    if (outcome?.state === 'quarantined') {
+      logPaymentEvent('paypal_webhook_quarantined', { eventType, eventId: webhookEvent.id, orderId: recorded.doc.relatedOrderId, captureId: recorded.doc.resourceId });
     }
 
     res.status(200).json({ received: true });
   } catch (error) {
     logError(error, { context: 'paypal_webhook_processing' });
     res.status(500).json({ error: 'Webhook processing failed' });
-  }
-};
-
-// Helper functions for PayPal webhook events
-const handlePaymentCaptureCompleted = async (webhookEvent) => {
-  let orderId;
-  try {
-    const resource = webhookEvent?.resource;
-    orderId = resource?.supplementary_data?.related_ids?.order_id;
-
-    logPaymentEvent('paypal_payment_captured', { orderId });
-
-    // TODO: Update order status in database
-    // This will be implemented when we have Order model updates
-
-  } catch (error) {
-    logError(error, { context: 'paypal_capture_completed_handler', orderId });
-  }
-};
-
-const handlePaymentCaptureDenied = async (webhookEvent) => {
-  let orderId;
-  try {
-    const resource = webhookEvent?.resource;
-    orderId = resource?.supplementary_data?.related_ids?.order_id;
-
-    logPaymentEvent('paypal_payment_denied', { orderId });
-
-    // TODO: Update order status in database
-
-  } catch (error) {
-    logError(error, { context: 'paypal_capture_denied_handler', orderId });
-  }
-};
-
-const handleOrderApproved = async (webhookEvent) => {
-  let orderId;
-  try {
-    const resource = webhookEvent?.resource;
-    orderId = resource?.id;
-
-    logPaymentEvent('paypal_order_approved', { orderId });
-
-    // TODO: Update order status in database
-
-  } catch (error) {
-    logError(error, { context: 'paypal_order_approved_handler', orderId });
   }
 };

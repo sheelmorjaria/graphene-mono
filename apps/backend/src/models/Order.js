@@ -303,6 +303,11 @@ const orderSchema = new mongoose.Schema({
       maxlength: 45 // IPv6 can be up to 45 chars
     }
   },
+  // Link to the shared payment core (Expanded Checkout plan §6)
+  paymentAttemptId: {
+    type: String,
+    index: true
+  },
   paymentStatus: {
     type: String,
     required: [true, 'Payment status is required'],

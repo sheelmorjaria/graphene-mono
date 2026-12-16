@@ -301,7 +301,7 @@ describe('PayPal Payment Integration', () => {
                 countryCode: 'GB'
               }
             },
-            payments: { captures: [{ id: 'GUEST-CAPTURE-1' }] }
+            payments: { captures: [{ id: 'GUEST-CAPTURE-1', status: 'COMPLETED', amount: { currency_code: 'GBP', value: '509.98' } }] }
           }]
         }
       };
@@ -309,9 +309,12 @@ describe('PayPal Payment Integration', () => {
       // NOTE: the implementation MUST be a regular function — `new OrdersController()`
       // rejects arrow implementations ("not a constructor").
       const { OrdersController } = await import('@paypal/paypal-server-sdk');
+      // Legacy PayPal orders (created before attempts existed) are read once
+      // BEFORE capture so the quote can be validated against server truth.
       OrdersController.mockImplementation(function () {
         return {
           createOrder: async () => ({}),
+          getOrder: async () => ({ result: { ...captureResult.result, status: 'APPROVED' } }),
           captureOrder: async () => captureResult
         };
       });
@@ -441,6 +444,7 @@ describe('PayPal Payment Integration', () => {
   describe('POST /api/payment/paypal/webhook', () => {
     it('should accept PayPal webhook events', async () => {
       const webhookEvent = {
+        id: 'WH-EVENT-COMPLETE-1',
         event_type: 'PAYMENT.CAPTURE.COMPLETED',
         resource: {
           id: 'CAPTURE123',
@@ -466,6 +470,7 @@ describe('PayPal Payment Integration', () => {
 
     it('should handle unknown webhook events gracefully', async () => {
       const webhookEvent = {
+        id: 'WH-EVENT-UNKNOWN-1',
         event_type: 'UNKNOWN.EVENT.TYPE',
         resource: {}
       };

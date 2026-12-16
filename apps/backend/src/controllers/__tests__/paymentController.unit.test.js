@@ -37,8 +37,36 @@ vi.mock('../../services/paypalWebhookVerificationService.js', () => ({
 }));
 
 const { createOrder, captureOrder, getOrder } = paypal;
+const core = await import('../../services/payments/paymentProcessor.js');
+const store = await import('../../services/payments/storeCheckout.js');
+const { createAttempt, runCapture, processOutbox } = core;
+const { assertStockForQuote, storePaidTransition } = store;
+const PaymentAttemptMock = (await import('../../models/PaymentAttempt.js')).default;
 
 // --- Mock models ---
+// Shared payment core: the controller is tested as a contract over it here;
+// the core's own behaviour is covered against real persistence in
+// services/payments/__tests__/*.integration.test.js.
+vi.mock('../../models/PaymentAttempt.js', () => ({
+  default: { findOne: vi.fn(), findById: vi.fn(), findOneAndUpdate: vi.fn(), create: vi.fn() }
+}));
+vi.mock('../../services/payments/paymentProcessor.js', async (importActual) => ({
+  ...(await importActual()),
+  createAttempt: vi.fn(),
+  runCapture: vi.fn(),
+  processOutbox: vi.fn().mockResolvedValue([])
+}));
+vi.mock('../../services/payments/storeCheckout.js', async (importActual) => ({
+  ...(await importActual()),
+  assertStockForQuote: vi.fn().mockResolvedValue(true),
+  storePaidTransition: vi.fn(() => vi.fn().mockResolvedValue({ orderId: 'order1', effects: [] })),
+  createStoreOutboxHandlers: vi.fn(() => ({}))
+}));
+vi.mock('../../services/payments/webhookInbox.js', () => ({
+  recordVerifiedEvent: vi.fn().mockResolvedValue({ doc: {}, duplicate: false }),
+  processInboxEvent: vi.fn().mockResolvedValue({ state: 'ignored' })
+}));
+
 vi.mock('../../models/Cart.js', () => {
   const CartMock = vi.fn();
   CartMock.findByUserId = vi.fn();
@@ -49,6 +77,7 @@ vi.mock('../../models/Cart.js', () => {
 vi.mock('../../models/Product.js', () => ({
   default: {
     find: vi.fn(),
+    findById: vi.fn(),
     updateOne: vi.fn()
   }
 }));
@@ -63,6 +92,7 @@ vi.mock('../../models/Order.js', () => {
   }
   OrderMock.instances = [];
   OrderMock.findOne = vi.fn();
+  OrderMock.findById = vi.fn();
   OrderMock.exists = vi.fn();
   OrderMock.countDocuments = vi.fn();
   return { default: OrderMock };
@@ -158,6 +188,10 @@ describe('paymentController - unit tests', () => {
       json: vi.fn().mockReturnThis(),
       status: vi.fn().mockReturnThis()
     };
+
+    // Fraud cookie present and low risk unless a test says otherwise
+    validateFraudDetectionCookie.mockReturnValue({ ip: '1.2.3.4', deviceFingerprint: 'abc' });
+    assessOrderFraudRisk.mockReturnValue({ riskLevel: 'low', indicators: [] });
 
     // Ensure mongoose.startSession returns a session with withTransaction
     // (the global mock's bare startSession omits it).
@@ -550,564 +584,286 @@ describe('paymentController - unit tests', () => {
 
   // ---------- capturePayPalPayment ----------
   describe('capturePayPalPayment', () => {
-    const buildCaptureResponse = (overrides = {}) => ({
+    // The controller is tested as a contract over the shared payment core
+    // (mocked here); the core's own behaviour — ledger gate, idempotency,
+    // races, reconciliation — is covered against real persistence in
+    // services/payments/__tests__/*.integration.test.js.
+    const PRODUCT_ID = '507f1f77bcf86cd799439011';
+    const VARIATION_ID = '507f1f77bcf86cd799439012';
+
+    const buildPayPalOrder = (overrides = {}) => ({
       result: {
-        status: 'COMPLETED',
+        id: 'PAYPAL-ORDER-1',
+        status: 'APPROVED',
         payer: { emailAddress: 'payer@example.com' },
-        purchaseUnits: [
-          {
-            amount: {
-              currencyCode: 'GBP',
-              value: '205.97',
-              breakdown: {
-                itemTotal: { value: '199.98' },
-                shipping: { value: '5.99' },
-                tax_total: { value: '0.00' }
-              }
-            },
-            shipping: {
-              name: { fullName: 'Jane Doe' },
-              address: {
-                addressLine1: '1 Main St',
-                adminArea2: 'London',
-                adminArea1: 'ENG',
-                postalCode: 'W1 1AA',
-                countryCode: 'GB'
-              }
-            },
-            payments: {
-              captures: [
-                {
-                  id: 'CAPTURE-1'
-                }
-              ]
-            }
-          }
-        ],
+        purchaseUnits: [{
+          customId: JSON.stringify({ c: 'cart1', s: 'ship1' }),
+          amount: { currencyCode: 'GBP', value: '205.97', breakdown: { itemTotal: { value: '199.98' }, shipping: { value: '5.99' } } },
+          shipping: { name: { fullName: 'Jane Doe' }, address: { addressLine1: '1 Main St', adminArea2: 'London', adminArea1: 'ENG', postalCode: 'W1 1AA', countryCode: 'GB' } },
+          payments: { captures: [{ id: 'CAPTURE-1', status: 'COMPLETED', amount: { currencyCode: 'GBP', value: '205.97' } }] }
+        }],
         ...overrides
       }
     });
 
-    const setupCaptureHappyPath = () => {
-      captureOrder.mockResolvedValue(buildCaptureResponse());
+    const fakeAttempt = (over = {}) => ({
+      attemptId: 'att-1',
+      state: 'AWAITING_CUSTOMER',
+      paypalOrderId: 'PAYPAL-ORDER-1',
+      ownerKey: 'user:user123',
+      customerEmail: 'user@example.com',
+      environment: 'sandbox',
+      orderKind: 'store',
+      orderRef: {},
+      fraud: { riskLevel: 'low', indicators: [] },
+      quote: {
+        quoteId: 'q_1', revision: 1, currency: 'GBP', amountPence: 20597,
+        breakdownPence: { itemTotal: 19998, shipping: 599, tax: 0, discount: 0 },
+        cartId: 'cart1', shippingMethodId: 'ship1',
+        items: [{ productId: PRODUCT_ID, variationId: VARIATION_ID, quantity: 2, unitPricePence: 9999, name: 'Pixel 8', sku: 'PIX-8' }],
+        shippingAddress: { addressLine1: '1 Main St', city: 'London', postalCode: 'W1 1AA' },
+        expiresAt: new Date(Date.now() + 60_000)
+      },
+      history: [],
+      save: vi.fn().mockResolvedValue(true),
+      ...over
+    });
+
+    const cart = () => ({
+      _id: 'cart1', userId: 'user123',
+      items: [{ productId: PRODUCT_ID, variationId: VARIATION_ID, productName: 'Pixel 8', productSlug: 'pixel-8', quantity: 2, unitPrice: 99.99 }],
+      save: vi.fn().mockResolvedValue(true)
+    });
+
+    const setupHappyPath = () => {
       validateFraudDetectionCookie.mockReturnValue({ ip: '1.2.3.4', deviceFingerprint: 'abc' });
       assessOrderFraudRisk.mockReturnValue({ riskLevel: 'low', indicators: [] });
-
-      const cart = {
-        _id: 'cart1',
-        userId: 'user123',
-        items: [
-          {
-            productId: '507f1f77bcf86cd799439011',
-            variationId: '507f1f77bcf86cd799439012',
-            productName: 'Pixel 8',
-            productSlug: 'pixel-8',
-            quantity: 2,
-            unitPrice: 99.99
-          }
-        ],
-        save: vi.fn().mockResolvedValue(true)
-      };
-      Cart.findByUserId.mockResolvedValue(cart);
-
-      // Stock decrement succeeds by default
-      Product.updateOne.mockResolvedValue({ modifiedCount: 1 });
-
-      // Order constructor + save + countDocuments + findOne
-      Order.countDocuments.mockResolvedValue(0);
-      Order.exists.mockResolvedValue(null);
-      Order.findOne.mockReturnValue({
-        lean: vi.fn().mockResolvedValue({
-          _id: 'order1',
-          orderNumber: 'ORD-1',
-          customerEmail: 'user@example.com'
+      Cart.findByUserId.mockResolvedValue(cart());
+      Product.findById.mockReturnValue({
+        select: vi.fn().mockResolvedValue({
+          _id: PRODUCT_ID, name: 'Pixel 8', slug: 'pixel-8',
+          variations: [{ _id: VARIATION_ID, sku: 'PIX-8', salePrice: 99.99, price: 99.99, stockQuantity: 10, condition: 'good', color: 'Obsidian', storage: '128GB' }]
         })
       });
-
-      return { cart };
-    };
-
-    it('captures payment and returns order on happy path', async () => {
-      setupCaptureHappyPath();
-      req.body = { paypalOrderId: 'PAYPAL-ORDER-1', payerId: 'PAYER1' };
-
-      await capturePayPalPayment(req, res);
-
-      expect(captureOrder).toHaveBeenCalledWith({ id: 'PAYPAL-ORDER-1' });
-      expect(emailService.sendOrderConfirmationEmail).toHaveBeenCalled();
-      const call = res.json.mock.calls[0][0];
-      expect(call.success).toBe(true);
-      expect(call.data.orderId).toBe('order1');
-      expect(call.data.paymentMethod).toBe('paypal');
-      expect(call.data.status).toBe('captured');
-    });
-
-    it('completes when the purchase unit omits amount (money on the capture)', async () => {
-      // Real sandbox capture observed 2026-09-08: purchaseUnits[0] carried
-      // payments.captures[] but NO amount — reading purchaseUnit.amount.value
-      // 500'd AFTER PayPal had taken the money. The capture resource itself
-      // always carries the captured amount; fall back to it.
-      setupCaptureHappyPath();
-      captureOrder.mockResolvedValue(buildCaptureResponse({
-        purchaseUnits: [
-          {
-            shipping: {
-              name: { fullName: 'Jane Doe' },
-              address: { addressLine1: '1 Main St', adminArea2: 'London', countryCode: 'GB' }
-            },
-            payments: {
-              captures: [{ id: 'CAPTURE-1', amount: { currencyCode: 'GBP', value: '205.97' } }]
-            }
-          }
-        ]
-      }));
-      req.body = { paypalOrderId: 'PAYPAL-ORDER-1', payerId: 'PAYER1' };
-
-      await capturePayPalPayment(req, res);
-
-      expect(res.status).not.toHaveBeenCalledWith(500);
-      const call = res.json.mock.calls[0][0];
-      expect(call.success).toBe(true);
-      expect(call.data.orderId).toBe('order1');
-    });
-
-    it('returns 400 when paypalOrderId is missing', async () => {
-      req.body = { payerId: 'PAYER1' };
-      await capturePayPalPayment(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({
-        success: false,
-        error: 'PayPal order ID is required'
-      });
-    });
-
-    // Cart/order mocks for tests that get past the pre-capture guards
-    const setupPreCaptureCart = () => {
-      Cart.findByUserId.mockResolvedValue({
-        _id: 'cart1',
-        userId: 'user123',
-        items: [
-          {
-            productId: '507f1f77bcf86cd799439011',
-            variationId: '507f1f77bcf86cd799439012',
-            productName: 'Pixel 8',
-            productSlug: 'pixel-8',
-            quantity: 2,
-            unitPrice: 99.99
-          }
-        ],
-        save: vi.fn().mockResolvedValue(true)
-      });
-      Cart.findBySessionId.mockResolvedValue(null);
       Order.exists.mockResolvedValue(null);
-      Product.updateOne.mockResolvedValue({ modifiedCount: 1 });
-      validateFraudDetectionCookie.mockReturnValue({ ip: '1.2.3.4', deviceFingerprint: 'abc' });
-      assessOrderFraudRisk.mockReturnValue({ riskLevel: 'low', indicators: [] });
+      Order.findById.mockReturnValue({ lean: vi.fn().mockResolvedValue({ _id: 'order1', orderNumber: 'ORD-1', customerEmail: 'user@example.com', totalAmount: 205.97, isGuest: false }) });
+      PaymentAttemptMock.findOne.mockResolvedValue(null);
+      getOrder.mockResolvedValue(buildPayPalOrder());
+      createAttempt.mockImplementation(async (data) => fakeAttempt({ ...data, state: 'NEW' }));
+      runCapture.mockResolvedValue({ state: 'COMPLETED', capture: { applied: true, orderId: 'order1' } });
+      processOutbox.mockResolvedValue([]);
+      assertStockForQuote.mockResolvedValue(true);
+      storePaidTransition.mockImplementation(() => vi.fn().mockResolvedValue({ orderId: 'order1', effects: [] }));
     };
 
-    it('returns 500 when PayPal client unavailable', async () => {
-      setupPreCaptureCart();
-      delete process.env.PAYPAL_CLIENT_ID;
-      delete process.env.PAYPAL_CLIENT_SECRET;
+    it('captures through the shared core and returns the order on the happy path', async () => {
+      setupHappyPath();
+      req.body = { paypalOrderId: 'PAYPAL-ORDER-1', payerId: 'PAYER1' };
+
+      await capturePayPalPayment(req, res);
+
+      expect(res.status).not.toHaveBeenCalled();
+      expect(res.json).toHaveBeenCalledWith({ success: true, data: { orderId: 'order1', orderNumber: 'ORD-1', amount: 205.97, customerEmail: 'user@example.com', paymentMethod: 'paypal', status: 'captured' } });
+      expect(runCapture).toHaveBeenCalledTimes(1);
+      const [{ attempt, provider, paidTransition }] = runCapture.mock.calls[0];
+      expect(attempt.state).toBe('APPROVED');
+      expect(attempt.quote.amountPence).toBe(20597);
+      expect(typeof paidTransition).toBe('function');
+      // The provider adapter forwards the persisted request key to PayPal
+      captureOrder.mockResolvedValue(buildPayPalOrder({ status: 'COMPLETED' }));
+      await provider.captureOrder('PAYPAL-ORDER-1', { requestKey: 'capture:att-1' });
+      expect(captureOrder).toHaveBeenCalledWith({ id: 'PAYPAL-ORDER-1', paypalRequestId: 'capture:att-1' });
+    });
+
+    it('uses the persisted attempt (no PayPal re-read) when one exists for the order', async () => {
+      setupHappyPath();
+      PaymentAttemptMock.findOne.mockResolvedValue(fakeAttempt());
+      req.body = { paypalOrderId: 'PAYPAL-ORDER-1', payerId: 'PAYER1' };
+
+      await capturePayPalPayment(req, res);
+
+      expect(getOrder).not.toHaveBeenCalled();
+      expect(createAttempt).not.toHaveBeenCalled();
+      expect(runCapture.mock.calls[0][0].attempt.attemptId).toBe('att-1');
+      expect(res.json.mock.calls[0][0].data.status).toBe('captured');
+    });
+
+    it('returns already_captured from the attempt without re-capturing', async () => {
+      setupHappyPath();
+      PaymentAttemptMock.findOne.mockResolvedValue(fakeAttempt({ state: 'COMPLETED', orderRef: { orderId: 'order1' } }));
       req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
 
       await capturePayPalPayment(req, res);
 
-      expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith({
-        success: false,
-        error: 'PayPal payment processing is not available'
-      });
+      expect(runCapture).not.toHaveBeenCalled();
+      expect(res.json.mock.calls[0][0].data.status).toBe('already_captured');
     });
 
-    it('returns 503 when PayPal captureOrder throws', async () => {
-      // Pre-money SDK failure (network/401): must surface as a graceful 503,
-      // not an unhandled TypeError with SDK internals leaking to the client.
-      setupPreCaptureCart();
-      captureOrder.mockRejectedValue(new Error('PayPal capture down'));
-
-      req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
-      await capturePayPalPayment(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(503);
-      expect(res.json.mock.calls[0][0].success).toBe(false);
-      expect(res.json.mock.calls[0][0].error).toContain('temporarily unavailable');
-    });
-
-    it('returns 400 when capture status is not COMPLETED', async () => {
-      setupPreCaptureCart();
-      captureOrder.mockResolvedValue({
-        result: { status: 'PENDING', purchaseUnits: [] }
-      });
-      req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
+    it('returns the existing order (200 already_captured) without re-capturing', async () => {
+      setupHappyPath();
+      Order.exists.mockResolvedValue({ _id: 'order1' });
+      Order.findOne.mockReturnValue({ lean: vi.fn().mockResolvedValue({ _id: 'order1', orderNumber: 'ORD-1', totalAmount: 205.97, customerEmail: 'user@example.com', isGuest: false }) });
+      req.body = { paypalOrderId: 'PAYPAL-ORDER-1', payerId: 'PAYER1' };
 
       await capturePayPalPayment(req, res);
 
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({
-        success: false,
-        error: 'PayPal payment capture failed'
-      });
+      expect(captureOrder).not.toHaveBeenCalled();
+      expect(runCapture).not.toHaveBeenCalled();
+      expect(res.json.mock.calls[0][0].data.status).toBe('already_captured');
     });
 
-    it('returns 400 when capture info not found in purchase unit', async () => {
-      setupPreCaptureCart();
-      captureOrder.mockResolvedValue({
-        result: {
-          status: 'COMPLETED',
-          purchaseUnits: [
-            {
-              amount: { value: '205.97' },
-              payments: { captures: [] }
-            }
-          ]
-        }
-      });
-      req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
-
-      await capturePayPalPayment(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({
-        success: false,
-        error: 'PayPal payment capture information not found'
-      });
+    it('tells the customer the payment is being confirmed for PENDING/UNKNOWN/CAPTURING attempts', async () => {
+      setupHappyPath();
+      for (const state of ['PENDING', 'UNKNOWN', 'CAPTURING']) {
+        PaymentAttemptMock.findOne.mockResolvedValue(fakeAttempt({ state }));
+        await capturePayPalPayment({ ...req, body: { paypalOrderId: 'PAYPAL-ORDER-1' } }, res);
+      }
+      expect(res.status).toHaveBeenLastCalledWith(202);
+      expect(res.json.mock.calls[2][0].data.status).toBe('pending_confirmation');
+      expect(runCapture).not.toHaveBeenCalled();
     });
 
-    it('blocks high-risk orders with 403', async () => {
-      setupPreCaptureCart();
-      captureOrder.mockResolvedValue(buildCaptureResponse());
-      validateFraudDetectionCookie.mockReturnValue({ ip: '9.9.9.9' });
-      assessOrderFraudRisk.mockReturnValue({
-        riskLevel: 'high',
-        indicators: ['suspicious'],
-        recommendation: { message: 'Blocked for security' }
-      });
-      req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
+    it('refuses a definitive non-payment state with 409', async () => {
+      setupHappyPath();
+      PaymentAttemptMock.findOne.mockResolvedValue(fakeAttempt({ state: 'DECLINED' }));
+      await capturePayPalPayment({ ...req, body: { paypalOrderId: 'PAYPAL-ORDER-1' } }, res);
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(res.json.mock.calls[0][0].data.status).toBe('declined');
+    });
+
+    it('SAFE-01: denies an attempt that belongs to another session before any capture', async () => {
+      setupHappyPath();
+      PaymentAttemptMock.findOne.mockResolvedValue(fakeAttempt({ ownerKey: 'cart:someone-else' }));
+      req.body = { paypalOrderId: 'PAYPAL-ORDER-1', payerId: 'PAYER1' };
 
       await capturePayPalPayment(req, res);
 
       expect(res.status).toHaveBeenCalledWith(403);
-      expect(res.json).toHaveBeenCalledWith({
-        success: false,
-        error: 'Blocked for security'
-      });
+      expect(runCapture).not.toHaveBeenCalled();
+      expect(captureOrder).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 (pre-capture) when guest email is missing', async () => {
+      setupHappyPath();
+      await capturePayPalPayment({ ...req, user: undefined, cookies: { cartSessionId: 'guest-1' }, body: { paypalOrderId: 'PAYPAL-ORDER-1' } }, res);
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json.mock.calls[0][0].error).toBe('Email is required for guest checkout');
+      expect(runCapture).not.toHaveBeenCalled();
     });
 
     it('returns 400 when cart lookup throws BEFORE capture (guest, no session)', async () => {
-      validateFraudDetectionCookie.mockReturnValue({ ip: '1.2.3.4' });
-      assessOrderFraudRisk.mockReturnValue({ riskLevel: 'low', indicators: [] });
-      req.user = null;
-      req.cookies = {}; // triggers 'No cart session found'
-      req.body = { paypalOrderId: 'PAYPAL-ORDER-1', customerEmail: 'guest@example.com' };
-
-      await capturePayPalPayment(req, res);
-
-      // Must fail BEFORE PayPal takes money
-      expect(captureOrder).not.toHaveBeenCalled();
+      setupHappyPath();
+      await capturePayPalPayment({ ...req, user: undefined, cookies: {}, body: { paypalOrderId: 'PAYPAL-ORDER-1', customerEmail: 'g@example.com' } }, res);
       expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json.mock.calls[0][0].error).toBe('No cart session found');
+      expect(runCapture).not.toHaveBeenCalled();
     });
 
     it('returns 400 when cart is empty BEFORE capture', async () => {
-      validateFraudDetectionCookie.mockReturnValue({ ip: '1.2.3.4' });
-      assessOrderFraudRisk.mockReturnValue({ riskLevel: 'low', indicators: [] });
-      Cart.findByUserId.mockResolvedValue({ items: [], save: vi.fn() });
+      setupHappyPath();
+      Cart.findByUserId.mockResolvedValue({ ...cart(), items: [] });
       req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
-
       await capturePayPalPayment(req, res);
-
-      expect(captureOrder).not.toHaveBeenCalled();
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json.mock.calls[0][0].error).toBe('Cart is empty');
+      expect(runCapture).not.toHaveBeenCalled();
     });
 
-    // ---------- guest checkout ----------
-    describe('guest checkout', () => {
-      const setupGuest = ({ captureOverrides } = {}) => {
-        captureOrder.mockResolvedValue(
-          captureOverrides ? buildCaptureResponse(captureOverrides) : buildCaptureResponse()
-        );
-        validateFraudDetectionCookie.mockReturnValue({ ip: '1.2.3.4', deviceFingerprint: 'abc' });
-        assessOrderFraudRisk.mockReturnValue({ riskLevel: 'low', indicators: [] });
-
-        const cart = {
-          _id: 'cart1',
-          userId: null,
-          items: [
-            {
-              productId: '507f1f77bcf86cd799439011',
-              variationId: '507f1f77bcf86cd799439012',
-              productName: 'Pixel 8',
-              productSlug: 'pixel-8',
-              quantity: 2,
-              unitPrice: 99.99
-            }
-          ],
-          save: vi.fn().mockResolvedValue(true)
-        };
-        Cart.findBySessionId.mockResolvedValue(cart);
-        Product.updateOne.mockResolvedValue({ modifiedCount: 1 });
-        Order.exists.mockResolvedValue(null);
-        Order.countDocuments.mockResolvedValue(0);
-        Order.findOne.mockReturnValue({
-          lean: vi.fn().mockResolvedValue({
-            _id: 'order-guest',
-            orderNumber: 'ORD-GUEST',
-            customerEmail: 'guest@example.com',
-            isGuest: true,
-            totalAmount: 205.97
-          })
-        });
-
-        req.user = null; // guest
-        req.cookies = { cartSessionId: 'guest-session-1' };
-
-        return { cart };
-      };
-
-      it('returns 400 (pre-capture) when guest email is missing', async () => {
-        setupGuest();
-        req.body = { paypalOrderId: 'PAYPAL-ORDER-1' }; // no customerEmail
-
-        await capturePayPalPayment(req, res);
-
-        expect(captureOrder).not.toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalledWith({
-          success: false,
-          error: 'Email is required for guest checkout'
-        });
-      });
-
-      it('returns 400 (pre-capture) when guest email is malformed', async () => {
-        setupGuest();
-        req.body = { paypalOrderId: 'PAYPAL-ORDER-1', customerEmail: 'not-an-email' };
-
-        await capturePayPalPayment(req, res);
-
-        expect(captureOrder).not.toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalledWith({
-          success: false,
-          error: 'Email is required for guest checkout'
-        });
-      });
-
-      it('creates a guest order with body email preferred over payer email', async () => {
-        const { cart } = setupGuest();
-        req.body = { paypalOrderId: 'PAYPAL-ORDER-1', customerEmail: 'Guest@Example.com ' };
-
-        await capturePayPalPayment(req, res);
-
-        const call = res.json.mock.calls[0][0];
-        expect(call.success).toBe(true);
-        expect(call.data.customerEmail).toBe('guest@example.com');
-
-        expect(cart.save).toHaveBeenCalled(); // cart cleared + persisted
-
-        // Stock decremented per cart item
-        const stockCall = Product.updateOne.mock.calls[0];
-        expect(stockCall[0]._id).toBe('507f1f77bcf86cd799439011');
-        expect(stockCall[0]['variations._id']).toBe('507f1f77bcf86cd799439012');
-        expect(stockCall[1].$inc['variations.$.stockQuantity']).toBe(-2);
-        expect(call.data).not.toHaveProperty('paymentDetails'); // no raw PayPal payload
-      });
-
-      it('falls back to PayPal payer email when body email absent but user exists', async () => {
-        // logged-in user with no body email → account email wins
-        setupCaptureHappyPath();
-        req.body = { paypalOrderId: 'PAYPAL-ORDER-1', payerId: 'PAYER1' };
-        req.user = { _id: 'user123', email: 'user@example.com' };
-
-        await capturePayPalPayment(req, res);
-
-        const call = res.json.mock.calls[0][0];
-        expect(call.data.customerEmail).toBe('user@example.com');
-      });
-    });
-
-    // ---------- idempotency ----------
-    describe('idempotency', () => {
-      it('returns the existing order (200 already_captured) without re-capturing', async () => {
-        Order.exists.mockResolvedValue({ _id: 'order-existing' });
-        Order.findOne.mockReturnValue({
-          lean: vi.fn().mockResolvedValue({
-            _id: 'order-existing',
-            orderNumber: 'ORD-EXISTING',
-            customerEmail: 'guest@example.com',
-            isGuest: true,
-            totalAmount: 205.97
-          })
-        });
-        req.body = { paypalOrderId: 'PAYPAL-ORDER-1', customerEmail: 'guest@example.com' };
-        req.user = null;
-
-        await capturePayPalPayment(req, res);
-
-        expect(captureOrder).not.toHaveBeenCalled();
-        expect(res.status).not.toHaveBeenCalledWith(500);
-        const call = res.json.mock.calls[0][0];
-        expect(call.success).toBe(true);
-        expect(call.data.status).toBe('already_captured');
-        expect(call.data.orderId).toBe('order-existing');
-      });
-    });
-
-    // ---------- custom_id handling ----------
-    describe('custom_id handling', () => {
-      const setupCaptureWithCustomId = (customId) => {
-        const response = buildCaptureResponse();
-        response.result.purchaseUnits[0].customId = customId;
-        captureOrder.mockResolvedValue(response);
-        validateFraudDetectionCookie.mockReturnValue({ ip: '1.2.3.4', deviceFingerprint: 'abc' });
-        assessOrderFraudRisk.mockReturnValue({ riskLevel: 'low', indicators: [] });
-
-        const cart = {
-          _id: 'cart1',
-          userId: 'user123',
-          items: [
-            {
-              productId: '507f1f77bcf86cd799439011',
-              variationId: '507f1f77bcf86cd799439012',
-              productName: 'Pixel 8',
-              productSlug: 'pixel-8',
-              quantity: 2,
-              unitPrice: 99.99
-            }
-          ],
-          save: vi.fn().mockResolvedValue(true)
-        };
-        Cart.findByUserId.mockResolvedValue(cart);
-        Product.updateOne.mockResolvedValue({ modifiedCount: 1 });
-        Order.exists.mockResolvedValue(null);
-        Order.countDocuments.mockResolvedValue(0);
-        Order.findOne.mockReturnValue({
-          lean: vi.fn().mockResolvedValue({ _id: 'order1', orderNumber: 'ORD-1' })
-        });
-        ShippingMethod.findOne.mockResolvedValue({
-          _id: 'ship1',
-          name: 'Express',
-          estimatedDeliveryDays: { min: 1, max: 2 }
-        });
-        return { cart };
-      };
-
-      it('resolves the real shipping method from custom_id', async () => {
-        setupCaptureWithCustomId(JSON.stringify({ c: 'cart1', s: 'ship1' }));
-        req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
-
-        await capturePayPalPayment(req, res);
-
-        expect(ShippingMethod.findOne).toHaveBeenCalledWith({ _id: 'ship1' });
-      });
-
-      it('rejects with 409 when the cart changed after approval', async () => {
-        setupCaptureWithCustomId(JSON.stringify({ c: 'different-cart', s: 'ship1' }));
-        req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
-
-        await capturePayPalPayment(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(409);
-        const call = res.json.mock.calls[0][0];
-        expect(call.success).toBe(false);
-        expect(call.data.paypalOrderId).toBe('PAYPAL-ORDER-1');
-      });
-
-      it('falls back to default shipping method on garbage custom_id', async () => {
-        setupCaptureWithCustomId('garbage-not-json');
-        req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
-
-        await capturePayPalPayment(req, res);
-
-        expect(res.status).not.toHaveBeenCalled(); // success path
-        expect(ShippingMethod.findOne).not.toHaveBeenCalled();
-        const call = res.json.mock.calls[0][0];
-        expect(call.success).toBe(true);
-      });
-    });
-
-    // ---------- stock + cart persistence ----------
-    it('returns 502 with paypalOrderId when stock is insufficient after capture', async () => {
-      setupCaptureHappyPath();
-      Product.updateOne.mockResolvedValue({ modifiedCount: 0 }); // no stock decremented
+    it('blocks high-risk orders with 403 BEFORE money moves', async () => {
+      setupHappyPath();
+      assessOrderFraudRisk.mockReturnValue({ riskLevel: 'high', indicators: ['x'], recommendation: { message: 'blocked' } });
       req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
-
       await capturePayPalPayment(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(502);
-      const call = res.json.mock.calls[0][0];
-      expect(call.success).toBe(false);
-      expect(call.error).toContain('stock');
-      expect(call.data.paypalOrderId).toBe('PAYPAL-ORDER-1');
+      expect(res.status).toHaveBeenCalledWith(403);
+      expect(runCapture).not.toHaveBeenCalled();
+      expect(captureOrder).not.toHaveBeenCalled();
     });
 
-    it('returns 503 (not a raw 500 with SDK internals) when captureOrder throws', async () => {
-      captureOrder.mockRejectedValue(new Error('capture failed'));
+    it('rejects with 409 before capture when stock is no longer available (no paid-but-no-order)', async () => {
+      setupHappyPath();
+      const stockError = Object.assign(new Error('An item in your cart is no longer available in that quantity'), { status: 409, code: 'STOCK_UNAVAILABLE', productId: PRODUCT_ID });
+      assertStockForQuote.mockRejectedValue(stockError);
       req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
-
       await capturePayPalPayment(req, res);
-
-      expect(res.status).toHaveBeenCalledWith(503);
-      expect(res.json.mock.calls[0][0].error).toContain('temporarily unavailable');
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(res.json.mock.calls[0][0].data.status).toBe('stock_unavailable');
+      expect(runCapture).not.toHaveBeenCalled();
+      expect(createAttempt.mock.calls[0][0].paypalOrderId).toBe('PAYPAL-ORDER-1');
     });
 
-      const orderWithFullDetails = {
-        result: {
-          purchaseUnits: [{
-            amount: {
-              breakdown: {
-                itemTotal: { value: '620.00' },
-                shipping: { value: '20.45' }
-              }
-            },
-            shipping: {
-              name: { fullName: 'Sheel Morjaria' },
-              address: { addressLine1: '70 James Court', adminArea2: 'London', postalCode: 'NW95GD', countryCode: 'GB' }
-            }
-          }]
-        }
-      };
+    it('rejects with 409 before capture when the cart changed after approval', async () => {
+      setupHappyPath();
+      PaymentAttemptMock.findOne.mockResolvedValue(fakeAttempt({ quote: { ...fakeAttempt().quote, cartId: 'cart-OLD' } }));
+      req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
+      await capturePayPalPayment(req, res);
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(res.json.mock.calls[0][0].error).toMatch(/cart changed/i);
+      expect(runCapture).not.toHaveBeenCalled();
+    });
 
-      it('uses the PayPal order (getOrder) breakdown and shipping address', async () => {
-        setupCaptureHappyPath();
-        // Capture response omits purchaseUnits[].amount AND .shipping (seen live).
-        captureOrder.mockResolvedValue(buildCaptureResponse({
-          purchaseUnits: [{ payments: { captures: [{ id: 'CAPTURE-1', amount: { currencyCode: 'GBP', value: '640.45' } }] } }]
-        }));
-        getOrder.mockResolvedValue(orderWithFullDetails);
-        req.body = { paypalOrderId: 'PAYPAL-ORDER-1', payerId: 'PAYER1' };
+    it('rejects a legacy PayPal order that does not cover the catalogue price, without capturing', async () => {
+      setupHappyPath();
+      getOrder.mockResolvedValue(buildPayPalOrder({ purchaseUnits: [{ ...buildPayPalOrder().result.purchaseUnits[0], amount: { currencyCode: 'GBP', value: '100.00' } }] }));
+      req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
+      await capturePayPalPayment(req, res);
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(res.json.mock.calls[0][0].error).toMatch(/does not cover/i);
+      expect(captureOrder).not.toHaveBeenCalled();
+    });
 
-        await capturePayPalPayment(req, res);
+    it('maps core outcomes: UNKNOWN → 202 pending, DECLINED → 402, EXCEPTION_HOLD → 409 on_hold', async () => {
+      setupHappyPath();
+      req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
+      runCapture.mockResolvedValueOnce({ state: 'UNKNOWN', capture: { applied: false }, error: 'ETIMEDOUT' });
+      await capturePayPalPayment(req, res);
+      expect(res.status).toHaveBeenLastCalledWith(202);
+      expect(res.json.mock.calls[0][0].data.status).toBe('pending_confirmation');
 
-        const saved = Order.instances[Order.instances.length - 1];
-        expect(saved.subtotal).toBe(620);
-        expect(saved.shipping).toBeCloseTo(20.45);
-        expect(saved.shippingAddress.fullName).toBe('Sheel Morjaria');
-        expect(saved.shippingAddress.addressLine1).toBe('70 James Court');
-        expect(saved.shippingMethod.cost).toBeCloseTo(20.45);
+      runCapture.mockResolvedValueOnce({ state: 'DECLINED', capture: { applied: false } });
+      await capturePayPalPayment(req, res);
+      expect(res.status).toHaveBeenLastCalledWith(402);
+      expect(res.json.mock.calls[1][0].data.status).toBe('declined');
+
+      runCapture.mockResolvedValueOnce({ state: 'EXCEPTION_HOLD', capture: { applied: false, held: true, reasons: ['AMOUNT_MISMATCH'] } });
+      await capturePayPalPayment(req, res);
+      expect(res.status).toHaveBeenLastCalledWith(409);
+      expect(res.json.mock.calls[2][0].data).toMatchObject({ status: 'on_hold', reasons: ['AMOUNT_MISMATCH'] });
+    });
+
+    it('never leaks SDK internals when the capture call throws (a timeout is not a decline)', async () => {
+      setupHappyPath();
+      // The real core maps a thrown provider call to UNKNOWN; simulate that contract
+      runCapture.mockImplementationOnce(async ({ provider }) => {
+        try { await provider.captureOrder('PAYPAL-ORDER-1', { requestKey: 'k' }); } catch (e) { return { state: 'UNKNOWN', capture: { applied: false }, error: e.message }; }
+        return { state: 'COMPLETED', capture: { applied: true } };
       });
+      captureOrder.mockRejectedValue(new Error('EBADRF: socket hang up from sdk internals'));
+      req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
+      await capturePayPalPayment(req, res);
+      expect(res.status).toHaveBeenCalledWith(202);
+      expect(JSON.stringify(res.json.mock.calls[0][0])).not.toMatch(/EBADRF|socket/);
+    });
 
-      it('falls back to cart math when getOrder is unavailable', async () => {
-        setupCaptureHappyPath();
-        captureOrder.mockResolvedValue(buildCaptureResponse({
-          purchaseUnits: [{ payments: { captures: [{ id: 'CAPTURE-1', amount: { currencyCode: 'GBP', value: '205.97' } }] } }]
-        }));
-        getOrder.mockRejectedValue(new Error('paypal down'));
-        req.body = { paypalOrderId: 'PAYPAL-ORDER-1', payerId: 'PAYER1' };
+    it('returns 500 when PayPal client unavailable', async () => {
+      setupHappyPath();
+      delete process.env.PAYPAL_CLIENT_ID;
+      delete process.env.PAYPAL_CLIENT_SECRET;
+      req.body = { paypalOrderId: 'PAYPAL-ORDER-1' };
+      await capturePayPalPayment(req, res);
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json.mock.calls[0][0].error).toBe('PayPal payment processing is not available');
+    });
 
-        await capturePayPalPayment(req, res);
-
-        const saved = Order.instances[Order.instances.length - 1];
-        // Cart fixture: 2 x 99.99 = 199.98; shipping = 205.97 - 199.98
-        expect(saved.subtotal).toBeCloseTo(199.98);
-        expect(saved.shipping).toBeCloseTo(5.99);
-        expect(saved.shippingMethod.cost).toBeCloseTo(5.99);
-      });
+    it('guest checkout: the attempt carries the guest email and the owner key is the cart session', async () => {
+      setupHappyPath();
+      Cart.findBySessionId.mockResolvedValue({ ...cart(), _id: 'guest-cart-1' });
+      getOrder.mockResolvedValue(buildPayPalOrder({ purchaseUnits: [{ ...buildPayPalOrder().result.purchaseUnits[0], customId: JSON.stringify({ c: 'guest-cart-1', s: 'ship1' }) }] }));
+      await capturePayPalPayment({ ...req, user: undefined, cookies: { cartSessionId: 'guest-1' }, body: { paypalOrderId: 'PAYPAL-ORDER-1', customerEmail: 'Guest@Example.com' } }, res);
+      const created = createAttempt.mock.calls[0][0];
+      expect(created).toMatchObject({ ownerKey: 'cart:guest-1', ownerType: 'guest', customerEmail: 'guest@example.com' });
+      expect(res.json.mock.calls[0][0].data.status).toBe('captured');
+    });
   });
 
-  // ---------- handlePayPalWebhook ----------
   describe('handlePayPalWebhook', () => {
     it('acknowledges an unknown event type with 200', async () => {
       req.body = { event_type: 'SOME.UNKNOWN.EVENT' };
