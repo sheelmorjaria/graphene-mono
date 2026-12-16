@@ -1,0 +1,175 @@
+{
+  "source": "Graphene_Security_24_Blog_Research_Briefs.md (internal, not versioned: root *.md is gitignored)",
+  "extracted": "2026-12-16",
+  "note": "Derived from the brief so the integrity test can run on a fresh CI checkout. Wherever the brief file exists locally, the test cross-checks this fixture against it.",
+  "articles": [
+    {
+      "number": 1,
+      "slug": "what-is-grapheneos",
+      "seoTitle": "What Is GrapheneOS? A Beginner's Guide to Privacy Phones",
+      "minWords": 1100,
+      "maxWords": 1500
+    },
+    {
+      "number": 2,
+      "slug": "best-grapheneos-phones-2027",
+      "seoTitle": "Best GrapheneOS Phones to Buy in 2027: UK Buying Guide",
+      "minWords": 1400,
+      "maxWords": 1800
+    },
+    {
+      "number": 3,
+      "slug": "grapheneos-vs-android",
+      "seoTitle": "GrapheneOS vs Android: Privacy, Security and App Compatibility",
+      "minWords": 1300,
+      "maxWords": 1700
+    },
+    {
+      "number": 4,
+      "slug": "grapheneos-vs-iphone-privacy",
+      "seoTitle": "GrapheneOS vs iPhone Privacy: Which Is Right for You?",
+      "minWords": 1300,
+      "maxWords": 1700
+    },
+    {
+      "number": 5,
+      "slug": "grapheneos-uk-banking-apps",
+      "seoTitle": "Do UK Banking Apps Work on GrapheneOS? Compatibility Guide",
+      "minWords": 1500,
+      "maxWords": 2000
+    },
+    {
+      "number": 6,
+      "slug": "whatsapp-on-grapheneos",
+      "seoTitle": "Does WhatsApp Work on GrapheneOS? Setup and Privacy Guide",
+      "minWords": 900,
+      "maxWords": 1300
+    },
+    {
+      "number": 7,
+      "slug": "best-privacy-phones-under-400",
+      "seoTitle": "Best Privacy Phones Under £400 in the UK: GrapheneOS Picks",
+      "minWords": 1100,
+      "maxWords": 1500
+    },
+    {
+      "number": 8,
+      "slug": "pixel-8-vs-pixel-9-vs-pixel-10-grapheneos",
+      "seoTitle": "Pixel 8 vs Pixel 9 vs Pixel 10 for GrapheneOS: Which to Buy?",
+      "minWords": 1200,
+      "maxWords": 1700
+    },
+    {
+      "number": 9,
+      "slug": "verify-preinstalled-grapheneos-phone",
+      "seoTitle": "How to Verify a Preinstalled GrapheneOS Phone Safely",
+      "minWords": 1100,
+      "maxWords": 1500
+    },
+    {
+      "number": 10,
+      "slug": "grapheneos-diy-vs-professional-installation",
+      "seoTitle": "Install GrapheneOS Yourself or Pay for Professional Setup?",
+      "minWords": 1100,
+      "maxWords": 1500
+    },
+    {
+      "number": 11,
+      "slug": "is-a-degoogled-phone-right-for-you",
+      "seoTitle": "Is a De-Googled Phone Right for You? Benefits and Trade-Offs",
+      "minWords": 1100,
+      "maxWords": 1500
+    },
+    {
+      "number": 12,
+      "slug": "google-maps-on-grapheneos",
+      "seoTitle": "Can You Use Google Maps on GrapheneOS? Navigation Explained",
+      "minWords": 900,
+      "maxWords": 1300
+    },
+    {
+      "number": 13,
+      "slug": "switching-from-iphone-to-grapheneos",
+      "seoTitle": "Switching from iPhone to GrapheneOS: UK Migration Checklist",
+      "minWords": 1400,
+      "maxWords": 1800
+    },
+    {
+      "number": 14,
+      "slug": "switching-from-samsung-to-grapheneos",
+      "seoTitle": "Switching from Samsung to GrapheneOS: A Step-by-Step Checklist",
+      "minWords": 1200,
+      "maxWords": 1600
+    },
+    {
+      "number": 15,
+      "slug": "grapheneos-user-profiles",
+      "seoTitle": "GrapheneOS User Profiles Explained: Separate Work and Personal Apps",
+      "minWords": 1100,
+      "maxWords": 1500
+    },
+    {
+      "number": 16,
+      "slug": "grapheneos-app-permissions",
+      "seoTitle": "GrapheneOS App Permissions Explained: Network, Sensors and Scopes",
+      "minWords": 1200,
+      "maxWords": 1600
+    },
+    {
+      "number": 17,
+      "slug": "secure-smartphones-small-business-uk",
+      "seoTitle": "Secure Smartphones for UK Small Businesses: What to Look For",
+      "minWords": 1400,
+      "maxWords": 1800
+    },
+    {
+      "number": 18,
+      "slug": "mobile-privacy-for-business-professionals",
+      "seoTitle": "Mobile Privacy for Business Professionals: A Practical UK Guide",
+      "minWords": 1200,
+      "maxWords": 1600
+    },
+    {
+      "number": 19,
+      "slug": "pixel-security-update-support-dates",
+      "seoTitle": "How Long Will Your Google Pixel Receive Security Updates?",
+      "minWords": 1100,
+      "maxWords": 1500
+    },
+    {
+      "number": 20,
+      "slug": "buying-refurbished-privacy-phones",
+      "seoTitle": "Buying a Refurbished GrapheneOS Phone: UK Buyer's Checklist",
+      "minWords": 1200,
+      "maxWords": 1600
+    },
+    {
+      "number": 21,
+      "slug": "grapheneos-battery-life-performance",
+      "seoTitle": "GrapheneOS Battery Life and Performance: What to Expect",
+      "minWords": 1200,
+      "maxWords": 1600
+    },
+    {
+      "number": 22,
+      "slug": "mobile-phone-security-myths",
+      "seoTitle": "10 Mobile Phone Security Myths: What Really Protects Your Data?",
+      "minWords": 1100,
+      "maxWords": 1500
+    },
+    {
+      "number": 23,
+      "slug": "grapheneos-faq-for-buyers",
+      "seoTitle": "GrapheneOS FAQ: 15 Common Questions Answered for UK Buyers",
+      "minWords": 1200,
+      "maxWords": 1700
+    },
+    {
+      "number": 24,
+      "slug": "privacy-phone-buying-checklist",
+      "seoTitle": "What to Look for When Buying a Privacy Phone in the UK",
+      "minWords": 1200,
+      "maxWords": 1600
+    }
+  ]
+}

@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { render, screen } from '../../test/test-utils';
 import { blogPosts, getBlogPostBySlug } from '../blogPosts.js';
+import BRIEF_FIXTURE from './fixtures/blog-brief.json';
 
 // The 12-week editorial programme (Graphene_Security_24_Blog_Research_Briefs.md).
 // This suite pins the brief's rules in DATA so they hold for every article:
@@ -40,15 +41,27 @@ const BRIEF_SLUGS = [
 // The two posts that existed before the programme — URLs must be kept.
 const PRE_EXISTING = ['duress-pin-grapheneos', 'why-choose-grapheneos'];
 
-// The brief file itself is the source of truth for slugs AND length ranges.
+// Source of truth: the internal editorial brief,
+// Graphene_Security_24_Blog_Research_Briefs.md, at the repo root. It is NOT
+// versioned (root *.md is gitignored and the repo is public), so a fresh CI
+// checkout never has it. The committed fixture carries the two things this
+// test needs from the brief — slugs and length ranges — and wherever the brief
+// does exist (local checkouts) the final describe cross-checks the fixture
+// against it, so the brief stays authoritative and drift fails locally.
+const TEST_DIR = dirname(fileURLToPath(import.meta.url)); // apps/frontend/src/data/__tests__
+const BRIEF_PATH = join(TEST_DIR, '..', '..', '..', '..', '..', 'Graphene_Security_24_Blog_Research_Briefs.md');
+const briefText = existsSync(BRIEF_PATH) ? readFileSync(BRIEF_PATH, 'utf8') : null;
 // "**Proposed slug:** /blog/<slug>" and "**Length:** 1,100–1,500 words" each
 // appear once per article in the same order, so the two lists zip together.
-const TEST_DIR = dirname(fileURLToPath(import.meta.url)); // apps/frontend/src/data/__tests__
-const BRIEF = readFileSync(join(TEST_DIR, '..', '..', '..', '..', '..', 'Graphene_Security_24_Blog_Research_Briefs.md'), 'utf8');
-const PROPOSED_SLUGS = [...BRIEF.matchAll(/\*\*Proposed slug:\*\* (\/blog\/[a-z0-9-]+)/g)].map((m) => m[1].replace('/blog/', ''));
-const briefNumber = (x) => Number(x.replace(/,/g, ''));
-const BRIEF_LENGTHS = [...BRIEF.matchAll(/\*\*Length:\*\* ([\d,]+)\s*[–-]\s*([\d,]+) words/g)].map((m) => [briefNumber(m[1]), briefNumber(m[2])]);
-const WORD_RANGES = Object.fromEntries(PROPOSED_SLUGS.map((slug, i) => [slug, BRIEF_LENGTHS[i]]));
+const parseBrief = (text) => {
+  const slugs = [...text.matchAll(/\*\*Proposed slug:\*\* (\/blog\/[a-z0-9-]+)/g)].map((m) => m[1].replace('/blog/', ''));
+  const num = (x) => Number(x.replace(/,/g, ''));
+  const lengths = [...text.matchAll(/\*\*Length:\*\* ([\d,]+)\s*[–-]\s*([\d,]+) words/g)].map((m) => [num(m[1]), num(m[2])]);
+  return Object.fromEntries(slugs.map((slug, i) => [slug, lengths[i]]));
+};
+const BRIEF_RANGES = briefText ? parseBrief(briefText) : null;
+const PROPOSED_SLUGS = BRIEF_FIXTURE.articles.map((a) => a.slug);
+const WORD_RANGES = Object.fromEntries(BRIEF_FIXTURE.articles.map((a) => [a.slug, [a.minWords, a.maxWords]]));
 
 const renderPost = (post) => {
   const Body = post.component;
@@ -175,19 +188,28 @@ describe('each article renders with disclosure, provenance and no forbidden clai
   }
 });
 
-describe('brief files are read as the source of truth', () => {
-  it('every proposed slug in the brief is represented exactly', () => {
+describe('the brief is the source of truth, via a committed fixture', () => {
+  it('lists all 24 brief slugs exactly once, and the registry has no extras', () => {
     // Guards against typos if the brief is edited later.
     expect(PROPOSED_SLUGS).toHaveLength(24);
-    for (const s of PROPOSED_SLUGS) expect(BRIEF_SLUGS).toContain(s);
+    expect(new Set(PROPOSED_SLUGS).size).toBe(24);
+    expect(BRIEF_SLUGS).toHaveLength(24);
+    for (const s of PROPOSED_SLUGS) expect(BRIEF_SLUGS, s).toContain(s);
   });
 
-  it("each article's length range is read from its brief entry", () => {
+  it("each article's length range comes from its brief entry", () => {
     expect(Object.keys(WORD_RANGES)).toHaveLength(24);
     for (const s of PROPOSED_SLUGS) {
       const [min, max] = WORD_RANGES[s];
       expect(min, s).toBeGreaterThan(0);
       expect(max, s).toBeGreaterThanOrEqual(min);
     }
+  });
+
+  // Only where the brief file exists (local checkouts). CI has the fixture
+  // alone; if the brief is edited locally, this fails until the fixture is
+  // re-extracted from it.
+  it.skipIf(!briefText)('the committed fixture still matches the brief file (no drift)', () => {
+    expect(BRIEF_RANGES).toEqual(WORD_RANGES);
   });
 });
