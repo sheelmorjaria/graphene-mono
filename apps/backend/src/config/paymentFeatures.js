@@ -92,7 +92,7 @@ export const validatePaymentEnvironment = (env = process.env) => {
     if (!clientSecret || PLACEHOLDER_SECRET.test(clientSecret) || clientSecret.length < 20) errors.push('PAYPAL_CLIENT_SECRET is missing or looks like a test/example value');
     if (env.PAYPAL_BUYER_COUNTRY_OVERRIDE) errors.push('PAYPAL_BUYER_COUNTRY_OVERRIDE must not be set in production');
     for (const name of ['PAYPAL_WEBHOOK_ID', 'PAYPAL_FLASH_WEBHOOK_ID', 'PAYPAL_AEGIS_WEBHOOK_ID']) {
-      if (!env[name]) errors.push(`${name} is required in production (verified webhooks are the only way events are accepted)`);
+      if (!env[name]) warnings.push(`${name} is not set in production: that webhook endpoint rejects every event (fails closed)`);
     }
   } else if (environment === 'live') {
     warnings.push('Live credentials for PayPal are configured outside production (NODE_ENV is not "production")');

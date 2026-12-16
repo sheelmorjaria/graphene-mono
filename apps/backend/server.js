@@ -1,10 +1,26 @@
 import mongoose from 'mongoose';
 import { startRoyalMailPoller } from './src/services/orderTrackingPoller.js';
+import { assertPaymentEnvironmentValid } from './src/config/paymentFeatures.js';
+import { startPaymentReconciliation } from './src/services/payments/reconciliation.js';
+import { getPayPalClient } from './src/controllers/paymentController.js';
+import emailService from './src/services/emailService.js';
 import dotenv from 'dotenv';
 import logger, { logError } from './src/utils/logger.js';
 import app from './src/app.js';
 
 dotenv.config();
+
+// Refuse to boot with a payment configuration that cannot be trusted
+// (sandbox environment or test credentials in production, Credit enabled
+// without recorded approval). BASE-06.
+try {
+  const check = assertPaymentEnvironmentValid(process.env);
+  for (const warning of check.warnings) console.warn(`⚠️  payment config: ${warning}`);
+} catch (error) {
+  console.error('❌ Payment configuration is invalid — refusing to start:');
+  console.error(error.message);
+  process.exit(1);
+}
 
 const PORT = process.env.PORT || 5000;
 
@@ -88,6 +104,10 @@ if (process.env.NODE_ENV !== 'test') {
   // delivered. Inert in test env (this block never runs there) and until
   // ROYAL_MAIL_API_CLIENT_ID/SECRET are configured.
   startRoyalMailPoller();
+
+  // Payment reconciliation (Expanded Checkout plan §9): revisits unresolved
+  // attempts, unapplied captures, failed webhook events and the outbox.
+  startPaymentReconciliation({ getPayPalClient, emailService });
 
   server.on('error', (error) => {
     console.error('❌ Server failed to start:', error.message);

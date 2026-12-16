@@ -866,7 +866,7 @@ describe('paymentController - unit tests', () => {
 
   describe('handlePayPalWebhook', () => {
     it('acknowledges an unknown event type with 200', async () => {
-      req.body = { event_type: 'SOME.UNKNOWN.EVENT' };
+      req.body = { id: 'WH-UNIT-UNKNOWN', event_type: 'SOME.UNKNOWN.EVENT', resource: {} };
       await handlePayPalWebhook(req, res);
 
       expect(res.status).toHaveBeenCalledWith(200);
@@ -875,6 +875,7 @@ describe('paymentController - unit tests', () => {
 
     it('handles PAYMENT.CAPTURE.COMPLETED event', async () => {
       req.body = {
+        id: 'WH-UNIT-1',
         event_type: 'PAYMENT.CAPTURE.COMPLETED',
         resource: {
           supplementary_data: { related_ids: { order_id: 'ORDER-1' } }
@@ -888,6 +889,7 @@ describe('paymentController - unit tests', () => {
 
     it('handles PAYMENT.CAPTURE.DENIED event', async () => {
       req.body = {
+        id: 'WH-UNIT-2',
         event_type: 'PAYMENT.CAPTURE.DENIED',
         resource: {
           supplementary_data: { related_ids: { order_id: 'ORDER-1' } }
@@ -900,6 +902,7 @@ describe('paymentController - unit tests', () => {
 
     it('handles CHECKOUT.ORDER.APPROVED event', async () => {
       req.body = {
+        id: 'WH-UNIT-3',
         event_type: 'CHECKOUT.ORDER.APPROVED',
         resource: { id: 'ORDER-1' }
       };

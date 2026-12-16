@@ -108,10 +108,10 @@ describe('validatePaymentEnvironment (BASE-06)', () => {
     expect(r.errors.join('\n')).toMatch(/BUYER_COUNTRY_OVERRIDE/);
   });
 
-  it('requires a webhook id for every PayPal flow in production', () => {
+  it('warns (but still boots) when a webhook id is missing in production', () => {
     const r = validatePaymentEnvironment({ ...LIVE_PROD, PAYPAL_FLASH_WEBHOOK_ID: '' });
-    expect(r.ok).toBe(false);
-    expect(r.errors.join('\n')).toMatch(/PAYPAL_FLASH_WEBHOOK_ID/);
+    expect(r.ok).toBe(true);
+    expect(r.warnings.join('\n')).toMatch(/PAYPAL_FLASH_WEBHOOK_ID/);
   });
 
   it('refuses standalone Credit without recorded approval evidence, wherever it runs', () => {

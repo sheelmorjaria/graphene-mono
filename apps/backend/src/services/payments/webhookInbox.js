@@ -53,11 +53,17 @@ export const recordVerifiedEvent = async ({ environment, webhookId, event }) => 
     receivedAt: new Date(),
     processingState: 'accepted'
   };
+  // Pre-check first (fast path; also correct before the unique index has
+  // been built on a fresh database), then rely on the unique index for the
+  // concurrent case.
+  const key = { provider: 'paypal', environment, eventId: event.id };
+  const existing = await WebhookInbox.findOne(key);
+  if (existing) return { doc: existing, duplicate: true };
   try {
     const doc = await WebhookInbox.create(base);
     return { doc, duplicate: false };
   } catch (error) {
-    if (error?.code === 11000) return { doc: await WebhookInbox.findOne({ provider: 'paypal', environment, eventId: event.id }), duplicate: true };
+    if (error?.code === 11000) return { doc: await WebhookInbox.findOne(key), duplicate: true };
     throw error;
   }
 };

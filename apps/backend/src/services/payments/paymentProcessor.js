@@ -199,25 +199,22 @@ export const applyCompletedCapture = async ({ attempt: attemptOrQuery, capture, 
   }
 
   // A second genuine capture for an attempt that already fulfilled: record, hold, never double-fulfil (PAY-14)
-  if (!weCreatedIt) {
-    const sibling = await CaptureLedger.findOne({ attemptId: attempt.attemptId, captureId: { $ne: capture.id }, transitionApplied: true, reconciliationState: 'matched' });
-    if (sibling) {
-      await CaptureLedger.updateOne({ _id: gate._id }, { $set: { reconciliationState: 'duplicate_capture_hold', transitionApplied: true } });
-      return { applied: false, duplicate: true, duplicateCapture: true };
-    }
-  } else {
-    const sibling = await CaptureLedger.findOne({ attemptId: attempt.attemptId, captureId: { $ne: capture.id }, transitionApplied: true, reconciliationState: 'matched' });
-    if (sibling) {
-      await CaptureLedger.updateOne({ _id: gate._id }, { $set: { reconciliationState: 'duplicate_capture_hold', transitionApplied: true } });
-      return { applied: false, duplicate: true, duplicateCapture: true };
-    }
+  // A second genuine capture for an attempt that already has one (committed
+  // or held) is recorded and held — never a second fulfilment (PAY-14).
+  const sibling = await CaptureLedger.findOne({ attemptId: attempt.attemptId, captureId: { $ne: capture.id }, transitionApplied: true });
+  if (sibling) {
+    await CaptureLedger.updateOne({ _id: gate._id }, { $set: { reconciliationState: 'duplicate_capture_hold', transitionApplied: true } });
+    return { applied: false, duplicate: true, duplicateCapture: true };
   }
 
   let outcome = null;
   try {
     await mongoose.connection.transaction(async (session) => {
       const current = await PaymentAttempt.findOne({ _id: attempt._id }).session(session);
-      if (!current || !CAN_COMPLETE_FROM.includes(current.state)) {
+      const allowed = gate.reconciliationState === 'matched'
+        ? [...CAN_COMPLETE_FROM, 'EXCEPTION_HOLD']
+        : CAN_COMPLETE_FROM;
+      if (!current || !allowed.includes(current.state)) {
         throw new Error(`attempt ${attempt.attemptId} is in state ${current?.state}; completed capture not applicable`);
       }
       transition(current, 'COMPLETED', source);
@@ -319,9 +316,16 @@ export const runCapture = async ({ attempt: attemptOrQuery, provider, paidTransi
   }
   await recordOperationResult({ operation, state: 'succeeded', providerOperationId: attempt.paypalOrderId });
   const capture = extractCapture(order?.result || order);
-  const applied = await applyCompletedCapture({ attempt: PaymentAttempt.findById(attempt._id), capture, source: 'capture_response', paidTransition });
-  const fresh = await PaymentAttempt.findById(attempt._id);
-  return { state: fresh.state, capture: applied };
+  try {
+    const applied = await applyCompletedCapture({ attempt: PaymentAttempt.findById(attempt._id), capture, source: 'capture_response', paidTransition });
+    const fresh = await PaymentAttempt.findById(attempt._id);
+    return { state: fresh.state, capture: applied };
+  } catch (error) {
+    if (!error.held) throw error;
+    // Real money exists but the transition could not complete: held for ops
+    const fresh = await PaymentAttempt.findById(attempt._id);
+    return { state: fresh.state, capture: { applied: false, held: true, reasons: fresh.exception?.reasons || [] }, error: String(error?.message || error) };
+  }
 };
 
 /**
