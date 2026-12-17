@@ -1,22 +1,31 @@
 #!/usr/bin/env python3
 """Composite the GrapheneOS logo onto the display of a product render.
 
-The catalogue's product photos are straight-on stock renders, so the display
-is an axis-aligned rounded rectangle with a ~5 px black bezel around it. This
-script, per render family:
+The catalogue's product photos are straight-on stock renders (back and front
+side by side), so the front display is an axis-aligned rounded rectangle with
+a ~5 px black bezel around it. This script, per render family, either:
 
-  1. darkens the existing screen content (wallpaper) so the logo reads,
-  2. pastes the logo (rendered white from the SVG) centred on the display,
-  3. masks everything to the display's rounded rectangle so nothing bleeds
-     onto the bezel, frame or background.
+  "dim"     darkens the existing wallpaper so the logo reads, then
+  "replace" swaps the screen for a dark boot-screen gradient (used where the
+            stock render shows Google's home screen, which must not appear
+            under our logo),
+
+and in both cases pastes the logo (rendered white from the SVG) centred on
+the display and masks everything to the display's rounded rectangle so
+nothing bleeds onto the bezel, frame or background.
 
 Nothing else in the image is touched. Output dimensions match the input.
 
 Usage:
   python3 scripts/brand-product-screens.py --logo ~/Pictures/grapheneoslogo.svg \
-      --out /tmp/branded ~/Pictures/pixel11*.webp
-  add --apply-to apps/frontend/public/images/products to overwrite the
-  catalogue files (they are tracked in git; `git checkout` restores them).
+      --out /tmp/branded apps/frontend/public/images/products/{7,8,9,10}*
+  then copy the staged files over the catalogue (they are tracked in git;
+  `git checkout` restores them). Inspect a contact sheet before copying.
+
+Display geometry was measured on each family's lightest colourway by scanning
+inward from the image edge (white background -> frame -> black bezel -> first
+lit pixel), with the Pixel 7-10 rectangles verified on 6x corner crops. Radii
+are ~2 px under the measured corner so the mask never leaves the glass.
 
 The logo SVG ships black; the fill is overridden to white for dark screens
 (--logo-color accepts any PIL colour).
@@ -30,15 +39,43 @@ import tempfile
 
 from PIL import Image, ImageDraw, ImageFilter
 
-# Display rectangles (left, top, right, bottom) and corner radius per render
-# family, measured from the bezel edges on 17 Dec 2026. Keys are matched as
-# substrings of the file name, most specific first. Inset by 2 px on write.
+# Display rectangles (left, top, right, bottom), corner radius and screen
+# mode per render family, measured from the bezel edges on 17 Dec 2026 (the
+# front phone of each back-and-front render). Keys are matched as substrings
+# of the file name, most specific first. Inset by 2 px on write. "replace"
+# families are the stock renders that show Google's home-screen UI.
 DISPLAYS = [
-    ('11profold', (243, 12, 454, 469), 20),
-    ('11proxl',   (177, 12, 380, 467), 22),
-    ('11pro',     (178, 14, 378, 466), 22),
-    ('11',        (179, 15, 377, 465), 22),
+    # Pixel 11 (394x480; the Pro Fold crop is 466x480)
+    ('11profold', (243, 12, 454, 469), 20, 'dim'),
+    ('11proxl',   (177, 12, 380, 467), 22, 'dim'),
+    ('11pro',     (178, 14, 378, 466), 22, 'dim'),
+    ('11',        (179, 15, 377, 465), 22, 'dim'),
+    # Pixel 10 (the Pro Fold comes in two crops: jade 466x480, moonstone 467x480)
+    ('10profoldjade',      (246, 12, 453, 466), 22, 'dim'),
+    ('10profoldmoonstone', (247, 13, 453, 466), 22, 'dim'),
+    ('10proxl',   (177, 11, 382, 467), 21, 'dim'),
+    ('10pro',     (177, 12, 381, 468), 23, 'dim'),
+    ('10a',       (178, 15, 377, 464), 21, 'dim'),
+    ('10',        (178, 13, 379, 466), 22, 'dim'),
+    # Pixel 9
+    ('9profold',  (178, 14, 380, 466), 22, 'dim'),
+    ('9proxl',    (175, 9, 382, 470),  23, 'dim'),
+    ('9pro',      (176, 10, 382, 469), 24, 'dim'),
+    ('9a',        (178, 15, 377, 464), 24, 'dim'),
+    ('9',         (178, 11, 380, 466), 24, 'dim'),
+    # Pixel 8 (8 and 8 Pro renders show the home screen)
+    ('8pro',      (176, 12, 381, 469), 14, 'replace'),
+    ('8a',        (176, 15, 377, 461), 21, 'dim'),
+    ('8',         (175, 12, 380, 464), 16, 'replace'),
+    # Pixel 7 (all three renders show the home screen)
+    ('7pro',      (174, 11, 383, 466), 8, 'replace'),
+    ('7a',        (176, 13, 379, 461), 10, 'replace'),
+    ('7',         (178, 13, 380, 462), 8, 'replace'),
 ]
+
+# Boot-screen look for "replace" families: a soft slate glow in the centre of
+# an otherwise black display, so the screen reads as lit rather than off.
+BOOT_GLOW = (30, 36, 44)
 
 
 def render_logo(svg_path, size_px, color, workdir):
@@ -59,21 +96,46 @@ def render_logo(svg_path, size_px, color, workdir):
     return Image.open(png).convert('RGBA')
 
 
-def brand(path, logo, rect, radius, dim, logo_ratio, shadow, out_path, quality):
+def boot_screen(sw, sh):
+    """Dark display with a soft central glow, for renders whose stock screen
+    shows Google's home-screen UI. Fades to black over the outer 2 px so the
+    paste edge disappears into the bezel."""
+    black = Image.new('RGB', (sw, sh), (0, 0, 0))
+    glow = Image.new('L', (sw, sh), 0)
+    ImageDraw.Draw(glow).ellipse((int(-sw * 0.35), int(-sh * 0.1), int(sw * 1.35), int(sh * 1.1)), fill=255)
+    glow = glow.filter(ImageFilter.GaussianBlur(sw * 0.2))
+    screen = Image.composite(Image.new('RGB', (sw, sh), BOOT_GLOW), black, glow)
+    fade = Image.new('L', (sw, sh), 0)
+    ImageDraw.Draw(fade).rectangle((2, 2, sw - 3, sh - 3), fill=255)
+    fade = fade.filter(ImageFilter.GaussianBlur(1.2))
+    return Image.composite(screen, black, fade)
+
+
+def brand(path, logo, rect, radius, mode, dim, logo_ratio, shadow, out_path, quality):
     im = Image.open(path).convert('RGB')
     l, t, r, b = rect
-    l, t, r, b = l + 2, t + 2, r - 2, b - 2  # keep clear of the bezel
+    if mode == 'replace':
+        # cover the stock UI completely: 1 px past the measured glass edge on
+        # every side (PIL's right/bottom bounds are exclusive). The rounded
+        # mask and the boot screen's black edge fade keep the bezel clean.
+        l, t, r, b = l - 1, t - 1, r + 2, b + 2
+    else:
+        l, t, r, b = l + 2, t + 2, r - 2, b - 2  # keep clear of the bezel
     sw, sh = r - l, b - t
-    screen = im.crop((l, t, r, b))
 
-    # 1. dim the wallpaper so a white logo reads on any colour
-    dark = Image.eval(screen, lambda v: int(v * dim))
-    # subtle vignette towards the edges for depth
-    vign = Image.new('L', (sw, sh), 0)
-    ImageDraw.Draw(vign).ellipse((int(-sw * 0.25), int(-sh * 0.15), int(sw * 1.25), int(sh * 1.15)), fill=255)
-    vign = vign.filter(ImageFilter.GaussianBlur(sw * 0.08))
-    base = Image.blend(Image.new('RGB', (sw, sh), (0, 0, 0)), dark, 0.35)
-    screen = Image.composite(dark, base, vign)
+    # 1. the screen the logo sits on
+    if mode == 'replace':
+        screen = boot_screen(sw, sh)
+    else:
+        screen = im.crop((l, t, r, b))
+        # dim the wallpaper so a white logo reads on any colour
+        dark = Image.eval(screen, lambda v: int(v * dim))
+        # subtle vignette towards the edges for depth
+        vign = Image.new('L', (sw, sh), 0)
+        ImageDraw.Draw(vign).ellipse((int(-sw * 0.25), int(-sh * 0.15), int(sw * 1.25), int(sh * 1.15)), fill=255)
+        vign = vign.filter(ImageFilter.GaussianBlur(sw * 0.08))
+        base = Image.blend(Image.new('RGB', (sw, sh), (0, 0, 0)), dark, 0.35)
+        screen = Image.composite(dark, base, vign)
 
     # 2. logo sized to the display, centred
     size = int(sw * logo_ratio)
@@ -93,7 +155,11 @@ def brand(path, logo, rect, radius, dim, logo_ratio, shadow, out_path, quality):
     im.paste(screen.convert('RGB'), (l, t), mask)
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    im.save(out_path, 'WEBP', quality=quality, method=6)
+    # keep the catalogue's encoding: WebP stays WebP, JPEG stays JPEG
+    if out_path.lower().endswith(('.jpg', '.jpeg')):
+        im.save(out_path, 'JPEG', quality=quality, optimize=True, progressive=True, subsampling=0)
+    else:
+        im.save(out_path, 'WEBP', quality=quality, method=6)
     return im.size
 
 
@@ -131,14 +197,14 @@ def main():
             if not family:
                 print(f'skip (no display geometry for this render family): {path}', file=sys.stderr)
                 continue
-            key, rect, radius = family
+            key, rect, radius, mode = family
             if args.out:
                 out = os.path.join(args.out, os.path.basename(path))
             else:
                 root, ext = os.path.splitext(path)
                 out = f'{root}-branded{ext}'
-            size = brand(path, logo, rect, radius, args.dim, args.logo_ratio, not args.no_shadow, out, args.quality)
-            print(f'{os.path.basename(path)}  {key}  display={rect}  -> {out}  {size[0]}x{size[1]}')
+            size = brand(path, logo, rect, radius, mode, args.dim, args.logo_ratio, not args.no_shadow, out, args.quality)
+            print(f'{os.path.basename(path)}  {key}  {mode:7s} display={rect}  -> {out}  {size[0]}x{size[1]}')
 
 
 if __name__ == '__main__':
