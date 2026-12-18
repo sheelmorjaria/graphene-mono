@@ -67,6 +67,20 @@ describe('CatalogueGuide', () => {
     expect(text).toMatch(/grapheneos\.org/);
   });
 
+  it('names the model with the latest support end as the longest window, whatever the catalogue order', () => {
+    // Pixel 10a and Pixel 11 both launched in 2026; the 10a ends March 2033,
+    // the 11 August 2033. Listed 10a first — the live order on 18 Dec 2026 —
+    // the sentence must still pick the Pixel 11 (owner request).
+    const with10a = [
+      { _id: 'p10a', name: 'GrapheneOS Pixel 10a', slug: 'grapheneos-pixel-10a', baseModel: '10a', shortDescription: 'Pixel 10a', variations: [v({ price: 340 })] },
+      ...products
+    ];
+    render(<CatalogueGuide products={with10a} />);
+    const h = screen.getByRole('heading', { name: /security (updates|support)/i });
+    expect(h.parentElement.textContent).toMatch(/the longest remaining window is Pixel 11 \(August 2033\)/);
+    expect(h.parentElement.textContent).not.toMatch(/Pixel 10a \(March 2033\)/);
+  });
+
   it('has purchasing FAQs and an independent-retailer disclosure', () => {
     renderGuide();
     expect(screen.getByRole('heading', { name: /frequently asked|questions/i })).toBeInTheDocument();

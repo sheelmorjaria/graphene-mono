@@ -140,6 +140,10 @@ const CatalogueGuide = ({ products = [] }) => {
   const models = (products || []).map(buildCatalogueModel);
   const facts = catalogFacts(products || []);
   const buyable = models.filter((m) => !m.soldOut && m.buyablePrice);
+  // by support END, not launch year: Pixel 10a and Pixel 11 both launched 2026
+  const longestWindow = buyable.length > 0
+    ? buyable.reduce((a, b) => ((b.supportEndIndex ?? -Infinity) > (a.supportEndIndex ?? -Infinity) ? b : a))
+    : null;
   const { budget, premium } = splitBudgetPremium(models);
   const experimental = models.filter((m) => m.experimental);
 
@@ -201,10 +205,10 @@ const CatalogueGuide = ({ products = [] }) => {
           GrapheneOS support is still classed experimental. We show both facts. The official table of end dates is at{' '}
           <SourceLink href={SUPPORT_SOURCE_URL}>grapheneos.org</SourceLink>.
         </p>
-        {buyable.length > 0 && (
+        {longestWindow && (
           <p>
-            Of the models with stock today, the longest remaining window is {buyable.reduce((a, b) => ((a.launchYear || 0) < (b.launchYear || 0) ? b : a)).display}
-            {' '}({buyable.reduce((a, b) => ((a.launchYear || 0) < (b.launchYear || 0) ? b : a)).supportEnd}).
+            Of the models with stock today, the longest remaining window is {longestWindow.display}
+            {' '}({longestWindow.supportEnd}).
           </p>
         )}
       </div>

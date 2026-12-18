@@ -30,6 +30,16 @@ export const displayName = (product) => {
   return b ? `Pixel ${b}` : product?.name || 'Pixel';
 };
 
+// "March 2033" -> 2033 * 12 + 2: support windows must compare by END date,
+// because launch years collide (Pixel 10a and Pixel 11 both launched 2026)
+const SUPPORT_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const supportEndIndex = (supportEnd) => {
+  const match = /^([A-Za-z]+)\s+(\d{4})$/.exec(String(supportEnd || ''));
+  if (!match) return null;
+  const month = SUPPORT_MONTHS.indexOf(match[1].toLowerCase());
+  return month < 0 ? null : Number(match[2]) * 12 + month;
+};
+
 // Build the canonical catalogue model for one product.
 export const buildCatalogueModel = (product) => {
   const variations = Array.isArray(product?.variations) ? product.variations : [];
@@ -68,6 +78,9 @@ export const buildCatalogueModel = (product) => {
     availability: buyable.length === 0 ? 'out_of_stock' : variations.every((v) => v.stockStatus === 'low_stock') ? 'low_stock' : 'in_stock',
 
     supportEnd: support?.supportEnd || null,
+    // "March 2033" -> 2033 * 12 + 2, so windows compare by END date: launch
+    // years collide (Pixel 10a and Pixel 11 both launched 2026)
+    supportEndIndex: supportEndIndex(support?.supportEnd),
     launchYear: support?.launch || null,
     supportStatus,
     experimental: supportStatus === SUPPORT_STATUS_EXPERIMENTAL
