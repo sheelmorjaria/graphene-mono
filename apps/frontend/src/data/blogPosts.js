@@ -31,8 +31,30 @@ import MobilePhoneSecurityMythsPost from '../components/blog/MobilePhoneSecurity
 import GrapheneOSBatteryLifePerformancePost from '../components/blog/GrapheneOSBatteryLifePerformancePost';
 import BuyingRefurbishedPrivacyPhonesPost from '../components/blog/BuyingRefurbishedPrivacyPhonesPost';
 import PixelSecurityUpdateSupportDatesPost from '../components/blog/PixelSecurityUpdateSupportDatesPost';
+import Pixel11PostQuantumCryptographyPost from '../components/blog/Pixel11PostQuantumCryptographyPost';
 
 export const blogPosts = [
+  {
+    slug: 'pixel-11-post-quantum-cryptography',
+    title: 'Pixel 11 Post-Quantum Cryptography: How It Compares to the Pixel 10',
+    description: 'Pixel 11 post-quantum cryptography explained — hybrid firmware signing, ML-DSA verified boot, and how the trust chain compares to the Pixel 10.',
+    keywords: ['pixel 11 post-quantum cryptography', 'pixel 11 vs pixel 10', 'post-quantum verified boot', 'ml-dsa pixel 11'],
+    author: 'Dennis Opaco',
+    reviewer: 'Dennis Opaco',
+    datePublished: '2026-12-18',
+    dateModified: '2026-12-18',
+    readingTime: 6,
+    reviewedBy: 'Dennis Opaco; signing choices checked against GrapheneOS\'s post of 30 November 2026 and Google\'s Security Blog post of 10 December 2026',
+    factsCheckedAgainst: 'GrapheneOS device-lifetime table and releases page, Google Security Blog, Android APK Signature Scheme v3.2 documentation and the live catalogue as published 18 December 2026; catalogue prices observed that day',
+    sources: [
+      { href: 'https://grapheneos.social/@GrapheneOS/117703302978934651', label: 'GrapheneOS on the Pixel 11 signing choices (30 November 2026)' },
+      { href: 'https://blog.google/security/post-quantum-security-on-android', label: 'Google Security Blog: post-quantum security on Android (10 December 2026)' },
+      { href: 'https://grapheneos.org/releases', label: 'GrapheneOS releases: Pixel 11 experimental support' },
+      { href: 'https://grapheneos.org/faq#device-lifetime', label: 'GrapheneOS device-lifetime table' },
+      { href: 'https://graphene-security.com/products', label: 'Graphene Security catalogue' }
+    ],
+    component: Pixel11PostQuantumCryptographyPost
+  },
   {
     slug: 'privacy-phone-buying-checklist',
     title: 'What to Look for When Buying a Privacy Phone in the UK',

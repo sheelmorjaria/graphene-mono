@@ -127,3 +127,71 @@ republishing; app compatibility and prices drift.
   published by the retailer — articles say so rather than inventing one.
   Note: /faq still lists "Pixel 6 Series" as sold, but the live catalogue has
   no Pixel 6 products (stale copy, flagged for update).
+
+## Article 25 — Pixel 11 post-quantum cryptography (added 18 December 2026)
+
+Brief: `25-pixel-11-post-quantum-cryptography.md` (owner, 16 Dec 2026; not
+versioned — it lives outside the repo). Every factual claim was re-checked on
+18 Dec 2026; where the brief differed from the source, the article follows the
+source (list at the end).
+
+- https://grapheneos.social/@GrapheneOS/117703302978934651 (30 Nov 2026) —
+  "Pixel 11 switched to hybrid post-quantum cryptography for signing SoC and
+  secure element firmware. They use ECDSA P-384 and SLH-DSA-128s. However, the
+  Pixel 11 uses pure ML-DSA-65 for signing the OS for verified boot rather than
+  hybrid PQC. They could rotate the OS key though."
+- https://blog.google/security/post-quantum-security-on-android (10 Dec 2026,
+  Eric Lynch and Max Bires) — "Google Tensor G6 and Titan M3 in the Pixel 11
+  are among the very first mobile chipsets to support NIST-standardized
+  post-quantum secure boot, starting in ROM"; "silicon and boot ROMs require
+  multi-year architectural bets made years in advance"; "accelerated our
+  migration timeline to 2029"; Android 17 delivered "NIST ML-DSA in Android
+  Verified Boot, hardware-backed ML-DSA keys in Android Keystore" and "a
+  hybrid signing scheme in Google Play App Signing" (classical + ML-DSA,
+  default for new apps, key rotation for existing ones). The post names neither
+  SLH-DSA nor a parameter set — those come from GrapheneOS's post.
+- GrapheneOS on X/Mastodon, 4–5 Dec 2026 (via AndroidHeadlines, 4 Dec 2026 —
+  secondary; the original post text was not retrievable) — "several of its
+  online services already use hybrid post-quantum cryptography"; "plan to add
+  Android 17's hybrid APK signing to all of their standalone app releases";
+  "Android 17 QPR2 added support for ML-DSA verified boot, and the Pixel 11
+  includes the hardware needed to run it"; "GrapheneOS plans to turn on that
+  post-quantum verified boot protection as part of its upcoming Pixel 11
+  launch"; older Pixels use P-384 for firmware verification and RSA-4096 for
+  the OS.
+- https://grapheneos.org/releases — all four Pixel 11 devices labelled
+  "(experimental)"; release 2026121000 "add experimental support for the Pixel
+  11, Pixel 11 Pro, Pixel 11 Pro XL and Pixel 11 Pro Fold"; latest 2026121600.
+  No date is given for leaving experimental status.
+- https://grapheneos.org/faq#device-lifetime — Pixel 11, 11 Pro, 11 Pro XL and
+  11 Pro Fold: OEM minimum support end August 2033, 7 years; Pixel 10, 10 Pro,
+  10 Pro XL: August 2032; 10 Pro Fold: October 2032; 10a: March 2033. "8th
+  generation and later Pixels provide a minimum guarantee of 7 years of support
+  from launch."
+- https://source.android.com/docs/security/features/apksigning/v3-2 — APK
+  Signature Scheme v3.2 (hybrid classical + ML-DSA).
+- Memory tagging (press: Privacy Guides 12 Nov 2026, Notebookcheck, r/GrapheneOS)
+  — the Pixel 11 launched without usable MTE firmware support; Android 17 QPR2
+  (December 2026) added it; GrapheneOS's first experimental builds followed on
+  10 Dec 2026.
+- Catalogue (live API, 18 Dec 2026): Pixel 11 from £594.99; Pixel 10 from
+  £394.99; Pixel 10a £339.99.
+
+Brief claims corrected in the article:
+- "longest runway, to August 2036" and Pixel 10 "supported to August 2035" /
+  "roughly a decade" → August 2033 / August 2032 (7-year guarantees).
+- "Our shop prices from £584.99" → £594.99 (live price, 18 Dec).
+- "full production support expected during 2027" → GrapheneOS has said no such
+  thing; the article says no date has been given.
+- "ML-DSA-65 verified boot, with the project's public key written to the secure
+  element" → sources say only that the boot chain supports ML-DSA verified boot
+  for alternative operating systems and that GrapheneOS plans to enable it; the
+  article names no parameter set for GrapheneOS's own key.
+- "A detailed GrapheneOS post from November 2026" → a series of Mastodon/X posts
+  on 30 Nov 2026; linked directly.
+- Related links `/blog/pixel-8-vs-pixel-9-vs-pixel-10` and
+  `/blog/pixel-update-timelines` do not exist; the article links
+  `/blog/pixel-8-vs-pixel-9-vs-pixel-10-grapheneos` and
+  `/blog/pixel-security-update-support-dates`.
+- Date: the brief said 2026-12-16; the article is dated 2026-12-18 (research
+  date). Author and reviewer follow the owner's standing decision (Dennis Opaco).

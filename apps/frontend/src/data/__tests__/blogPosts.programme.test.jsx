@@ -5,6 +5,7 @@ import { dirname, join } from 'path';
 import { render, screen } from '../../test/test-utils';
 import { blogPosts, getBlogPostBySlug } from '../blogPosts.js';
 import BRIEF_FIXTURE from './fixtures/blog-brief.json';
+import BRIEF_25 from './fixtures/blog-brief-25.json';
 
 // The 12-week editorial programme (Graphene_Security_24_Blog_Research_Briefs.md).
 // This suite pins the brief's rules in DATA so they hold for every article:
@@ -40,6 +41,9 @@ const BRIEF_SLUGS = [
 ];
 // The two posts that existed before the programme — URLs must be kept.
 const PRE_EXISTING = ['duress-pin-grapheneos', 'why-choose-grapheneos'];
+// Article 25 (Pixel 11 post-quantum cryptography) came from its own brief
+// after the programme; its brief-derived facts live in fixtures/blog-brief-25.json.
+const STANDALONE = BRIEF_25.articles.map((a) => a.slug);
 
 // Source of truth: the internal editorial brief,
 // Graphene_Security_24_Blog_Research_Briefs.md, at the repo root. It is NOT
@@ -62,6 +66,8 @@ const parseBrief = (text) => {
 const BRIEF_RANGES = briefText ? parseBrief(briefText) : null;
 const PROPOSED_SLUGS = BRIEF_FIXTURE.articles.map((a) => a.slug);
 const WORD_RANGES = Object.fromEntries(BRIEF_FIXTURE.articles.map((a) => [a.slug, [a.minWords, a.maxWords]]));
+const STANDALONE_RANGES = Object.fromEntries(BRIEF_25.articles.map((a) => [a.slug, [a.minWords, a.maxWords]]));
+const RULES_APPLY_TO = [...BRIEF_SLUGS, ...STANDALONE];
 
 const renderPost = (post) => {
   const Body = post.component;
@@ -73,11 +79,11 @@ const renderPost = (post) => {
 };
 
 describe('blogPosts registry — programme integrity', () => {
-  it('publishes all 24 briefs plus the 2 pre-existing posts, with unique slugs', () => {
+  it('publishes all 24 briefs, article 25 and the 2 pre-existing posts, with unique slugs', () => {
     const slugs = blogPosts.map((p) => p.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
-    for (const s of [...BRIEF_SLUGS, ...PRE_EXISTING]) expect(slugs, `missing ${s}`).toContain(s);
-    expect(blogPosts.length).toBe(26);
+    for (const s of [...BRIEF_SLUGS, ...STANDALONE, ...PRE_EXISTING]) expect(slugs, `missing ${s}`).toContain(s);
+    expect(blogPosts.length).toBe(27);
   });
 
   it("every entry has BlogPosting metadata; the brief's field rules apply to the programme posts", () => {
@@ -96,8 +102,8 @@ describe('blogPosts registry — programme integrity', () => {
       expect(p.reviewer, `${p.slug} reviewer`).toBe('Dennis Opaco');
       expect(typeof p.component, p.slug).toBe('function');
       expect(Array.isArray(p.keywords) && p.keywords.length >= 2, p.slug).toBe(true);
-      // the brief's stricter description rule for the 24 new articles
-      if (BRIEF_SLUGS.includes(p.slug)) expect(p.description, p.slug).toMatch(/^.{70,175}$/);
+      // the brief's stricter description rule for the programme and article 25
+      if (RULES_APPLY_TO.includes(p.slug)) expect(p.description, p.slug).toMatch(/^.{70,175}$/);
     }
     expect(descriptions.size).toBe(blogPosts.length); // no shared descriptions
   });
@@ -106,14 +112,14 @@ describe('blogPosts registry — programme integrity', () => {
     for (const p of blogPosts) expect(p.title.endsWith('Graphene Security'), p.slug).toBe(false);
     // the brief's 20–70-char length rule applies to the programme; the two
     // pre-existing posts keep their published titles
-    for (const p of blogPosts.filter((x) => BRIEF_SLUGS.includes(x.slug))) expect(p.title.length, p.slug).toBeLessThanOrEqual(70);
+    for (const p of blogPosts.filter((x) => RULES_APPLY_TO.includes(x.slug))) expect(p.title.length, p.slug).toBeLessThanOrEqual(70);
     expect(getBlogPostBySlug('what-is-grapheneos').title).toBe("What Is GrapheneOS? A Beginner's Guide to Privacy Phones");
     expect(getBlogPostBySlug('grapheneos-vs-android').title).toBe('GrapheneOS vs Android: Privacy, Security and App Compatibility');
     expect(getBlogPostBySlug('mobile-phone-security-myths').title).toBe('10 Mobile Phone Security Myths: What Really Protects Your Data?');
   });
 
   it('every programme post carries provenance (reviewer, versions, sources) in its registry entry', () => {
-    for (const p of blogPosts.filter((x) => BRIEF_SLUGS.includes(x.slug))) {
+    for (const p of blogPosts.filter((x) => RULES_APPLY_TO.includes(x.slug))) {
       expect(p.reviewedBy, p.slug).toBeTruthy();
       expect(p.factsCheckedAgainst, p.slug).toBeTruthy();
       expect(Array.isArray(p.sources) && p.sources.length >= 2, `${p.slug} sources`).toBe(true);
@@ -137,8 +143,9 @@ describe('each article renders with disclosure, provenance and no forbidden clai
     /\bimpossible to (track|hack|trace|intercept)\b/i
   ];
 
-  const programme = blogPosts.filter((p) => BRIEF_SLUGS.includes(p.slug));
+  const programme = blogPosts.filter((p) => RULES_APPLY_TO.includes(p.slug));
   for (const post of programme) {
+    const range = WORD_RANGES[post.slug] || STANDALONE_RANGES[post.slug];
     it(`${post.slug}`, () => {
       const { container } = renderPost(post);
       const text = container.textContent;
@@ -159,7 +166,7 @@ describe('each article renders with disclosure, provenance and no forbidden clai
       const body = container.querySelector('[data-testid="blog-post-content"]').cloneNode(true);
       body.querySelectorAll('[data-testid="fact-file"], [data-testid="blog-post-cta"]').forEach((n) => n.remove());
       const bodyWords = body.textContent.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean).length;
-      const [minWords, maxWords] = WORD_RANGES[post.slug];
+      const [minWords, maxWords] = range;
       expect(bodyWords, `${post.slug}: ${bodyWords} words, brief asks ${minWords}–${maxWords}`).toBeGreaterThanOrEqual(minWords);
       expect(bodyWords, `${post.slug}: ${bodyWords} words, brief asks ${minWords}–${maxWords}`).toBeLessThanOrEqual(maxWords);
       // forbidden absolute claims

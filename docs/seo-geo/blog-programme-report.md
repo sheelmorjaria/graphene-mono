@@ -243,3 +243,15 @@ No `server.js` change is part of this branch, so the outage lesson from the
 earlier work (every file `server.js` imports must be in the COPY list) does
 not apply here; the image check was run to confirm the in-container prerender
 handles the 24 new pages, which it does.
+
+## Article 25 (added 18 December 2026)
+
+"Pixel 11 Post-Quantum Cryptography: How It Compares to the Pixel 10"
+(`/blog/pixel-11-post-quantum-cryptography`) was written from a separate owner
+brief after the programme. Same conventions as the 24: component in
+`components/blog/`, registry entry (author and reviewer Dennis Opaco),
+`BlogPostCTA`, `FactFile`, retailer disclosure, integrity test coverage (its
+length range lives in `fixtures/blog-brief-25.json`). Rendered body 1,749
+words; prerender 57 pages. The brief's support dates (2036/2035), price
+(£584.99) and "production support expected during 2027" were wrong or
+unsupported and were corrected — see the evidence file, "Article 25".

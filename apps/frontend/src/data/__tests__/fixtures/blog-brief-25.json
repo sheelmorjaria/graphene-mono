@@ -1,0 +1,11 @@
+{
+  "source": "25-pixel-11-post-quantum-cryptography.md (owner brief, 16 Dec 2026; not versioned — root/Downloads files are outside the repo). The brief gives reading_time 6 and no explicit length; the range below is the 6-minute band the 24-article programme used.",
+  "articles": [
+    {
+      "slug": "pixel-11-post-quantum-cryptography",
+      "readingTime": 6,
+      "minWords": 1100,
+      "maxWords": 1900
+    }
+  ]
+}
