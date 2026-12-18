@@ -14,13 +14,19 @@ and in both cases pastes the logo (rendered white from the SVG) centred on
 the display and masks everything to the display's rounded rectangle so
 nothing bleeds onto the bezel, frame or background.
 
-Nothing else in the image is touched. Output dimensions match the input.
+Nothing else in the image is touched. Output is then fitted onto a square
+canvas (--canvas, default 500): scaled so the longer edge is the canvas size
+and centred on a background matching the render's own. Google Merchant Center
+requires product images of at least 500 x 500 px for all products from
+31 January 2027; the stock renders are 394 x 480.
 
 Usage:
   python3 scripts/brand-product-screens.py --logo ~/Pictures/grapheneoslogo.svg \
       --out /tmp/branded apps/frontend/public/images/products/{7,8,9,10}*
   then copy the staged files over the catalogue (they are tracked in git;
   `git checkout` restores them). Inspect a contact sheet before copying.
+  --square-only skips the branding and just fits files onto the canvas (for
+  renders that are already branded).
 
 Display geometry was measured on each family's lightest colourway by scanning
 inward from the image edge (white background -> frame -> black bezel -> first
@@ -155,12 +161,35 @@ def brand(path, logo, rect, radius, mode, dim, logo_ratio, shadow, out_path, qua
     im.paste(screen.convert('RGB'), (l, t), mask)
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    # keep the catalogue's encoding: WebP stays WebP, JPEG stays JPEG
+    save(im, out_path, quality)
+    return fit_canvas(im, CANVAS, out_path, quality)
+
+
+def save(im, out_path, quality):
+    """Keep the catalogue's encoding: WebP stays WebP, JPEG stays JPEG (Google
+    Merchant Center rejects a file whose extension does not match its format)."""
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
     if out_path.lower().endswith(('.jpg', '.jpeg')):
         im.save(out_path, 'JPEG', quality=quality, optimize=True, progressive=True, subsampling=0)
     else:
         im.save(out_path, 'WEBP', quality=quality, method=6)
-    return im.size
+
+
+def fit_canvas(im, size, out_path, quality):
+    """Scale so the longer edge is `size` and centre the image on a size x size
+    canvas filled with the render's background colour (its top-left pixel). The
+    phone is never cropped or distorted; the padding is invisible on the white
+    render backgrounds. size 0 leaves the image as it is."""
+    if not size:
+        save(im, out_path, quality)
+        return im.size
+    w, h = im.size
+    scale = size / max(w, h)
+    inner = im.resize((round(w * scale), round(h * scale)), Image.LANCZOS)
+    canvas = Image.new('RGB', (size, size), im.getpixel((0, 0)))
+    canvas.paste(inner, ((size - inner.width) // 2, (size - inner.height) // 2))
+    save(canvas, out_path, quality)
+    return canvas.size
 
 
 def _find_sharp():
@@ -175,9 +204,11 @@ def _find_sharp():
 
 
 SHARP = _find_sharp()
+CANVAS = 500  # square canvas size in px; set from --canvas in main()
 
 
 def main():
+    global CANVAS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('images', nargs='+')
     ap.add_argument('--logo', default=os.path.expanduser('~/Pictures/grapheneoslogo.svg'))
@@ -187,23 +218,34 @@ def main():
     ap.add_argument('--logo-ratio', type=float, default=0.34, help='logo width as a fraction of display width')
     ap.add_argument('--no-shadow', action='store_true')
     ap.add_argument('--quality', type=int, default=90)
+    ap.add_argument('--canvas', type=int, default=500,
+                    help='fit each output onto a square canvas of this size in px (0 = keep the render size; default 500)')
+    ap.add_argument('--square-only', action='store_true',
+                    help='skip the logo and only fit the images onto the canvas (already-branded renders)')
     args = ap.parse_args()
+    CANVAS = args.canvas
 
     with tempfile.TemporaryDirectory() as tmp:
-        logo = render_logo(args.logo, 1600, args.logo_color, tmp)
+        logo = None if args.square_only else render_logo(args.logo, 1600, args.logo_color, tmp)
         for path in args.images:
             name = os.path.basename(path).lower()
-            family = next((d for d in DISPLAYS if d[0] in name), None)
-            if not family:
-                print(f'skip (no display geometry for this render family): {path}', file=sys.stderr)
-                continue
+            if args.square_only:
+                family = ('-', None, 0, 'square')
+            else:
+                family = next((d for d in DISPLAYS if d[0] in name), None)
+                if not family:
+                    print(f'skip (no display geometry for this render family): {path}', file=sys.stderr)
+                    continue
             key, rect, radius, mode = family
             if args.out:
                 out = os.path.join(args.out, os.path.basename(path))
             else:
                 root, ext = os.path.splitext(path)
                 out = f'{root}-branded{ext}'
-            size = brand(path, logo, rect, radius, mode, args.dim, args.logo_ratio, not args.no_shadow, out, args.quality)
+            if args.square_only:
+                size = fit_canvas(Image.open(path).convert('RGB'), CANVAS, out, args.quality)
+            else:
+                size = brand(path, logo, rect, radius, mode, args.dim, args.logo_ratio, not args.no_shadow, out, args.quality)
             print(f'{os.path.basename(path)}  {key}  {mode:7s} display={rect}  -> {out}  {size[0]}x{size[1]}')
 
 
