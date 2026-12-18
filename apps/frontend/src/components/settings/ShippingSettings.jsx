@@ -29,6 +29,9 @@ if (!API_BASE_URL) {
   }
 }
 
+// "£750", "£1,000", "£10.85" — compact money for the bands display
+const gbp = (amount) => `£${Number(amount).toLocaleString('en-GB', { maximumFractionDigits: 2 })}`;
+
 const ShippingSettings = ({ onMessage }) => {
   const [shippingMethods, setShippingMethods] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -227,6 +230,14 @@ const ShippingSettings = ({ onMessage }) => {
       newErrors.countries = 'At least one supported country is required';
     }
 
+    // Order-value bands must ascend by "up to" (the backend enforces this too)
+    const bands = formData.pricing?.valueBands || [];
+    if (bands.some((band) => !(band.upTo > 0) || band.cost < 0)) {
+      newErrors.valueBands = 'Each band needs an "up to" above zero and a cost of zero or more';
+    } else if (bands.some((band, i) => i > 0 && !(band.upTo > bands[i - 1].upTo))) {
+      newErrors.valueBands = 'Bands must be in ascending order by "up to"';
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -336,6 +347,16 @@ const ShippingSettings = ({ onMessage }) => {
     }
   };
 
+  // Order-value bands live in formData.pricing.valueBands (sent as part of the
+  // pricing object, so weightRate etc. survive the round-trip)
+  const valueBands = formData.pricing?.valueBands || [];
+  const setBands = (valueBands) =>
+    setFormData(prev => ({ ...prev, pricing: { ...prev.pricing, valueBands } }));
+  const updateBand = (index, field, value) =>
+    setBands(valueBands.map((band, i) => (i === index ? { ...band, [field]: value } : band)));
+  const addBand = () => setBands([...valueBands, { upTo: 0, cost: 0 }]);
+  const removeBand = (index) => setBands(valueBands.filter((_, i) => i !== index));
+
   const handleCountryToggle = (countryCode) => {
     const currentCountries = formData.criteria.supportedCountries || [];
     const newCountries = currentCountries.includes(countryCode)
@@ -421,7 +442,17 @@ const ShippingSettings = ({ onMessage }) => {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      £{method.baseCost.toFixed(2)}
+                      {method.pricing?.valueBands?.length ? (
+                        // priced by order value: the bands are the price, baseCost is unused
+                        <div>
+                          <div className="text-gray-500">By order value</div>
+                          {method.pricing.valueBands.map((band) => (
+                            <div key={band.upTo}>Up to {gbp(band.upTo)}: {gbp(band.cost)}</div>
+                          ))}
+                        </div>
+                      ) : (
+                        `£${method.baseCost.toFixed(2)}`
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {method.formattedDelivery || `${method.estimatedDeliveryDays.min}-${method.estimatedDeliveryDays.max} days`}
@@ -587,6 +618,57 @@ const ShippingSettings = ({ onMessage }) => {
                       <p className="mt-1 text-sm text-red-600">{errors.deliveryMax}</p>
                     )}
                   </div>
+                </div>
+
+                {/* Order-value bands (optional) */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Order-value bands (£, optional)
+                  </label>
+                  <p className="text-xs text-gray-500 mb-2">
+                    When set, the customer&rsquo;s order value picks the band and that price is the whole
+                    shipping charge &mdash; the base cost above is not used. The last band also covers any value above it.
+                  </p>
+                  {valueBands.map((band, index) => (
+                    <div key={index} className="flex items-center gap-2 mb-2">
+                      <span className="text-sm text-gray-500 w-14">Band {index + 1}</span>
+                      <input
+                        type="number"
+                        min="0"
+                        aria-label={`Band ${index + 1} up to (£)`}
+                        value={band.upTo}
+                        onChange={(e) => updateBand(index, 'upTo', parseFloat(e.target.value) || 0)}
+                        className="w-32 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <span className="text-sm text-gray-500">and under</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        aria-label={`Band ${index + 1} cost (£)`}
+                        value={band.cost}
+                        onChange={(e) => updateBand(index, 'cost', parseFloat(e.target.value) || 0)}
+                        className="w-32 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeBand(index)}
+                        className="text-red-600 hover:text-red-900 text-sm"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                  {errors.valueBands && (
+                    <p className="mt-1 text-sm text-red-600">{errors.valueBands}</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={addBand}
+                    className="text-blue-600 hover:text-blue-900 text-sm"
+                  >
+                    Add band
+                  </button>
                 </div>
 
                 {/* Supported Countries */}

@@ -49,7 +49,8 @@ const BestGrapheneOSPhones2027Post = () => (
       the published specifications, the manufacturer&rsquo;s update commitment and the prices in
       our catalogue. Prices are the cheapest configuration that can actually be bought today, for
       a Fair-grade handset in the smallest storage tier; higher grades and larger storage cost
-      more. Standard UK delivery is £20.45 (<ArticleLink to="/shipping">shipping page</ArticleLink>).
+      more. Standard UK delivery is £10.85, £13.85 or £20.85 depending on the order&rsquo;s value
+      (<ArticleLink to="/shipping">shipping page</ArticleLink>).
     </Paragraph>
 
     <Paragraph>

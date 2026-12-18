@@ -201,9 +201,12 @@ export const CheckoutProvider = ({ children }) => {
       setShippingRatesLoading(true);
       setShippingRatesError('');
       
-      // Prepare cart items for shipping calculation
+      // Prepare cart items for shipping calculation. Prices live on variations,
+      // so each item's variationId must go along: the server prices the cart
+      // (and so the UK order-value band) from that variation.
       const cartItems = cart.items.map(item => ({
         productId: item.productId,
+        variationId: item.variationId || undefined,
         quantity: item.quantity
       }));
 

@@ -15,11 +15,10 @@ app.use('/api/shipping', shippingRoutes);
 
 // Helpers -------------------------------------------------------------
 
-// Build a valid variation-based Product in the real DB. Note: the real Product
-// schema has NO top-level price/stockQuantity (they live in variations[]), but
-// the shipping controller reads product.price / product.stockQuantity directly.
-// Those resolve to undefined at runtime; the controller's NaN-tolerant math
-// still yields a 200 with shipping rates (asserted on structure, not totals).
+// Build a valid variation-based Product in the real DB. The Product schema has
+// NO top-level price/stockQuantity (they live on variations[]), so the shipping
+// controller prices each cart item from its selected variation (or the cheapest
+// in-stock variation when the request omits one).
 const createProduct = async (overrides = {}) => {
   const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   return Product.create({
@@ -380,6 +379,104 @@ describe('Shipping Controller - Integration Tests', () => {
 
       expect(response.body.success).toBe(false);
       expect(response.body.error).toMatch(/not available for this cart and address/i);
+    });
+  });
+
+  // UK Royal Mail Special Delivery is priced by the cart's goods value (owner
+  // decision 17 Dec 2026). The rate the checkout DISPLAYS comes from this
+  // endpoint, so the goods value must be the real one — before this the
+  // controller multiplied a non-existent product.price and sent NaN to the
+  // model, which with bands would have priced every UK cart at the top band.
+  describe('POST /api/shipping/calculate-rates with order-value bands', () => {
+    const BANDS = [
+      { upTo: 750, cost: 10.85 },
+      { upTo: 1000, cost: 13.85 },
+      { upTo: 2500, cost: 20.85 }
+    ];
+    let banded;
+    let graded;
+    beforeEach(async () => {
+      banded = await createShippingMethod({
+        name: 'Royal Mail Special Delivery',
+        code: `SDB${Date.now()}`,
+        baseCost: 20.45,
+        estimatedDeliveryDays: { min: 1, max: 1 },
+        pricing: { weightRate: 0.0008, baseWeight: 1000, dimensionalWeightFactor: 5000, valueBands: BANDS }
+      });
+      const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      graded = await Product.create({
+        name: 'GrapheneOS Pixel 10',
+        slug: `grapheneos-pixel-10-${stamp}`,
+        sku: `SKU-${stamp}`,
+        baseModel: 'Pixel 10',
+        shortDescription: 'Privacy-focused smartphone',
+        longDescription: 'A long description.',
+        images: ['https://example.com/image1.jpg'],
+        weight: 200,
+        variations: [
+          { condition: 'fair', color: 'Obsidian', storage: '128GB', price: 399.99, stockQuantity: 5, stockStatus: 'in_stock', sku: `FAIR-${stamp}` },
+          { condition: 'excellent', color: 'Obsidian', storage: '512GB', price: 900, stockQuantity: 2, stockStatus: 'in_stock', sku: `EXCELLENT-${stamp}` },
+          { condition: 'good', color: 'Frost', storage: '256GB', price: 1400, stockQuantity: 0, stockStatus: 'out_of_stock', sku: `SOLDOUT-${stamp}` }
+        ],
+        status: 'active',
+        isActive: true
+      });
+    });
+
+    const rateFor = (response) =>
+      response.body.data.shippingRates.find((rate) => rate.id === banded._id.toString()).cost;
+
+    it('prices the cart from the selected variation and applies its band', async () => {
+      const [fair, excellent] = graded.variations;
+      const cheap = await request(app)
+        .post('/api/shipping/calculate-rates')
+        .send({ cartItems: [{ productId: graded._id, variationId: fair._id, quantity: 1 }], shippingAddress: { country: 'GB' } })
+        .expect(200);
+      expect(cheap.body.data.cartSummary.totalValue).toBe(399.99);
+      expect(rateFor(cheap)).toBe(10.85);
+
+      const dear = await request(app)
+        .post('/api/shipping/calculate-rates')
+        .send({ cartItems: [{ productId: graded._id, variationId: excellent._id, quantity: 1 }], shippingAddress: { country: 'GB' } })
+        .expect(200);
+      expect(dear.body.data.cartSummary.totalValue).toBe(900);
+      expect(rateFor(dear)).toBe(13.85);
+    });
+
+    it('multiplies by quantity: two £900 handsets reach the top band', async () => {
+      const [, excellent] = graded.variations;
+      const response = await request(app)
+        .post('/api/shipping/calculate-rates')
+        .send({ cartItems: [{ productId: graded._id, variationId: excellent._id, quantity: 2 }], shippingAddress: { country: 'GB' } })
+        .expect(200);
+      expect(response.body.data.cartSummary.totalValue).toBe(1800);
+      expect(rateFor(response)).toBe(20.85);
+    });
+
+    it('without a variationId, prices the cheapest in-stock variation', async () => {
+      const response = await request(app)
+        .post('/api/shipping/calculate-rates')
+        .send({ cartItems: [{ productId: graded._id, quantity: 1 }], shippingAddress: { country: 'GB' } })
+        .expect(200);
+      expect(response.body.data.cartSummary.totalValue).toBe(399.99);
+      expect(rateFor(response)).toBe(10.85);
+    });
+
+    it('returns 400 when the variationId does not belong to the product', async () => {
+      const response = await request(app)
+        .post('/api/shipping/calculate-rates')
+        .send({ cartItems: [{ productId: graded._id, variationId: new mongoose.Types.ObjectId(), quantity: 1 }], shippingAddress: { country: 'GB' } })
+        .expect(400);
+      expect(response.body.error).toMatch(/variation/i);
+    });
+
+    it('returns 400 when the selected variation has insufficient stock', async () => {
+      const soldOut = graded.variations[2];
+      const response = await request(app)
+        .post('/api/shipping/calculate-rates')
+        .send({ cartItems: [{ productId: graded._id, variationId: soldOut._id, quantity: 1 }], shippingAddress: { country: 'GB' } })
+        .expect(400);
+      expect(response.body.error).toMatch(/insufficient stock/i);
     });
   });
 });

@@ -436,7 +436,9 @@ describe('Shipping Controller', () => {
       name: 'Standard Delivery',
       isActive: true
     };
-    const mockCartItems = [{ productId: 'prod123', quantity: 1 }];
+    // priced like a legacy product (top-level price, no variations)
+    const mockProduct = { _id: mongoose.Types.ObjectId(), name: 'Mock Phone', price: 599.99, weight: 194, stockQuantity: 10 };
+    const mockCartItems = [{ productId: mockProduct._id.toString(), quantity: 1 }];
     const mockShippingAddress = { country: 'GB' };
     const mockValidationRate = {
       id: mockMethodId,
@@ -447,6 +449,7 @@ describe('Shipping Controller', () => {
 
     beforeEach(() => {
       mongoose.Types.ObjectId.isValid.mockReturnValue(true);
+      Product.find.mockResolvedValue([mockProduct]);
       ShippingMethod.findOne.mockResolvedValue(mockShippingMethod);
       ShippingMethod.calculateRatesForCart.mockResolvedValue([mockValidationRate]);
     });
@@ -464,6 +467,11 @@ describe('Shipping Controller', () => {
         _id: mockMethodId.toString(),
         isActive: true
       });
+      // the cart is priced (599.99) before the rate check, not sent with totalValue 0
+      expect(ShippingMethod.calculateRatesForCart).toHaveBeenCalledWith(
+        expect.objectContaining({ totalValue: 599.99 }),
+        mockShippingAddress
+      );
       expect(mockRes.json).toHaveBeenCalledWith({
         success: true,
         data: {

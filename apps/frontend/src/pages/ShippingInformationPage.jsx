@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import SEOWrapper from '../components/SEO/SEOWrapper';
 import { generateWebPageStructuredData } from '../utils/structuredData';
+import { UK_SHIPPING_BANDS, UK_SHIPPING_RANGE, formatGbp } from '../utils/shippingBands';
 
 const ShippingInformationPage = () => {
   useEffect(() => {
@@ -56,11 +57,20 @@ const ShippingInformationPage = () => {
             <div className="bg-bg-elevated border border-border-subtle rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="font-heading font-semibold text-cyan-400">Royal Mail Special Delivery</h3>
-                <span className="font-mono text-matrix-400 font-bold">£20.45</span>
+                <span className="font-mono text-matrix-400 font-bold">{UK_SHIPPING_RANGE}</span>
               </div>
               <p className="text-text-secondary text-sm mb-2">Next Day in the U.K.</p>
+              <ul className="mb-2 divide-y divide-border-subtle" aria-label="UK delivery cost by order value">
+                {UK_SHIPPING_BANDS.map((band) => (
+                  <li key={band.upTo} className="flex items-center justify-between py-1.5 text-sm">
+                    <span className="text-text-secondary">Order value up to {formatGbp(band.upTo)}</span>
+                    <span className="font-mono text-text-primary">{formatGbp(band.cost)}</span>
+                  </li>
+                ))}
+              </ul>
               <p className="text-text-muted text-xs">
-                Fully insured delivery guaranteed next working day.
+                Fully insured delivery guaranteed next working day. The rate follows your order&rsquo;s
+                value because the insurance cover depends on it; the exact cost is shown at checkout.
               </p>
             </div>
           </div>

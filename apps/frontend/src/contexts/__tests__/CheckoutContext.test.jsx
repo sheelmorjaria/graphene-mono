@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, waitFor, userEvent, act } from '../../test/test-utils';
 // Raw RTL render, with NO provider wrapper, for the "used outside provider" test.
-import { render as renderBare } from '@testing-library/react';
+import { render as renderBare, fireEvent } from '@testing-library/react';
 import { CheckoutProvider, useCheckout } from '../CheckoutContext';
 
 // Mock addressService and AuthContext
@@ -21,6 +21,10 @@ vi.mock('../AuthContext', () => ({
   AuthDispatchContext: React.createContext()
 }));
 
+vi.mock('../../services/shippingService', () => ({
+  calculateShippingRates: vi.fn()
+}));
+
 vi.mock('../CartContext', async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -34,6 +38,7 @@ vi.mock('../CartContext', async (importOriginal) => {
 });
 
 import { getUserAddresses } from '../../services/addressService';
+import { calculateShippingRates } from '../../services/shippingService';
 import { useAuth } from '../AuthContext';
 import { useCart } from '../CartContext';
 
@@ -377,6 +382,37 @@ describe('CheckoutContext', () => {
       }).toThrow('useCheckout must be used within a CheckoutProvider');
       
       console.error = originalError;
+    });
+  });
+
+  // Shipping is priced by the cart's goods value, and prices live on
+  // variations: the rate request must carry each item's variationId so the
+  // server prices the right band (a request without it is priced at the
+  // cheapest in-stock variation).
+  describe('Shipping rate request', () => {
+    it('sends each cart item with its variationId and quantity', async () => {
+      calculateShippingRates.mockResolvedValue({ data: { shippingRates: [] } });
+      useCart.mockReturnValue({
+        ...cartReturnValue,
+        cart: {
+          items: [
+            { productId: 'p1', variationId: 'v1', quantity: 1 },
+            { productId: 'p2', variationId: 'v2', quantity: 2 }
+          ],
+          totalAmount: 0,
+          totalItems: 3
+        }
+      });
+      renderWithProviders();
+      fireEvent.click(screen.getByText('Set Address'));
+
+      await waitFor(() => expect(calculateShippingRates).toHaveBeenCalledWith(
+        [
+          { productId: 'p1', variationId: 'v1', quantity: 1 },
+          { productId: 'p2', variationId: 'v2', quantity: 2 }
+        ],
+        { _id: '1', fullName: 'Test User' }
+      ));
     });
   });
 });

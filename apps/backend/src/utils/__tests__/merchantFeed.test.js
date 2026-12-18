@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildMerchantFeedXml, mapAvailability, mapCondition, MERCHANT_TERMS } from '../merchantFeed.js';
+import { ukShippingRateFor } from '../../config/shippingBands.js';
 
 // Google Merchant Center product feed (brief Priority 4 "feed compatibility"
 // and GS-019). One <item> per PURCHASABLE variation, so feed price,
@@ -65,14 +66,43 @@ describe('buildMerchantFeedXml', () => {
   it('shipping and returns come from the verified merchant terms, on every item', () => {
     const items = [...xml.matchAll(/<item>[\s\S]*?<\/item>/g)].map((m) => m[0]);
     for (const i of items) {
-      expect(i).toContain(`<g:shipping>\n      <g:country>GB</g:country>`);
-      expect(i).toContain(`<g:price>${MERCHANT_TERMS.shipping.rate.toFixed(2)} GBP</g:price>`);
+      expect(i).toContain('<g:shipping>\n      <g:country>GB</g:country>');
       expect(i).toContain(`<g:min_handling_time>${MERCHANT_TERMS.shipping.handlingMinDays}</g:min_handling_time>`);
       // RSS form: country lives inside g:shipping (ship_country is the tab-feed name)
       expect(i).toMatch(/<g:shipping>[\s\S]*?<g:country>GB<\/g:country>/);
-      expect(i).toContain(`<g:return_policy_country>GB</g:return_policy_country>`);
+      expect(i).toContain('<g:return_policy_country>GB</g:return_policy_country>');
       expect(i).toContain(`<g:return_policy_days>${MERCHANT_TERMS.returns.days}</g:return_policy_days>`);
     }
+  });
+
+  // UK delivery is priced by goods value (config/shippingBands.js); the feed
+  // describes buying that one item, so the item's own price picks the band.
+  it('UK shipping price follows the order-value band for the item price', () => {
+    const items = [...xml.matchAll(/<item>[\s\S]*?<\/item>/g)].map((m) => m[0]);
+    for (const i of items) {
+      const itemPrice = Number(i.match(/<g:price>([\d.]+) GBP<\/g:price>/)[1]);
+      const shipping = Number(i.match(/<g:shipping>[\s\S]*?<g:price>([\d.]+) GBP<\/g:price>/)[1]);
+      expect(shipping).toBe(ukShippingRateFor(itemPrice));
+    }
+    // the fixtures are all £750 or under
+    expect(items.every((i) => /<g:shipping>[\s\S]*?<g:price>10\.85 GBP<\/g:price>/.test(i))).toBe(true);
+  });
+
+  it('higher-value handsets carry the higher bands, sale price when present', () => {
+    const pricey = {
+      ...pixel10,
+      variations: [
+        v({ _id: 'p1', sku: 'PIX-900', price: 900 }),
+        v({ _id: 'p2', sku: 'PIX-1199', price: 1199, salePrice: 1050 }),
+        v({ _id: 'p3', sku: 'PIX-3000', price: 3000 })
+      ]
+    };
+    const feed = buildMerchantFeedXml([pricey], { origin: 'https://graphene-security.com' });
+    const shippingFor = (sku) =>
+      feed.match(new RegExp(`<g:id>${sku}</g:id>[\\s\\S]*?<g:shipping>[\\s\\S]*?<g:price>([\\d.]+) GBP`))[1];
+    expect(shippingFor('PIX-900')).toBe('13.85');
+    expect(shippingFor('PIX-1199')).toBe('20.85'); // £1,050 sale price is above £1,000
+    expect(shippingFor('PIX-3000')).toBe('20.85'); // top band covers anything above £2,500
   });
 
   it('never invents GTIN or MPN (identifiers are set to FALSE only where genuinely absent)', () => {

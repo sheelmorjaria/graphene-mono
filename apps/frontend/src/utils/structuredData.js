@@ -1,6 +1,8 @@
 // Structured data baked into prerendered HTML — AI crawlers and Google read
 // these. The default domain MUST match production (VITE_SITE_URL overrides in
 // unusual environments).
+import { ukShippingRateFor } from './shippingBands.js';
+
 const SITE_URL = import.meta.env.VITE_SITE_URL || 'https://graphene-security.com';
 
 // Stable identity for the business, referenced by seller/publisher nodes.
@@ -8,19 +10,20 @@ export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 
 // ---------------------------------------------------------------------------
 // Merchant terms used by Offer.shippingDetails / hasMerchantReturnPolicy.
-// Source of truth (verified 2026-12-14):
-//   shipping  — GET /api/shipping/methods: Royal Mail Special Delivery £20.45,
-//               "1 business day", GB only, insured
+// Source of truth (verified 2026-12-14; UK rate revised 2026-12-17):
+//   shipping  — GET /api/shipping/methods: Royal Mail Special Delivery,
+//               "1 business day", GB only, insured, priced by the goods
+//               value (utils/shippingBands.js — mirror of the backend table)
 //   returns   — /refunds: "You may return most products within 28 days from
 //               the date of delivery"; customer pays return postage
 //   handling  — product.leadTime on every handset: { minDays: 3, maxDays: 5 }
-// If a rate changes in the admin, update it here too — or move these to be
-// read from the API when the product page fetches it.
+// If a rate changes in the admin, update shippingBands.js here and in the
+// backend — or move these to be read from the API when the product page
+// fetches it.
 // ---------------------------------------------------------------------------
 export const MERCHANT_TERMS = {
   currency: 'GBP',
   shipping: {
-    rate: 20.45,
     name: 'Royal Mail Special Delivery (insured)',
     transitMinDays: 1,
     transitMaxDays: 1,
@@ -49,12 +52,13 @@ export const mapItemCondition = () => 'https://schema.org/UsedCondition';
 const absImage = (src) => (/^https?:\/\//i.test(src || '') ? src : `${SITE_URL}${src}`);
 const labelCase = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1).toLowerCase() : s);
 
-const shippingDetails = () => ({
+// An Offer carries one rate, so it is the UK band for that offer's own price.
+const shippingDetails = (offerPrice) => ({
   "@type": "OfferShippingDetails",
   "shippingRate": {
     "@type": "MonetaryAmount",
     "valueAddedTaxIncluded": true,
-    "price": MERCHANT_TERMS.shipping.rate,
+    "price": ukShippingRateFor(offerPrice),
     "priceCurrency": MERCHANT_TERMS.currency
   },
   "shippingDestination": {
@@ -127,7 +131,7 @@ export const generateProductGroupStructuredData = (product) => {
         "availability": v.stockStatus === 'out_of_stock' ? OUT_OF_STOCK : IN_STOCK,
         "itemCondition": mapItemCondition(v.condition),
         "seller": organizationSeller(),
-        "shippingDetails": shippingDetails(),
+        "shippingDetails": shippingDetails(price),
         "hasMerchantReturnPolicy": returnPolicy()
       }
     };
@@ -192,7 +196,7 @@ export const generateProductStructuredData = (product) => {
       "availability": product.isInStock ? IN_STOCK : OUT_OF_STOCK,
       "itemCondition": mapItemCondition(product.condition),
       "seller": organizationSeller(),
-      "shippingDetails": shippingDetails(),
+      "shippingDetails": shippingDetails(resolveOfferPrice(product)),
       "hasMerchantReturnPolicy": returnPolicy()
       // Deliberately NO priceValidUntil: it was baked at build time (+30d)
       // and sat expired in production until the next deploy. Without it,

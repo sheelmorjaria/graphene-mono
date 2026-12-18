@@ -216,4 +216,101 @@ describe('ShippingSettings', () => {
       expect(onMessage).toHaveBeenCalledWith('Shipping method deactivated successfully');
     });
   });
+
+  // UK Royal Mail Special Delivery is priced by order value (pricing.valueBands,
+  // owner decision 17 Dec 2026). Once bands exist the checkout ignores baseCost,
+  // so the admin must see and edit the bands, and a save must keep them.
+  const bandedMethod = (over = {}) => sampleMethod({
+    _id: 'ship-uk',
+    name: 'Royal Mail Special Delivery',
+    code: 'SPECIALDELIVERY',
+    baseCost: 20.45,
+    estimatedDeliveryDays: { min: 1, max: 1 },
+    formattedDelivery: '1 business day',
+    criteria: { supportedCountries: ['GB'] },
+    pricing: {
+      weightRate: 0.0008,
+      baseWeight: 1000,
+      dimensionalWeightFactor: 5000,
+      valueBands: [
+        { upTo: 750, cost: 10.85 },
+        { upTo: 1000, cost: 13.85 },
+        { upTo: 2500, cost: 20.85 }
+      ]
+    },
+    ...over
+  });
+
+  it('lists the value bands for a banded method instead of its unused base cost', async () => {
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({ success: true, data: { shippingMethods: [bandedMethod()] } })
+    );
+    render(<ShippingSettings onMessage={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('Royal Mail Special Delivery')).toBeInTheDocument());
+    expect(screen.getByText('Up to £750: £10.85')).toBeInTheDocument();
+    expect(screen.getByText('Up to £1,000: £13.85')).toBeInTheDocument();
+    expect(screen.getByText('Up to £2,500: £20.85')).toBeInTheDocument();
+    expect(screen.queryByText('£20.45')).not.toBeInTheDocument();
+  });
+
+  it('edits value bands in the modal and saves them with the rest of the pricing object', async () => {
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({ success: true, data: { shippingMethods: [bandedMethod()] } })
+    );
+    render(<ShippingSettings onMessage={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('Royal Mail Special Delivery')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Edit'));
+
+    fireEvent.change(screen.getByLabelText('Band 2 cost (£)'), { target: { value: '14.95' } });
+    fireEvent.click(screen.getByText('Add band'));
+    fireEvent.change(screen.getByLabelText('Band 4 up to (£)'), { target: { value: '5000' } });
+    fireEvent.change(screen.getByLabelText('Band 4 cost (£)'), { target: { value: '25' } });
+    fireEvent.click(screen.getAllByText('Remove')[0]); // drop the £750 band
+
+    // PUT response + reload response
+    mockFetch.mockResolvedValueOnce(jsonResponse({ success: true, data: {} }));
+    mockFetch.mockResolvedValueOnce(jsonResponse({ success: true, data: { shippingMethods: [] } }));
+    fireEvent.submit(document.querySelector('form'));
+
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(3));
+    const putCall = mockFetch.mock.calls[1];
+    expect(putCall[0]).toBe('http://localhost:5000/api/admin/settings/shipping/ship-uk');
+    expect(putCall[1].method).toBe('PUT');
+    const body = JSON.parse(putCall[1].body);
+    expect(body.pricing.valueBands).toEqual([
+      { upTo: 1000, cost: 14.95 },
+      { upTo: 2500, cost: 20.85 },
+      { upTo: 5000, cost: 25 }
+    ]);
+    // the rest of the pricing object survives the round-trip
+    expect(body.pricing.weightRate).toBe(0.0008);
+    expect(body.baseCost).toBe(20.45);
+  });
+
+  it('refuses to save bands that are out of order', async () => {
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({ success: true, data: { shippingMethods: [bandedMethod()] } })
+    );
+    render(<ShippingSettings onMessage={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('Royal Mail Special Delivery')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.change(screen.getByLabelText('Band 1 up to (£)'), { target: { value: '2000' } });
+
+    fireEvent.submit(document.querySelector('form'));
+
+    await waitFor(() => expect(screen.getByText('Bands must be in ascending order by "up to"')).toBeInTheDocument());
+    // only the initial load happened — nothing was sent to the API
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('a method without bands keeps the plain base-cost display and an empty band editor', async () => {
+    mockFetch.mockResolvedValueOnce(
+      jsonResponse({ success: true, data: { shippingMethods: [sampleMethod()] } })
+    );
+    render(<ShippingSettings onMessage={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('£4.99')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Edit'));
+    expect(screen.getByText('Add band')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Band 1 up to (£)')).not.toBeInTheDocument();
+  });
 });

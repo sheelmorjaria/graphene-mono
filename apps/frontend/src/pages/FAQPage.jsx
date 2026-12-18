@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import SEOWrapper from '../components/SEO/SEOWrapper';
 import { generateFAQStructuredData } from '../utils/structuredData';
+import { UK_SHIPPING_RANGE } from '../utils/shippingBands';
 import {
   describeSupportWindows,
   describeSupportWindowGroups,
@@ -230,7 +231,7 @@ const FAQPage = () => {
             <div className="space-y-3 text-text-secondary">
               <p>Delivery times and costs by destination:</p>
               <ul className="list-disc list-inside space-y-1 ml-4">
-                <li><strong className="text-cyan-400">UK:</strong> Next working day via Royal Mail Special Delivery (£20.45, fully insured)</li>
+                <li><strong className="text-cyan-400">UK:</strong> Next working day via Royal Mail Special Delivery ({UK_SHIPPING_RANGE} by order value, fully insured)</li>
                 <li><strong className="text-cyan-400">Europe:</strong> 3-5 days via Royal International Tracked (£13.95)</li>
                 <li><strong className="text-cyan-400">Rest of World:</strong> 6-7 days via Royal International Tracked (£13.95)</li>
               </ul>

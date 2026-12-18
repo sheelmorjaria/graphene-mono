@@ -1,25 +1,26 @@
 import { SectionHeading, SubHeading, Paragraph, Bullet, ComparisonTable, WarningCallout, BlogPostCTA, SourceLink, ArticleLink, RetailerDisclosure, FactFile } from './postTypography';
 
 // Article 07 — Best privacy phones under £400.
-// Budget = DELIVERED UK price (item + £20.45 standard delivery). Prices are
+// Budget = DELIVERED UK price (item + £10.85 standard delivery for orders up to
+// £750). Prices are
 // today's cheapest buyable configuration; dynamic, not guaranteed. Compares
 // our GrapheneOS range, not the whole market.
 
 const UNDER_400 = [
-  ['Pixel 7a', '£229.99', '£250.44', '128GB', 'May 2028', 'Budget-friendly; the lowest price we sell'],
-  ['Pixel 7', '£229.99', '£250.44', '128GB, 256GB', 'October 2027', 'Budget-friendly; compact flagship of its year'],
-  ['Pixel 7 Pro', '£239.99', '£260.44', '128GB', 'October 2027', 'Budget-friendly; Pro camera and screen'],
-  ['Pixel 8a', '£264.99', '£285.44', '128GB, 256GB', 'May 2031', 'Entry pick'],
-  ['Pixel 8', '£254.99', '£275.44', '128GB, 256GB', 'October 2030', 'Flagship hardware of its year, lowest delivered price'],
-  ['Pixel 8 Pro', '£289.99', '£310.44', '128GB to 512GB', 'October 2030', 'Pro camera and screen under budget'],
-  ['Pixel 9a', '£319.99', '£340.44', '128GB, 256GB', 'April 2032', 'Longest support under £400'],
-  ['Pixel 9', '£334.99', '£355.44', '128GB, 256GB', 'August 2031', 'Newer generation, compact'],
-  ['Pixel 10a', '£339.99', '£360.44', '128GB, 256GB', 'March 2033', 'Best support-per-pound under £400']
+  ['Pixel 7a', '£229.99', '£240.84', '128GB', 'May 2028', 'Budget-friendly; the lowest price we sell'],
+  ['Pixel 7', '£229.99', '£240.84', '128GB, 256GB', 'October 2027', 'Budget-friendly; compact flagship of its year'],
+  ['Pixel 7 Pro', '£239.99', '£250.84', '128GB', 'October 2027', 'Budget-friendly; Pro camera and screen'],
+  ['Pixel 8a', '£264.99', '£275.84', '128GB, 256GB', 'May 2031', 'Entry pick'],
+  ['Pixel 8', '£254.99', '£265.84', '128GB, 256GB', 'October 2030', 'Flagship hardware of its year, lowest delivered price'],
+  ['Pixel 8 Pro', '£289.99', '£300.84', '128GB to 512GB', 'October 2030', 'Pro camera and screen under budget'],
+  ['Pixel 9a', '£319.99', '£330.84', '128GB, 256GB', 'April 2032', 'Longest support under £400'],
+  ['Pixel 9', '£334.99', '£345.84', '128GB, 256GB', 'August 2031', 'Newer generation, compact'],
+  ['Pixel 10a', '£339.99', '£350.84', '128GB, 256GB', 'March 2033', 'Best support-per-pound under £400']
 ];
 const OVER = [
-  ['Pixel 9 Pro', '£359.99', '£380.44', 'August 2031', 'Delivered under £400 at the smallest tier; higher tiers exceed it'],
-  ['Pixel 10', '£409.99', '£430.44', 'August 2032', 'Over budget delivered'],
-  ['Pixel 10 Pro', '£484.99', '£505.44', 'August 2032', 'Over budget']
+  ['Pixel 9 Pro', '£359.99', '£370.84', 'August 2031', 'Delivered under £400 at the smallest tier; higher tiers exceed it'],
+  ['Pixel 10', '£409.99', '£420.84', 'August 2032', 'Over budget delivered'],
+  ['Pixel 10 Pro', '£484.99', '£495.84', 'August 2032', 'Over budget']
 ];
 
 const BestPrivacyPhonesUnder400Post = () => (
@@ -37,7 +38,7 @@ const BestPrivacyPhonesUnder400Post = () => (
     <SectionHeading id="what-budget-means" index="01">What &ldquo;under £400&rdquo; means here</SectionHeading>
     <Paragraph>
       We are counting the price you actually pay: the handset plus standard UK delivery, which is
-      £20.45 by Royal Mail Special Delivery (<ArticleLink to="/shipping">shipping page</ArticleLink>).
+      £10.85 by Royal Mail Special Delivery for any order up to £750 (<ArticleLink to="/shipping">shipping page</ArticleLink>).
       Prices are the cheapest configuration that can be bought today &mdash; in every case a
       Fair-grade handset in the smallest storage tier &mdash; and they move with the second-hand
       market, so treat them as a snapshot rather than a promise. Every phone listed is
@@ -60,7 +61,7 @@ const BestPrivacyPhonesUnder400Post = () => (
     <Paragraph>
       The first three rows are the budget range: the cheapest handsets we sell, each with the
       same GrapheneOS installation as everything else in the table, and the shortest update
-      windows. Below them, the Pixel 8 is the cheapest of the longer-window phones at £275.44
+      windows. Below them, the Pixel 8 is the cheapest of the longer-window phones at £265.84
       delivered even though its &ldquo;from&rdquo; price is a few pounds below the 8a, because of how
       grades and storage tiers are priced today. Check the live page for the configuration you
       would actually buy.
@@ -105,12 +106,12 @@ const BestPrivacyPhonesUnder400Post = () => (
       caption="Delivered price divided by minimum years of support remaining on 15 December 2026"
       columns={['Model', 'Delivered', 'Support remaining', 'Cost per supported year']}
       rows={[
-        ['Pixel 10a', '£360.44', 'About 6 years 3 months (to March 2033)', 'About £57'],
-        ['Pixel 9a', '£340.44', 'About 5 years 4 months (to April 2032)', 'About £63'],
-        ['Pixel 8a', '£285.44', 'About 4 years 5 months (to May 2031)', 'About £64'],
-        ['Pixel 8', '£275.44', 'About 3 years 11 months (to October 2030)', 'About £71'],
-        ['Pixel 9', '£355.44', 'About 4 years 9 months (to August 2031)', 'About £75'],
-        ['Pixel 8 Pro', '£310.44', 'About 3 years 11 months (to October 2030)', 'About £80']
+        ['Pixel 10a', '£350.84', 'About 6 years 3 months (to March 2033)', 'About £56'],
+        ['Pixel 9a', '£330.84', 'About 5 years 4 months (to April 2032)', 'About £62'],
+        ['Pixel 8a', '£275.84', 'About 4 years 5 months (to May 2031)', 'About £62'],
+        ['Pixel 8', '£265.84', 'About 3 years 11 months (to October 2030)', 'About £68'],
+        ['Pixel 9', '£345.84', 'About 4 years 9 months (to August 2031)', 'About £73'],
+        ['Pixel 8 Pro', '£300.84', 'About 3 years 11 months (to October 2030)', 'About £77']
       ]}
     />
     <Paragraph>
@@ -145,7 +146,7 @@ const BestPrivacyPhonesUnder400Post = () => (
       <Bullet><strong className="text-text-primary">Battery.</strong> Has the battery been checked? A refurbished phone with a worn battery is a worse buy than the grade suggests.</Bullet>
       <Bullet><strong className="text-text-primary">Bootloader.</strong> Confirm it is re-locked and verified boot is active. Our <ArticleLink to="/blog/verify-preinstalled-grapheneos-phone">verification guide</ArticleLink> shows you how to check any phone.</Bullet>
       <Bullet><strong className="text-text-primary">Returns.</strong> We offer 28 days (<ArticleLink to="/refunds">refund policy</ArticleLink>). If you are buying elsewhere, find out what the returns window is before you pay.</Bullet>
-      <Bullet><strong className="text-text-primary">Delivery.</strong> Add it to the price before you compare. £20.45 is the difference between &ldquo;under £400&rdquo; and not.</Bullet>
+      <Bullet><strong className="text-text-primary">Delivery.</strong> Add it to the price before you compare. £10.85 is the difference between &ldquo;under £400&rdquo; and not.</Bullet>
     </ul>
 
     <SectionHeading id="already-own-a-pixel" index="05">Already own an eligible Pixel?</SectionHeading>

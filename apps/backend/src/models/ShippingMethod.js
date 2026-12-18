@@ -1,5 +1,21 @@
 import mongoose from 'mongoose';
 
+// One order-value band of a ShippingMethod (see pricing.valueBands). Bands have
+// no identity of their own, so no _id is stored for them.
+const valueBandSchema = new mongoose.Schema({
+  upTo: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  cost: {
+    type: Number,
+    required: true,
+    min: 0,
+    set: v => Math.round(v * 100) / 100
+  }
+}, { _id: false });
+
 const shippingMethodSchema = new mongoose.Schema({
   name: {
     type: String,
@@ -92,6 +108,19 @@ const shippingMethodSchema = new mongoose.Schema({
       type: Number,
       default: 5000, // Common DIM factor
       min: 1
+    },
+    // Order-value bands (UK Special Delivery is priced by the goods value, as
+    // the insurance cover depends on it). When set, the goods value picks the
+    // first band whose upTo covers it and that cost is the WHOLE charge —
+    // baseCost and weight charges do not apply. upTo bounds are inclusive and
+    // ascending; the last band also covers any value above it. The order rule
+    // is a schema validator so it also runs on findByIdAndUpdate (admin PUT).
+    valueBands: {
+      type: [valueBandSchema],
+      validate: {
+        validator: (bands) => bands.every((band, i) => i === 0 || band.upTo > bands[i - 1].upTo),
+        message: 'Value bands must be in ascending order by upTo'
+      }
     }
   },
   isActive: {
@@ -146,8 +175,25 @@ shippingMethodSchema.methods.calculateCost = function(cartData, shippingAddress)
   if (totalWeight < this.criteria.minWeight || totalWeight > this.criteria.maxWeight) {
     return null; // Not eligible
   }
-  
-  
+
+  // Order-value bands: the goods value picks the band and that is the whole
+  // charge (no weight charge), e.g. UK Special Delivery
+  const bands = this.pricing.valueBands;
+  if (bands && bands.length > 0) {
+    const band = bands.find(b => totalValue <= b.upTo) || bands[bands.length - 1];
+    const bandCost = Math.round(band.cost * 100) / 100;
+    return {
+      cost: bandCost,
+      isFreeShipping: false,
+      details: {
+        baseCost: bandCost,
+        weightCharge: 0,
+        totalWeight,
+        valueBand: { upTo: band.upTo, cost: bandCost }
+      }
+    };
+  }
+
   // Calculate base cost
   let totalCost = this.baseCost;
   
@@ -224,7 +270,7 @@ shippingMethodSchema.pre('save', function() {
     const error = new Error('Minimum order value must be less than maximum order value');
     throw error;
   }
-  
+
 });
 
 const ShippingMethod = mongoose.model('ShippingMethod', shippingMethodSchema);

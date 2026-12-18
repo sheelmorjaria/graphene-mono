@@ -2,6 +2,89 @@ import ShippingMethod from '../models/ShippingMethod.js';
 import Product from '../models/Product.js';
 import mongoose from 'mongoose';
 
+const badRequest = (message) => Object.assign(new Error(message), { status: 400 });
+
+const variationPrice = (variation) => variation.salePrice ?? variation.price;
+
+// Build the cart data the rate calculation needs: the product's weight and the
+// price of the SELECTED variation. Prices and stock live on variations[] (the
+// Product has no top-level price), so a request that omits variationId is
+// priced at the cheapest in-stock variation. Throws a 400 for unknown products,
+// unknown variations or insufficient stock.
+const buildCartData = async (cartItems) => {
+  const productIds = cartItems.map(item => item.productId);
+  const products = await Product.find({
+    _id: { $in: productIds },
+    isActive: true
+  });
+
+  if (products.length !== productIds.length) {
+    throw badRequest('One or more products not found or inactive');
+  }
+
+  const productMap = new Map();
+  products.forEach(product => {
+    productMap.set(product._id.toString(), product);
+  });
+
+  const cartData = {
+    items: [],
+    totalValue: 0
+  };
+
+  for (const cartItem of cartItems) {
+    const product = productMap.get(cartItem.productId);
+    if (!product) {
+      throw badRequest(`Product ${cartItem.productId} not found`);
+    }
+
+    const variations = product.variations || [];
+    let variation;
+    let available;
+    if (cartItem.variationId) {
+      variation = variations.find(
+        v => v._id?.toString() === String(cartItem.variationId) || v.sku === cartItem.variationId
+      );
+      if (!variation) {
+        throw badRequest(`Variation ${cartItem.variationId} not found for product ${product.name}`);
+      }
+      available = variation.stockQuantity;
+    } else if (variations.length > 0) {
+      const inStock = variations.filter(
+        v => v.stockStatus !== 'out_of_stock' && (v.stockQuantity ?? 0) >= cartItem.quantity
+      );
+      const pool = inStock.length > 0 ? inStock : variations;
+      variation = pool.reduce((cheapest, v) => (variationPrice(v) < variationPrice(cheapest) ? v : cheapest));
+      available = variation.stockQuantity;
+    } else {
+      available = product.stockQuantity;
+    }
+
+    if (available !== undefined && available !== null && available < cartItem.quantity) {
+      throw badRequest(`Insufficient stock for product ${product.name}. Available: ${available}, Requested: ${cartItem.quantity}`);
+    }
+
+    const unitPrice = variation ? variationPrice(variation) : (product.price ?? 0);
+    const itemData = {
+      productId: product._id,
+      variationId: variation ? variation._id : undefined,
+      name: product.name,
+      quantity: cartItem.quantity,
+      unitPrice,
+      totalPrice: unitPrice * cartItem.quantity,
+      weight: product.weight || 100, // Default 100g if no weight specified
+      dimensions: product.dimensions || { length: 10, width: 10, height: 5 } // Default dimensions in cm
+    };
+
+    cartData.items.push(itemData);
+    cartData.totalValue += itemData.totalPrice;
+  }
+
+  // Round total value to 2 decimal places
+  cartData.totalValue = Math.round(cartData.totalValue * 100) / 100;
+  return cartData;
+};
+
 // Calculate shipping rates for cart and address
 export const calculateShippingRates = async (req, res) => {
   try {
@@ -91,66 +174,8 @@ export const calculateShippingRates = async (req, res) => {
       });
     }
 
-    // Fetch product details to get weights and prices
-    const productIds = cartItems.map(item => item.productId);
-    const products = await Product.find({ 
-      _id: { $in: productIds },
-      isActive: true 
-    });
-
-    if (products.length !== productIds.length) {
-      return res.status(400).json({
-        success: false,
-        error: 'One or more products not found or inactive'
-      });
-    }
-
-    // Create product lookup map
-    const productMap = new Map();
-    products.forEach(product => {
-      productMap.set(product._id.toString(), product);
-    });
-
-    // Prepare cart data for shipping calculation
-    const cartData = {
-      items: [],
-      totalValue: 0
-    };
-
-    for (const cartItem of cartItems) {
-      const product = productMap.get(cartItem.productId);
-      
-      if (!product) {
-        return res.status(400).json({
-          success: false,
-          error: `Product ${cartItem.productId} not found`
-        });
-      }
-
-      // Check stock availability
-      if (product.stockQuantity < cartItem.quantity) {
-        return res.status(400).json({
-          success: false,
-          error: `Insufficient stock for product ${product.name}. Available: ${product.stockQuantity}, Requested: ${cartItem.quantity}`
-        });
-      }
-
-      const itemData = {
-        productId: product._id,
-        name: product.name,
-        quantity: cartItem.quantity,
-        unitPrice: product.price,
-        totalPrice: product.price * cartItem.quantity,
-        weight: product.weight || 100, // Default 100g if no weight specified
-        dimensions: product.dimensions || { length: 10, width: 10, height: 5 } // Default dimensions in cm
-      };
-
-      cartData.items.push(itemData);
-      cartData.totalValue += itemData.totalPrice;
-    }
-
-    // Round total value to 2 decimal places
-    cartData.totalValue = Math.round(cartData.totalValue * 100) / 100;
+    // Weights and (variation) prices for the calculation
+    const cartData = await buildCartData(cartItems);
 
     // Calculate shipping rates
     const availableRates = await ShippingMethod.calculateRatesForCart(cartData, shippingAddress);
@@ -183,6 +208,9 @@ export const calculateShippingRates = async (req, res) => {
     });
 
   } catch (error) {
+    if (error.status === 400) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
     console.error('Calculate shipping rates error:', error);
     res.status(500).json({
       success: false,
@@ -261,11 +289,9 @@ export const validateShippingMethod = async (req, res) => {
       });
     }
 
-    // Calculate rates for validation
-    const availableRates = await ShippingMethod.calculateRatesForCart(
-      { items: cartItems, totalValue: 0 }, // Will be calculated in the method
-      shippingAddress
-    );
+    // Calculate rates for validation with the cart's real goods value
+    const cartData = await buildCartData(cartItems);
+    const availableRates = await ShippingMethod.calculateRatesForCart(cartData, shippingAddress);
 
     // Check if the requested method is in the available rates
     const selectedRate = availableRates.find(rate => rate.id.toString() === methodId);
@@ -286,6 +312,9 @@ export const validateShippingMethod = async (req, res) => {
     });
 
   } catch (error) {
+    if (error.status === 400) {
+      return res.status(400).json({ success: false, error: error.message });
+    }
     console.error('Validate shipping method error:', error);
     res.status(500).json({
       success: false,

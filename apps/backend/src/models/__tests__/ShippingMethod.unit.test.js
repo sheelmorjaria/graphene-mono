@@ -167,6 +167,50 @@ describe('ShippingMethod Model', () => {
         })).save()
       ).rejects.toThrow('Minimum order value must be less than maximum order value');
     });
+
+    it('rejects value bands that are not in ascending order by upTo', async () => {
+      await expect(
+        new ShippingMethod(validMethod({
+          pricing: { valueBands: [{ upTo: 1000, cost: 13.85 }, { upTo: 750, cost: 10.85 }] }
+        })).save()
+      ).rejects.toThrow('Value bands must be in ascending order by upTo');
+    });
+
+    it('enforces the band order on updates too (the admin PUT route uses findByIdAndUpdate)', async () => {
+      const doc = await new ShippingMethod(validMethod({
+        pricing: { valueBands: [{ upTo: 750, cost: 10.85 }, { upTo: 1000, cost: 13.85 }] }
+      })).save();
+      await expect(
+        ShippingMethod.findByIdAndUpdate(
+          doc._id,
+          { 'pricing.valueBands': [{ upTo: 2500, cost: 20.85 }, { upTo: 750, cost: 10.85 }] },
+          { runValidators: true }
+        )
+      ).rejects.toThrow('Value bands must be in ascending order by upTo');
+    });
+
+    it('rejects a negative value band cost', async () => {
+      await expect(
+        new ShippingMethod(validMethod({
+          pricing: { valueBands: [{ upTo: 750, cost: -1 }] }
+        })).save()
+      ).rejects.toThrow();
+    });
+
+    it('saves value bands and rounds band costs to 2 decimal places', async () => {
+      const doc = await new ShippingMethod(validMethod({
+        pricing: { valueBands: [{ upTo: 750, cost: 10.854 }, { upTo: 1000, cost: 13.85 }] }
+      })).save();
+      expect(doc.toObject().pricing.valueBands).toEqual([
+        { upTo: 750, cost: 10.85 },
+        { upTo: 1000, cost: 13.85 }
+      ]);
+    });
+
+    it('leaves valueBands empty for a method saved without bands', async () => {
+      const doc = await new ShippingMethod(validMethod()).save();
+      expect(doc.pricing.valueBands || []).toEqual([]);
+    });
   });
 
   describe('Virtuals', () => {
@@ -273,6 +317,79 @@ describe('ShippingMethod Model', () => {
         address('FR')
       );
       expect(result).toBeNull();
+    });
+  });
+
+  describe('Instance methods — calculateCost with order-value bands (UK Special Delivery)', () => {
+    const cart = (totalValue, weight = 200) => ({ items: [{ weight, quantity: 1 }], totalValue });
+    const gb = { country: 'GB' };
+    // Royal Mail Special Delivery priced by the goods value (17 Dec 2026):
+    // up to £750 £10.85, up to £1,000 £13.85, up to £2,500 £20.85
+    const BANDS = [
+      { upTo: 750, cost: 10.85 },
+      { upTo: 1000, cost: 13.85 },
+      { upTo: 2500, cost: 20.85 }
+    ];
+    const banded = (over = {}) => new ShippingMethod(validMethod({
+      name: 'Royal Mail Special Delivery',
+      code: `SD_${codeCounter++}`,
+      baseCost: 20.45,
+      criteria: { supportedCountries: ['GB'] },
+      pricing: { weightRate: 0.0008, baseWeight: 1000, valueBands: BANDS },
+      ...over
+    }));
+
+    it.each([
+      [0, 10.85],
+      [399.99, 10.85],
+      [750, 10.85],      // upper bound is inclusive
+      [750.01, 13.85],
+      [1000, 13.85],
+      [1000.01, 20.85],
+      [2500, 20.85],
+      [2899.97, 20.85]   // the top band covers anything above it
+    ])('charges £%s goods value at the band rate', async (totalValue, expected) => {
+      const doc = await banded().save();
+      const result = doc.calculateCost(cart(totalValue), gb);
+      expect(result).not.toBeNull();
+      expect(result.cost).toBe(expected);
+      expect(result.isFreeShipping).toBe(false);
+    });
+
+    it('reports the band that applied in details', async () => {
+      const doc = await banded().save();
+      const result = doc.calculateCost(cart(900), gb);
+      expect(result.details.valueBand).toEqual({ upTo: 1000, cost: 13.85 });
+    });
+
+    it('uses the band cost as the whole charge: no weight charge, baseCost ignored', async () => {
+      const doc = await banded({
+        baseCost: 99,
+        pricing: { weightRate: 0.01, baseWeight: 500, valueBands: BANDS }
+      }).save();
+      // 1,500g is 1,000g over baseWeight — would add £10 at 0.01/g without bands
+      const result = doc.calculateCost(cart(399.99, 1500), gb);
+      expect(result.cost).toBe(10.85);
+      expect(result.details.weightCharge).toBe(0);
+      expect(result.details.totalWeight).toBe(1500);
+    });
+
+    it('still applies country and order-value eligibility before the bands', async () => {
+      const doc = await banded({
+        criteria: { minOrderValue: 10, maxOrderValue: 5000, supportedCountries: ['GB'] }
+      }).save();
+      expect(doc.calculateCost(cart(100), { country: 'FR' })).toBeNull();
+      expect(doc.calculateCost(cart(5), gb)).toBeNull();
+      expect(doc.calculateCost(cart(6000), gb)).toBeNull();
+    });
+
+    it('calculateRatesForCart returns the banded rate for the cart value', async () => {
+      await banded({ code: 'SDB1' }).save();
+
+      const rates = await ShippingMethod.calculateRatesForCart(cart(1199), gb);
+      expect(rates).toHaveLength(1);
+      expect(rates[0].cost).toBe(20.85);
+      expect(rates[0].details.valueBand).toEqual({ upTo: 2500, cost: 20.85 });
     });
   });
 

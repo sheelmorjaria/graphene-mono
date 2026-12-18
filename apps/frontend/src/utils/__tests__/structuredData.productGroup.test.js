@@ -103,7 +103,7 @@ describe('generateProductGroupStructuredData', () => {
     const g = generateProductGroupStructuredData(pixel10);
     const o = g.hasVariant[0].offers;
     expect(o.shippingDetails['@type']).toBe('OfferShippingDetails');
-    expect(o.shippingDetails.shippingRate.price).toBe(20.45);
+    expect(o.shippingDetails.shippingRate.price).toBe(10.85); // £424.99 handset → "up to £750" band
     expect(o.shippingDetails.shippingRate.priceCurrency).toBe('GBP');
     expect(o.shippingDetails.deliveryTime.transitTime).toEqual(
       expect.objectContaining({ '@type': 'QuantitativeValue', minValue: 1, maxValue: 1, unitCode: 'DAY' })
@@ -155,6 +155,36 @@ describe('generateProductStructuredData (legacy single-node)', () => {
   it('sku is no longer the Mongo _id when variations exist (uses the product slug)', () => {
     const s = generateProductStructuredData(pixel10);
     expect(s.sku).not.toBe('69768caa87a0c7ade0019a07');
+  });
+
+  it('prices shipping from the band for the advertised "from" price', () => {
+    const cheap = { ...pixel10, variations: [buildVariation({ _id: 'a', sku: 'A', price: 900 }), buildVariation({ _id: 'b', sku: 'B', price: 1400 })] };
+    expect(generateProductStructuredData(cheap).offers.shippingDetails.shippingRate.price).toBe(13.85);
+    const dear = { ...pixel10, variations: [buildVariation({ _id: 'c', sku: 'C', price: 1400 })] };
+    expect(generateProductStructuredData(dear).offers.shippingDetails.shippingRate.price).toBe(20.85);
+  });
+});
+
+// UK delivery is priced by goods value (utils/shippingBands.js). An Offer's
+// shippingDetails carries a single rate, so it must be the band for THAT
+// offer's price — a £1,199 handset must not advertise the £10.85 band.
+describe('shipping rate follows each offer price (UK value bands)', () => {
+  it('ProductGroup: every variant carries the band for its own (sale) price', () => {
+    const product = {
+      ...pixel10,
+      variations: [
+        buildVariation({ _id: 'v1', sku: 'PIX-425', price: 424.99 }),
+        buildVariation({ _id: 'v2', sku: 'PIX-900', price: 900 }),
+        buildVariation({ _id: 'v3', sku: 'PIX-1050', price: 1199, salePrice: 1050 }),
+        buildVariation({ _id: 'v4', sku: 'PIX-3000', price: 3000 })
+      ]
+    };
+    const g = generateProductGroupStructuredData(product);
+    const rateFor = (sku) => g.hasVariant.find((v) => v.sku === sku).offers.shippingDetails.shippingRate.price;
+    expect(rateFor('PIX-425')).toBe(10.85);
+    expect(rateFor('PIX-900')).toBe(13.85);
+    expect(rateFor('PIX-1050')).toBe(20.85);
+    expect(rateFor('PIX-3000')).toBe(20.85);
   });
 });
 

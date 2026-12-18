@@ -18,12 +18,15 @@
 //
 // Merchant terms mirror apps/frontend/src/utils/structuredData.js
 // MERCHANT_TERMS (same verified business facts: Royal Mail Special Delivery
-// £20.45 insured, 3–5 day handling, 1 day transit; 28-day returns, customer
-// pays return postage). Update both together.
+// insured, priced by goods value per config/shippingBands.js; 3–5 day
+// handling, 1 day transit; 28-day returns, customer pays return postage).
+// Update both together.
+
+import { ukShippingRateFor } from '../config/shippingBands.js';
 
 export const MERCHANT_TERMS = {
   currency: 'GBP',
-  shipping: { rate: 20.45, handlingMinDays: 3, handlingMaxDays: 5, transitMinDays: 1, transitMaxDays: 1, country: 'GB' },
+  shipping: { handlingMinDays: 3, handlingMaxDays: 5, transitMinDays: 1, transitMaxDays: 1, country: 'GB' },
   returns: { days: 28 }
 };
 
@@ -52,10 +55,11 @@ export const mapCondition = () => 'used';
 
 const isListed = (p) => p && p.isActive !== false && p.status !== 'draft' && p.status !== 'archived';
 
-const shippingBlock = () => `    <g:shipping>
+// The feed describes buying this one item, so its own price picks the UK band.
+const shippingBlock = (itemPrice) => `    <g:shipping>
       <g:country>${MERCHANT_TERMS.shipping.country}</g:country>
       <g:service>Royal Mail Special Delivery (insured)</g:service>
-      <g:price>${money(MERCHANT_TERMS.shipping.rate)}</g:price>
+      <g:price>${money(ukShippingRateFor(itemPrice))}</g:price>
       <g:min_handling_time>${MERCHANT_TERMS.shipping.handlingMinDays}</g:min_handling_time>
       <g:max_handling_time>${MERCHANT_TERMS.shipping.handlingMaxDays}</g:max_handling_time>
       <g:min_transit_time>${MERCHANT_TERMS.shipping.transitMinDays}</g:min_transit_time>
@@ -95,7 +99,7 @@ const item = (product, variation) => {
     <g:google_product_category>${GOOGLE_PRODUCT_CATEGORY}</g:google_product_category>
     ${variation.color ? `<g:color>${esc(variation.color)}</g:color>` : ''}
     <g:adult>no</g:adult>
-    ${shippingBlock()}
+    ${shippingBlock(variation.salePrice ?? variation.price)}
     ${returnsBlock()}
   </item>`;
 };
